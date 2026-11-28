@@ -1,6 +1,8 @@
 import {workspaceText} from '../../lib/workspace-text.js';
 import {Donut} from '../../components/ui.jsx';
 import {CurrencyReport} from '../../components/CurrencyReport.jsx';
+import {MoneyPeriodSummary,moneyPeriodHeading} from '../../components/MoneyPeriodSummary.jsx';
+import {CircleAlert} from 'lucide-react';
 import {entryCents,formatMoney,savedRates,currencyOf,rateLabel} from '../../../../shared/currency.js';
 import React,{useState} from 'react';
 import {today,cents} from '../../../../shared/domain.js';
@@ -11,7 +13,21 @@ const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).
 export function Ring({value,total,label,format,tone}){const pct=total?Math.round(value/total*100):0;return <Donut percent={pct} center={pct+'%'} label={label} tone={tone} value={value} total={total} format={format} accessibleLabel={label+': '+value+' of '+total+', '+pct+'%'}/>;}
 export function BudgetAlerts({language,data}){
  const t=workspaceText(language);
-const all=budgetAlerts(data),alerts=all.filter(b=>b.level!=='normal');if(!alerts.length)return null;return <section className="budget-notices" aria-label={t("Budget alerts")} aria-live="polite">{alerts.map(b=><div key={b.id} className={'budget-notice '+b.level}><strong>{t(b.level==='urgent'?'Limit reached':'Approaching your limit')} · {b.title}</strong><span>{t("{spent} of {limit} · {percent}% spent · approximate USD at saved rates",{spent:money(b.spent),limit:money(b.limit),percent:b.percent})}</span><progress aria-label={b.title+' budget used'} value={Math.min(b.spent,b.limit)} max={b.limit}/></div>)}</section>;}
+ const alerts=budgetAlerts(data).filter(b=>b.level!=='normal');
+ if(!alerts.length)return null;
+ return <section className="budget-notices" aria-label={t('Budget alerts')} aria-live="polite">
+  {alerts.map(b=><div key={b.id} className={'budget-notice '+b.level}>
+   <strong className="budget-notice-status"><CircleAlert size={17} aria-hidden="true"/>{t(b.level==='urgent'?'Limit reached':'Approaching your limit')} · {b.title}</strong>
+   <MoneyPeriodSummary heading={moneyPeriodHeading(t,language,b.start,b.end,'USD')} rows={[
+    {key:'spent',label:t('Spent'),value:money(b.spent),color:'var(--primary)'},
+    {key:'limit',label:t('Limit'),value:money(b.limit)},
+   ]}>
+    <span>{t('{percent}% spent · approximate USD at saved rates',{percent:b.percent})}</span>
+   </MoneyPeriodSummary>
+   <progress aria-label={b.title+' budget used'} value={Math.min(b.spent,b.limit)} max={b.limit}/>
+  </div>)}
+ </section>;
+}
 export function EstimateEditor({language,task,busy,onSave}){
  const t=workspaceText(language);
 return <form className="estimate-editor" onSubmit={e=>{e.preventDefault();onSave('tasks',task,'estimate_minutes',Number(new FormData(e.target).get('minutes')));}}><label>Time estimate (minutes)<input key={task.estimate_minutes} name="minutes" type="number" min="0" max="1440" step="1" defaultValue={task.estimate_minutes||0} required/></label><button className="secondary" disabled={busy}>Save estimate</button><small>0 means no estimate. Up to 24 hours.</small></form>;}

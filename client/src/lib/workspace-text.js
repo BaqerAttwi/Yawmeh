@@ -275,7 +275,7 @@ const arabic={
  "This pace is after your target date of {date}.":"بهذه الوتيرة ستتجاوز الموعد المستهدف في {date}.",
  "Limit reached":"تم بلوغ الحد",
  "Approaching your limit":"أنت تقترب من الحد",
- "{spent} of {limit} · {percent}% spent · approximate USD at saved rates":"{spent} من أصل {limit} · تم إنفاق {percent}% · تقدير بالدولار حسب أسعار الصرف المحفوظة",
+ "{percent}% spent · approximate USD at saved rates":"تم إنفاق {percent}% · تقدير بالدولار حسب أسعار الصرف المحفوظة",
  "Budget alerts":"تنبيهات الميزانية",
 };
 

@@ -81,3 +81,6 @@
  .report-metrics>div{padding:10px}
  .report-summary,.report-details>summary{padding-inline:14px}
 }
+.report-period-layout {margin-inline:var(--space-5);margin-block-end:var(--space-4)}
+.report-period-layout>.report-chart {margin:0}
+.report-period-budget-title {margin:0;color:var(--text-muted);overflow-wrap:anywhere}

@@ -2,6 +2,7 @@ import {PeriodChart,ValueChart} from '../../components/FinanceCharts.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Download,Plus} from 'lucide-react';
 import {Empty} from '../../components/ui.jsx';
+import {MoneyPeriodSummary,moneyPeriodHeading} from '../../components/MoneyPeriodSummary.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
 import {currencyCatalog,currencyLabel,formatMoney} from '../../../../shared/currency.js';
 import {buildWorkspaceReport,reportPreset,reportsFor,validReportRange,workspaceReportCsv,workspaceOverview} from '../../../../shared/workspace-reports.js';
@@ -63,15 +64,37 @@ function ReportTable({report,title,catalog,onAddItem,onAddRecord,language,busy})
 }
 
 const cashFlowSeries=[{key:"income",name:"Income",color:"var(--income)"},{key:"expenses",name:"Expenses",color:"var(--expense)"}];
-function CashFlowChart({report,currency,catalog}){
+function CashFlowChart({report,currency,catalog,language}){
  const rows=report.rows.slice(-12).filter(([,income,expenses])=>Number.isFinite(income)&&Number.isFinite(expenses));
  if(!rows.some(([,income,expenses])=>income>0||expenses>0))return null;
- return <figure className="report-chart">
+ const t=workspaceText(language);
+ const [month,,spent,,saved]=rows.at(-1);
+ return <div className="money-period-chart-layout report-period-layout">
+  <MoneyPeriodSummary heading={moneyPeriodHeading(t,language,month+'-01',null,currency)} rows={[
+   {key:'spent',label:t('Spent'),value:t(formatMoney(spent,currency,catalog)),color:cashFlowSeries[1].color},
+   {key:'saved',label:t('Saved'),value:t(formatMoney(saved,currency,catalog))},
+  ]}/>
+  <figure className="report-chart">
   <figcaption>Income and expenses · Latest 12 recorded months</figcaption>
   <div className="report-chart-key"><span>Income</span><span>Expenses</span></div>
   <PeriodChart data={rows.map(([key,income,expenses])=>({key,income,expenses}))} series={cashFlowSeries}
    format={value=>formatMoney(value,currency,catalog)} label="Monthly income and expenses" periodLabel={key=>key.slice(5)+"/"+key.slice(2,4)}/>
- </figure>;
+  </figure>
+ </div>;
+}
+
+function BudgetReportSummary({report,language,catalog}){
+ const t=workspaceText(language);
+ if(report.rows.length!==1)return null;
+ const [title,start,end,limit,spent,remaining]=report.rows[0];
+ const display=value=>t(formatMoney(value,'USD',catalog));
+ const over=remaining<0;
+ return <div className="report-period-layout"><MoneyPeriodSummary heading={moneyPeriodHeading(t,language,start,end,'USD')} rows={[
+  {key:'spent',label:t('Spent'),value:display(spent)},
+  {key:'limit',label:t('Limit'),value:display(limit)},
+ ]} status={Number.isFinite(remaining)?{over,label:t(over?'Over by':'Remaining'),value:display(Math.abs(remaining))}:undefined}>
+  <p className="report-period-budget-title">{title}</p>
+ </MoneyPeriodSummary></div>;
 }
 function ReportDetails({data,user,current,reports,initialRange,initialPreset,onAddItem,onAddRecord,language,busy}){
  const [selected,setSelected]=useState(reports[0]?.id);
@@ -121,7 +144,8 @@ function ReportDetails({data,user,current,reports,initialRange,initialPreset,onA
     </div>}
     {!report?<p className="report-note" role="alert">Choose an ordered date range of up to 3,660 days.</p>:<>
      {report.note&&<p className="report-note">{report.note}</p>}
-     {definition.id==='cash-flow'&&<CashFlowChart report={report} currency={currency} catalog={catalog}/>}
+     {definition.id==='cash-flow'&&<CashFlowChart report={report} currency={currency} catalog={catalog} language={language}/>}
+     {definition.id==='budgets'&&<BudgetReportSummary report={report} language={language} catalog={catalog}/>}
      <ReportTable key={[definition.id,start,end,currency].join('|')} report={report} title={definition.title} catalog={catalog} language={language} onAddRecord={()=>onAddRecord(definition.area,definition.id)}
       onAddItem={definition.id==='expenses'?onAddItem:undefined} busy={busy}/>
     </>}

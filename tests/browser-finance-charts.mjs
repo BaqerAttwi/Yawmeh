@@ -17,6 +17,7 @@ previousMonthEnd.setUTCDate(0);
 const previousEnd=previousMonthEnd.toISOString().slice(0,10),previousStart=previousEnd.slice(0,7)+'-01';
 records.entries.push({...records.entries[3],id:999,date:previousEnd,amount:150,currency:'USD'});
 records.budgets.push({...records.budgets[0],id:999,start:previousStart,end:previousEnd,amount:100});
+records.budgets.push({...records.budgets[0],id:998,title:'Grocery budget alert',start:records.entries[3].date,end:records.entries[3].date,amount:50});
 const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url=`http://127.0.0.1:${server.address().port}`;
@@ -144,6 +145,14 @@ try{
     assert.equal(await editor.locator('[name=category]').inputValue(),'Household');
     await editor.getByRole('button',{name:t('Cancel'),exact:true}).click();
     await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
+    const alert=page.locator('.budget-notice').filter({hasText:'Grocery budget alert'});
+    await alert.getByText(t('Limit reached'),{exact:false}).waitFor();
+    await alert.locator('.budget-notice-status .lucide-circle-alert').waitFor();
+    const alertSummary=alert.locator('.money-period-summary');
+    assert.deepEqual(await alertSummary.locator('dt').allTextContents(),[t('Spent'),t('Limit')]);
+    assert.equal(await alertSummary.locator('dd').nth(1).textContent(),'$50.00');
+    assert.equal(await alertSummary.locator('.money-period-dot').evaluate(el=>getComputedStyle(el).backgroundColor),
+      await alert.getByRole('progressbar').evaluate(el=>getComputedStyle(el).accentColor));
     const summaryCards=page.locator('.today-money-summary > section');
     assert.equal(await summaryCards.count(),2);
     await page.locator('.today-lead .spending-breakdown summary').waitFor();
@@ -156,11 +165,41 @@ try{
     await page.locator('.spending-breakdown .recharts-surface').waitFor();
     await page.locator('.today-metrics .recharts-pie-sector').first().waitFor();
 
+    async function checkPeriodLayout(summary,figure){
+      const [a,b]=await Promise.all([summary.boundingBox(),figure.boundingBox()]);
+      assert.ok(a&&b);
+      if(width===360)assert.ok(a.y+a.height<=b.y);
+      else if(rtl)assert.ok(b.x+b.width<=a.x);
+      else assert.ok(a.x+a.width<=b.x);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    }
+    await page.locator('.overview-tabs').getByRole('button',{name:t('Weekly review'),exact:true}).click();
+    const weekly=page.locator('.weekly-review .currency-report');
+    const weeklySummary=weekly.locator('.money-period-summary');
+    await weeklySummary.getByRole('heading',{name:/USD/}).waitFor();
+    for(const [index,key] of ['spent','saved'].entries()){
+      assert.equal(await weeklySummary.locator('dd').nth(index).textContent(),await weekly.locator(`[data-money="${key}"] strong`).textContent());
+    }
+    assert.deepEqual(await weeklySummary.locator('dt').allTextContents(),[t('Spent'),t('Saved')]);
+    const weeklyChart=weekly.locator('.currency-report-chart');
+    await weeklyChart.getByText(t('Chart breakdown'),{exact:true}).click();
+    await weeklyChart.locator('.recharts-surface').waitFor();
+    await checkPeriodLayout(weeklySummary,weeklyChart);
+
     await go('Reports');
     await page.locator('.report-review-chart .recharts-surface').first().waitFor();
     await page.getByText('View detailed reports and export',{exact:true}).click();
     await page.locator('.report-details select').first().selectOption('cash-flow');
     await page.locator('.report-details .recharts-surface').waitFor();
+    const reportSummary=page.locator('.report-details .money-period-summary');
+    await reportSummary.getByRole('heading',{name:/USD/}).waitFor();
+    assert.deepEqual(await reportSummary.locator('dt').allTextContents(),[t('Spent'),t('Saved')]);
+    assert.equal(await reportSummary.locator('dd').nth(1).textContent(),'$850.00');
+    await checkPeriodLayout(reportSummary,page.locator('.report-details .report-chart'));
+    await page.locator('.report-details select').first().selectOption('budgets');
+    await page.locator('.report-details select').nth(1).selectOption('last-month');
+    assert.equal((await reportSummary.locator('.money-period-status').textContent()).trim(),t('Over by')+' $50.00');
+    await reportSummary.locator('.lucide-circle-alert').waitFor();
     await go('Settings');
     const swatches=page.getByRole('group',{name:rtl?'لون التطبيق':'App color'});
     const labels=rtl?['ليموني','محيطي','مرجاني','زمردي']:['Lime','Ocean','Coral','Emerald'];

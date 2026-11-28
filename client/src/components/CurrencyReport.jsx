@@ -3,7 +3,8 @@ import React,{useState} from 'react';
 import {balances,periodSummary} from '../../../shared/domain.js';
 import {nativeEntries,formatMoney,currencyCatalog,currencyLabel,currencyOf} from '../../../shared/currency.js';
 import {ValueChart} from './FinanceCharts.jsx';
-export function CurrencyReport({language,data,start,end,currency,onCurrency,filtered=false,featured=false,showBalanceSummary=false,children}) {
+import {MoneyPeriodSummary,moneyPeriodHeading} from './MoneyPeriodSummary.jsx';
+export function CurrencyReport({language,data,start,end,currency,onCurrency,filtered=false,featured=false,showBalanceSummary=false,showPeriodSummary=false,children}) {
  const t=workspaceText(language);
  const catalog=currencyCatalog(data.settings),codes=[...new Set([...catalog.map(c=>c.code),...data.entries.map(currencyOf)])];
  const [local,setLocal]=useState(data.settings?.home_currency||'USD'),display=currency||local,setDisplay=onCurrency||setLocal;
@@ -22,6 +23,12 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
   ['saved','Saved from income',values.income>0&&Number.isFinite(values.saved)?t('{percent}% of income',{percent:Math.round(values.saved/values.income*100)}):t('This period')],
   ['withdrawn','Savings withdrawals',count('withdrawal')?t('{count} withdrawals',{count:count('withdrawal')}):t('None this period')],
  ];
+ const chart=<details className="currency-report-chart" onToggle={event=>setShowChart(event.currentTarget.open)}>
+  <summary>{t("Chart breakdown")}</summary>
+  {showChart&&<ValueChart data={metrics.map(([key,name])=>({
+   name,value:values[key],color:`var(--${({income:'income',spent:'expense',savings:'savings',saved:'savings'}[key]||'chart-2')})`,
+  }))} label="Amount" format={value=>formatMoney(value,display,catalog)}/>}
+ </details>;
  return <>
  {showBalanceSummary&&
   <section className="transaction-balances" aria-label={t('Balance summary')}>
@@ -46,12 +53,13 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
    return <div key={key} data-money={key}><small>{t(label)}</small><strong><bdi>{t(formatMoney(values[key],display,catalog))}</bdi></strong><span>{original.some(code=>code!==display)?original.map(code=>t(formatMoney(native[code][key],code,catalog))).join(' + '):context}</span></div>;
   })}</div>
   </div>
-  <details className="currency-report-chart" onToggle={event=>setShowChart(event.currentTarget.open)}>
-   <summary>{t("Chart breakdown")}</summary>
-   {showChart&&<ValueChart data={metrics.map(([key,name])=>({
-    name,value:values[key],color:`var(--${({income:'income',spent:'expense',savings:'savings',saved:'savings'}[key]||'chart-2')})`,
-   }))} label="Amount" format={value=>formatMoney(value,display,catalog)}/>}
-  </details>
+  {showPeriodSummary?<div className="money-period-chart-layout currency-period-layout">
+   <MoneyPeriodSummary heading={moneyPeriodHeading(t,language,start,end,display)} rows={[
+    {key:'spent',label:t('Spent'),value:t(formatMoney(values.spent,display,catalog)),color:'var(--expense)'},
+    {key:'saved',label:t('Saved'),value:t(formatMoney(values.saved,display,catalog)),color:'var(--savings)'},
+   ]}/>
+   {chart}
+  </div>:chart}
   <p className="currency-report-note">{t("Converted totals use each entry’s saved exchange rate. Totals with missing rates are unavailable.")}</p>
  </section>
  </>;
