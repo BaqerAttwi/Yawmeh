@@ -64,7 +64,7 @@
 .report-pagination{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:10px var(--space-4);color:var(--text);font-size:var(--fs-xs)}
 .report-pagination>div{display:flex;gap:6px}
 .report-pagination button{min-width:42px;min-height:42px;padding:var(--space-2)}
-@media(max-width:560px){
+@media(max-width:480px){
  .report-heading{flex-wrap:wrap;padding:var(--space-4)}
  .report-heading h2{font-size:var(--fs-lg)}
  .report-filters,.report-note{padding-inline:var(--space-4)}
@@ -74,7 +74,7 @@
  .report-table th,.report-table td{padding:9px var(--space-3)}
 }
 
-@media(max-width:560px){
+@media(max-width:480px){
  .report-overview-header{flex-wrap:wrap;padding-inline:14px}
  .report-area{margin-inline:14px}
  .report-metrics{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:var(--space-2);padding:var(--space-2) 14px 14px}

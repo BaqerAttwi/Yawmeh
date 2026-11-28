@@ -90,7 +90,25 @@ export default function App({session}){
  const demoKey=user.id==='demo-admin'?'daywell-demo':'daywell-demo-'+user.id;
  const [isPhone,setIsPhone]=useState(()=>window.matchMedia('(max-width:700px)').matches),[sidebarOpen,setSidebarOpen]=useState(()=>!window.matchMedia('(max-width:700px)').matches);
  const navigationToggle=useRef();
+ const phoneNavigation=useRef(null);
+ const mainScroll=useRef(null);
  const viewTransition=useRef();
+ useEffect(()=>{
+   const bar=phoneNavigation.current;
+   if(!bar)return;
+   const shell=bar.closest('.app-shell');
+   const measure=()=>shell.style.setProperty('--phone-bar-height',bar.getBoundingClientRect().height+'px');
+   const observer=new ResizeObserver(measure);
+   measure();
+   observer.observe(bar);
+   return()=>{observer.disconnect();shell.style.removeProperty('--phone-bar-height');};
+ },[isPhone]);
+ useEffect(()=>{
+   const skip=()=>viewTransition.current?.skipTransition();
+   window.addEventListener('scroll',skip,true);
+   window.addEventListener('wheel',skip,{passive:true});
+   return()=>{window.removeEventListener('scroll',skip,true);window.removeEventListener('wheel',skip);};
+ },[]);
  const languageKey='yawmeh:workspace-language:'+mode+':'+user.id;
  const [language,setLanguage]=useState(()=>{try{return localStorage.getItem(languageKey)||null;}catch{return null;}});
  const t=workspaceText(language||document.documentElement.lang);
@@ -207,7 +225,7 @@ export default function App({session}){
   }).sort((a,b)=>a.completed-b.completed||a.due.localeCompare(b.due));
  },[page,data.tasks,categoryFilter,taskFilter,current,query]);
  useEffect(()=>{if(mode==='demo'){try{localStorage.setItem(demoKey,JSON.stringify(data));}catch{setError('This browser could not save the demo records. Export your data before closing the page.');}}},[data,mode]);
- useEffect(()=>{window.scrollTo(0,0);},[page]);
+ useEffect(()=>{if(mainScroll.current)mainScroll.current.scrollTop=0;window.scrollTo(0,0);},[page]);
  useEffect(()=>{if(categoryFilter&&!taskCategories.includes(categoryFilter))setCategoryFilter('');},[data.tasks,categoryFilter]);
  useEffect(()=>{
    if(!toast||busy)return;
@@ -384,7 +402,7 @@ export default function App({session}){
      message:receipt=>receipt?.renewal?`Payment recorded. Next renewal is ${receipt.renewal}.`:'Payment recorded and renewal date updated',
    });
  }
- function open(type,initial={},entryLanguage=(page==='money'||isToday)&&language==='ar'?'ar':'en',onSaved,review){setError('');setModal({type,language:entryLanguage,onSaved,review,initial:{currency:data.settings.last_currency||'USD',...initial}});}
+ function open(type,initial={},entryLanguage=(language||document.documentElement.lang)==='ar'?'ar':'en',onSaved,review){setError('');setModal({type,language:entryLanguage,onSaved,review,initial:{currency:data.settings.last_currency||'USD',...initial}});}
  function cancelTask(task,cancelled){return change({path:'/tasks/'+task.id+'/cancel',method:'PATCH',value:{cancelled},demo:d=>{d.cancelled_tasks??=[];if(cancelled){d.tasks=d.tasks.filter(t=>t.id!==task.id);d.cancelled_tasks.push({...task,cancelled:true});}else{d.cancelled_tasks=d.cancelled_tasks.filter(t=>t.id!==task.id);d.tasks.push({...task,cancelled:false});}},message:cancelled?'Task cancelled. Restore it in Today.':'Task restored'});}
  function openChangeReview(proposal,language,onSaved){
    const parsed=companionChangeSchema.safeParse(proposal);
@@ -459,29 +477,18 @@ export default function App({session}){
    else animateView(update);
  }
  function animateView(update){
-   if(!document.startViewTransition||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(isPhone||!document.startViewTransition||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
      update();
      return;
    }
    viewTransition.current?.skipTransition();
-   const root=document.documentElement;
-   const transition=document.startViewTransition(()=>{
-     flushSync(update);
-     const content=document.querySelector('.workspace-page-content')?.getBoundingClientRect();
-     const phoneBar=document.querySelector('.phone-navigation')?.getBoundingClientRect();
-     // Keep the fixed phone bar visible above the content snapshot.
-     if(content){
-       const bottom=Math.max(0,content.bottom-(phoneBar?.top??window.innerHeight));
-       root.style.setProperty('--workspace-content-clip',`inset(0 0 ${bottom}px)`);
-     }
-   });
+   const transition=document.startViewTransition(()=>flushSync(update));
    viewTransition.current=transition;
    // A skipped snapshot rejects ready, while the navigation update still runs.
    transition.ready.catch(()=>{});
    transition.finished.finally(()=>{
      if(viewTransition.current===transition){
        viewTransition.current=null;
-       root.style.removeProperty('--workspace-content-clip');
      }
    }).catch(()=>{});
  }
@@ -499,6 +506,7 @@ export default function App({session}){
        setOverviewTab('checkin');
        if(type==='task')setFirstTaskId(receipt?.id??null);
        else setShowFirstBalance(true);
+       if(mainScroll.current)mainScroll.current.scrollTop=0;
        window.scrollTo(0,0);
      });
    });
@@ -534,7 +542,6 @@ export default function App({session}){
    </section>}
    {can('money')&&<TodayMoneySummary data={data} end={current} language={language}/>}
  </section>
- {can('money')&&<BudgetAlerts language={language} data={data}/>}
  </>;
  const renderTask=(task,options={})=><PlanningTaskRow language={language} key={task.id} task={task} parts={taskIndex.parts.get(task.id)||[]} hasNext={taskIndex.parents.has(task.id)} busy={busy} onToggle={toggleTask} onCategory={t=>open('taskCategory',t)} onRecurrence={changeRecurrence} onAddSubtask={addSubtask} onToggleSubtask={toggleSubtask} onSaveDetail={saveDetail} onReschedule={moveTask} {...options}/>;
  function toggleNavigation(){
@@ -555,7 +562,7 @@ export default function App({session}){
  }
 
  const transactionDates=<div className="date-range" dir="ltr" lang="en-US"><CalendarDays size={15}/><input aria-label={t("Start date")} type="date" value={start} max={end} onChange={e=>setStart(e.target.value)}/><span>–</span><input aria-label={t("End date")} type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></div>;
- const renderTransactions=entries=><div className="table-wrap"><table><thead><tr><th>{t("Transaction")}</th><th>{t("Category")}</th><th>{t("Date")}</th><th className="right">{t("Amount")}</th></tr></thead><tbody>{entries.map(e=><tr key={e.id} className={toast?.entryId!=null&&String(toast.entryId)===String(e.id)?'transaction-feedback':undefined}><td><div className="transaction-name"><span className={'transaction-icon '+e.type}>{e.type==='expense'?<ShoppingBag size={17}/>:e.type==='withdrawal'?<PiggyBank size={17}/>:<ArrowDownLeft size={17}/>}</span><div><strong>{e.title}{e.voided_on?t(" · Reversed"):''}</strong><small>{e.type==='income'?t('Income · {amount} to savings',{amount:formatMoney(cents(e.saved),currencyOf(e),savedRates(e))}):e.type==='opening'?t("Added to savings"):e.type==='withdrawal'?t("Savings → spending"):t("Purchase")}{e.note&&' · '+e.note}<br/>{rateLabel(e)}</small>{!e.voided_on&&<button type="button" className="text-button" aria-label={t("Edit {name}",{name:e.title})} disabled={busy||needsRefresh} onClick={()=>editEntry(e)}>{t("Edit transaction")}</button>}</div></div></td><td><span className="category">{e.category}</span></td><td className="muted nowrap">{dateLabel(e.date)}</td><td className={'right amount '+(['income','opening'].includes(e.type)?'positive':'')}><bdi>{e.type==='expense'?'−':e.type==='withdrawal'?'↔':'+'}{formatMoney(cents(e.amount),currencyOf(e),savedRates(e))}</bdi></td></tr>)}</tbody></table>{!entries.length&&<Empty text={t("No transactions match this view.")}/>}</div>;
+ const renderTransactions=entries=><div className="table-wrap"><table><thead><tr><th>{t("Transaction")}</th><th>{t("Category")}</th><th>{t("Date")}</th><th className="right">{t("Amount")}</th></tr></thead><tbody>{entries.map(e=><tr key={e.id} className={toast?.entryId!=null&&String(toast.entryId)===String(e.id)?'transaction-feedback':undefined}><td><div className="transaction-name"><span className={'transaction-icon '+e.type}>{e.type==='expense'?<ShoppingBag size={17}/>:e.type==='withdrawal'?<PiggyBank size={17}/>:<ArrowDownLeft size={17}/>}</span><div><strong>{e.title}{e.voided_on?t(" · Reversed"):''}</strong><small>{e.type==='income'?t('Income · {amount} to savings',{amount:formatMoney(cents(e.saved),currencyOf(e),savedRates(e))}):e.type==='opening'?t("Added to savings"):e.type==='withdrawal'?t("Savings → spending"):t("Purchase")}{e.note&&' · '+e.note}<br/>{rateLabel(e)}</small>{!e.voided_on&&<button type="button" className="text-button" aria-label={t("Edit {name}",{name:e.title})} disabled={busy||needsRefresh} onClick={()=>editEntry(e)}>{t("Edit transaction")}</button>}</div></div></td><td><span className="category">{e.category}</span></td><td className="muted nowrap">{dateLabel(e.date)}</td><td className={'right amount '+(['income','opening'].includes(e.type)?'positive':'')}><bdi>{e.type==='expense'?'−':e.type==='withdrawal'?'↔':'+'}{formatMoney(Math.abs(cents(e.amount)),currencyOf(e),savedRates(e))}</bdi></td></tr>)}</tbody></table>{!entries.length&&<Empty text={t("No transactions match this view.")}/>}</div>;
  return <div className={`app-shell ${sidebarOpen?'sidebar-open':'sidebar-closed'}`} dir={language==='ar'?'rtl':language==='en'?'ltr':undefined} lang={language||undefined}><aside id="workspace-sidebar" className="sidebar" aria-label="Workspace navigation and companion"><button type="button" className="sidebar-close" aria-label="Close navigation" onClick={closeNavigation}><X size={20}/></button><a className="brand" aria-label="yawmeh.me home" href="#" onClick={e=>{e.preventDefault();go('overview');}}><img className="brand-logo" src="/branding/yawmeh-logo-192.webp" alt="" decoding="async"/><span className="brand-name">yawmeh.me</span></a>
  <div className="nav-label">Workspace</div>
  <nav>{Object.entries(pages).filter(([key])=>key!=='settings'&&allowed(key)).map(([key,pageInfo])=>
@@ -585,7 +592,7 @@ export default function App({session}){
      </div>}
    </div>
  </div></header>
- {isPhone&&<nav className="phone-navigation" aria-label={t('Phone navigation')}>
+ {isPhone&&<nav ref={phoneNavigation} className="phone-navigation" aria-label={t('Phone navigation')}>
    {phonePage('overview')}
    {can('money')&&phonePage('money')}
    {(can('money')||can('tasks'))&&<button type="button" className="phone-add" disabled={busy||needsRefresh} onClick={quickAdd}><Plus size={22} aria-hidden="true"/><span>{t('Add')}</span></button>}
@@ -593,7 +600,7 @@ export default function App({session}){
    {allowed('reports')&&phonePage('reports')}
    <button type="button" ref={navigationToggle} className="sidebar-toggle" aria-label={t('Open navigation')} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}><MoreHorizontal size={20} aria-hidden="true"/><span>{t('More')}</span></button>
  </nav>}
- <main className={page==='overview'&&overviewTab==='dashboard'?'dashboard-page':undefined}>{mode==='demo'&&<section className="demo-welcome-actions"><strong>You’re exploring demo data.</strong><button className="secondary" onClick={()=>session.onSignup?.()}>Create your account</button></section>}{mode==='demo'&&user.role!=='admin'&&<div className="preview-note"><span>Previewing {user.name}’s access: {user.permissions.filter(p=>p!=='assistant').map(p=>APP_LABELS[p]).join(', ')}</span><button className="text-button" onClick={()=>onPreview(demoAdmin)}>Back to admin demo <ArrowRight size={14}/></button></div>}<header className="workspace-page-header"><div className="page-heading">
+ <main ref={mainScroll} className={page==='overview'&&overviewTab==='dashboard'?'dashboard-page':undefined}>{mode==='demo'&&<section className="demo-welcome-actions"><strong>You’re exploring demo data.</strong><button className="secondary" onClick={()=>session.onSignup?.()}>Create your account</button></section>}{mode==='demo'&&user.role!=='admin'&&<div className="preview-note"><span>Previewing {user.name}’s access: {user.permissions.filter(p=>p!=='assistant').map(p=>APP_LABELS[p]).join(', ')}</span><button className="text-button" onClick={()=>onPreview(demoAdmin)}>Back to admin demo <ArrowRight size={14}/></button></div>}<header className="workspace-page-header"><div className="page-heading">
    <div><p className="page-date">{page==='money'||page==='overview'&&overviewTab==='dashboard'?pageDateLabel(language||document.documentElement.lang,start,end):pageDateLabel(language||document.documentElement.lang,current)}</p>
    <h1>{t(page==='overview'?({checkin:'Today',dashboard:'Dashboard',history:'History',review:'Weekly review',calendar:'Calendar'}[overviewTab]):pages[page].name)}</h1></div>
    <div className="button-row">
@@ -631,11 +638,11 @@ export default function App({session}){
  {offlineEnabled&&showOfflinePanel&&<OfflineQueue language={language||document.documentElement.lang} records={queued} ready={offlineReady} offline={offline} busy={busy} syncing={syncingOffline} onRetry={()=>void retrySync.current()}/>}
  {needsRefresh&&<div className="info-note" role="status">Refresh the latest records before making more changes.<button className="secondary" disabled={busy} onClick={refreshRecords}>Refresh records</button></div>}
  {error&&!modal&&<div className="error" role="alert">{error}<button className="icon-button" onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>}
- {can('money')&&!isToday&&(page==='overview'||page==='money')&&<BudgetAlerts language={language} data={data}/>}
+ {can('money')&&(page==='overview'&&overviewTab==='dashboard'||page==='money')&&<BudgetAlerts language={language} data={data} isPhone={isPhone}/>}
 
  {page==='overview'&&overviewTab==='checkin'&&<TodayScreen spending={todaySpending} actions={todayActions} language={language} data={data} user={user} busy={busy} error={error} renderTask={renderTask} onReviewPayment={subscription=>open('renew',subscription)} onAddTask={due=>open('task',{due})} onPlan={savePlan} onToggle={toggleTask} onSubtask={toggleSubtask} onCloseDay={finishToday} onReopen={reopenToday} tools={can('tasks')&&<DailyLife language={language} renderTask={renderTask} data={data} busy={busy} onPlan={savePlan} onCapture={captureNote} onArchive={archiveNote} onConvert={convertNote} onAdd={v=>add('tasks',v)} onToggle={toggleTask} onSubtask={toggleSubtask} onReschedule={moveTask}/>}/>}
  {page==='overview'&&overviewTab==='checkin'&&<details className="card overview-disclosure"><summary>{t('Suggestions and setup')}</summary><div className="overview-details"><Everyday language={language} data={data} user={user} current={current} mode={mode} open={open} busy={busy} moveTask={moveTask} cancelTask={cancelTask}/></div></details>}
- {page==='overview'&&overviewTab==='history'&&<History language={language} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
+ {page==='overview'&&overviewTab==='history'&&<History language={language} isPhone={isPhone} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
  {page==='overview'&&overviewTab==='review'&&<WeeklyReview language={language} data={data} user={user}/>}
  {page==='reports'&&allowed('reports')&&<Suspense fallback={pageLoading}><Reports language={language} onAddRecord={addReportRecord} data={data} user={user} current={current} reportAPI={mode==='live'?api:null} busy={busy} onAddItem={category=>open('item',{category})}/></Suspense>}
  {page==='overview'&&overviewTab==='calendar'&&<PlanningCalendar data={data} user={user} language={language} renderTask={renderTask} onOpen={event=>{if(event.kind==='task')go('tasks',()=>{setTaskFilter('all');setCategoryFilter('');setQuery(data.tasks.find(t=>t.id===event.sourceId)?.title||event.title);});else go('money',()=>setTab('subscriptions'));}}/>}
@@ -657,7 +664,7 @@ export default function App({session}){
  {page==='money'&&<>
  <CurrencyReport language={language} data={data} start={start} end={end} featured showBalanceSummary={tab==='transactions'}>
  {tab==='transactions'&&
-   <TransactionRegister language={language} entries={filteredEntries} hasRecords={data.entries.length>0}
+   <TransactionRegister language={language} isPhone={isPhone} entries={filteredEntries} hasRecords={data.entries.length>0}
     query={query} onSearch={setQuery} type={transactionType} onType={setTransactionType} dates={transactionDates}
     review={<MoneyReviewQueue drafts={receiptQueue} entries={data.entries} language={language} busy={busy||needsRefresh}
       onReceipt={reviewReceiptDraft} onDiscard={discardReceiptDraft} onCategory={entry=>editEntry(entry,true)}/>}
@@ -668,13 +675,13 @@ export default function App({session}){
  {tab==='items'&&<SavedItems language={language} items={data.items} categories={[...new Set([...categories,...data.entries.filter(entry=>entry.type==='expense'&&entry.category).map(entry=>entry.category)])]}
   busy={busy} needsRefresh={needsRefresh} onAdd={category=>open('item',category?{category}:{})}
   onLog={logSavedPurchase} onAdjust={item=>open('expense',{...item,currency:'USD'})}/>}
- {tab==='budgets'&&<section className="card money-tab-panel"><CardTitle title={t("Spending limits")} subtitle={t("USD limits. Spending is approximately converted using each transaction’s saved rate.")} action={<button data-tour="add-budget" className="primary" onClick={()=>open('budget')}><Plus size={15}/>{t("New budget")}</button>}/><div className="tile-grid">{data.budgets.map(budget=>{const spent=periodSummary(data,budget.start,budget.end).spent,limit=cents(budget.amount);return <div className="item-tile" key={budget.id}><span className="eyebrow">{dateLabel(budget.start)} — {dateLabel(budget.end)}</span><h3>{budget.title}</h3><h2>{money(spent)} <small>/ {money(limit)}</small></h2><div className="progress-track"><div className={spent>limit?'over':spent>=limit*.8?'near':undefined} style={{width:Math.min(spent/limit*100,100)+'%'}}/></div><p className={spent>limit?'urgent-text':'muted'}>{money(Math.abs(limit-spent))} {spent>limit?t("over budget"):t("remaining")}</p></div>;})}</div>{!data.budgets.length&&<Empty text={t("Try a $400 spending limit from your $700 income.")}/>}</section>}
+ {tab==='budgets'&&<section className="card money-tab-panel"><CardTitle title={t("Spending limits")} subtitle={t("USD limits. Spending is approximately converted using each transaction’s saved rate.")} action={<button data-tour="add-budget" className="primary" onClick={()=>open('budget')}><Plus size={15}/>{t("New budget")}</button>}/><div className="tile-grid">{data.budgets.map(budget=>{const spent=periodSummary(data,budget.start,budget.end).spent,limit=cents(budget.amount);return <div className="item-tile" key={budget.id}><span className="eyebrow">{dateLabel(budget.start)} — {dateLabel(budget.end)}</span><h3>{budget.title}</h3><h2>{money(spent)} <small>/ {money(limit)}</small></h2><div className="progress-track"><div className={spent>=limit?'over':spent>=limit*.8?'near':undefined} style={{width:Math.min(spent/limit*100,100)+'%'}}/></div><p className={spent>limit?'urgent-text':'muted'}>{money(Math.abs(limit-spent))} {spent>limit?t("over budget"):t("remaining")}</p></div>;})}</div>{!data.budgets.length&&<Empty text={t("Try a $400 spending limit from your $700 income.")}/>}</section>}
  {tab==='subscriptions'&&<section className="card money-tab-panel"><CardTitle title={t("Subscriptions")} subtitle={t("Email reminders 3 days and 1 day before renewal.")} action={<button data-tour="add-subscription" className="primary" onClick={()=>open('subscription')}><Plus size={15}/>{t("Subscription")}</button>}/>{!data.connections?.email&&<div className="info-note"><Mail size={16}/>{t("Email delivery needs SMTP configuration and your email in Settings.")}{mode==='demo'?t(" Demo mode does not send emails."):''}</div>}<div className="tile-grid">{data.subscriptions.map((s,i)=><div className={'item-tile '+(!s.active?'paused':'')} key={s.id}><div className="tile-top"><span className="subscription-logo"><Repeat size={21}/></span><span className={'badge '+(s.active?'low':'medium')}>{s.active?t("Active"):t("Paused")}</span></div><h3>{s.title}</h3><h2>{money(cents(s.amount))}<small> / {t(s.cycle)}</small></h2><p className="muted">{t("Next renewal · {date}",{date:dateLabel(s.renewal)})}</p><div className="button-row"><button disabled={busy||!s.active} className="secondary" onClick={()=>open('renew',s)}>{t("Record payment")}</button><button disabled={busy} className="text-button" onClick={()=>setSubscriptionActive(s,!s.active)}>{s.active?t("Pause"):t("Resume")}</button></div></div>)}</div>{!data.subscriptions.length&&<Empty text={t("No subscriptions yet.")}><button type="button" className="secondary" onClick={()=>open('subscription')}>{t("Add subscription")}</button></Empty>}</section>}
  {tab==='subscriptions'&&<SubscriptionReview language={language} data={data} busy={busy} onSave={saveDetail}/>}
  </CurrencyReport>
  {tab==='transactions'&&<div className="money-overview-grid"><MonthlyMoney language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div>}
  </>}
- {page==='tasks'&&<><div className="stat-grid three"><Stat icon={CheckSquare} label="Completed" value={data.tasks.filter(t=>t.completed).length} foot="Completed tasks" color="green"/><Stat icon={CalendarDays} label="Due today" value={data.tasks.filter(t=>t.due===current&&!t.completed).length} foot="A little focus for today" color="blue"/><Stat icon={Target} label="Still to do" value={data.tasks.filter(t=>!t.completed).length} foot="One step at a time" color="purple"/></div><section className="card"><CardTitle title="Task list" subtitle="Filter and manage your tasks."/><div className="task-toolbar"><label className="category-filter"><span>Category</span><select aria-label="Filter tasks by category" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">All categories</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="segmented workspace-tabs" role="group" aria-label={t('Task filters')}>{['all','today','pending','completed'].map(f=><button type="button" aria-pressed={taskFilter===f} className={taskFilter===f?'selected':''} key={f} onClick={()=>setTaskFilter(f)}>{f[0].toUpperCase()+f.slice(1)}</button>)}</div><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a task…"/></div></div><div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(firstTask?'Start with one task.':'No tasks match this view.')}>
+ {page==='tasks'&&<><div className="stat-grid three"><Stat icon={CheckSquare} label="Completed" value={data.tasks.filter(t=>t.completed).length} foot="Completed tasks" color="green"/><Stat icon={CalendarDays} label="Due today" value={data.tasks.filter(t=>t.due===current&&!t.completed).length} foot="A little focus for today" color="blue"/><Stat icon={Target} label="Still to do" value={data.tasks.filter(t=>!t.completed).length} foot="One step at a time" color="purple"/></div><section className="card"><CardTitle title="Task list" subtitle="Filter and manage your tasks."/><div className="task-toolbar"><label className="category-filter"><span>Category</span><select aria-label="Filter tasks by category" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">All categories</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="segmented workspace-tabs" role="group" aria-label={t('Task filters')}>{['all','today','pending','completed'].map(f=><button type="button" aria-pressed={taskFilter===f} className={taskFilter===f?'selected':''} key={f} onClick={()=>setTaskFilter(f)}>{f[0].toUpperCase()+f.slice(1)}</button>)}</div><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div><div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(firstTask?'Start with one task.':'No tasks match this view.')}>
    {firstTask?<><button type="button" className="secondary" onClick={()=>startFirstRecord('task')}>{t('Add my first task')}</button><button type="button" className="text-button" onClick={showGuide}>{t('Guide')}</button></>:
     <button type="button" className="secondary" onClick={()=>{setQuery('');setTaskFilter('all');setCategoryFilter('');}}>{t('Clear filters')}</button>}
   </Empty>}</div><button className="add-inline" onClick={()=>open('task')}><Plus size={15}/>Add a task</button></section><TaskCategoryBreakdown tasks={data.tasks} subtitle="All your tasks, grouped by category. Use Overview for a date-filtered summary."/></>}

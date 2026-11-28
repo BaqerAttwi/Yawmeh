@@ -9,7 +9,7 @@ import './transaction-register.css';
 const types=[['','All transactions'],['income','Income'],['expense','Expense'],['opening','Existing savings'],['withdrawal','Savings → spending']];
 const columns=['Transaction','Category','Date','Actions','Amount'];
 
-export function TransactionRegister({language,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd,onGuide}){
+export function TransactionRegister({language,isPhone,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd,onGuide}){
  const t=workspaceText(language);
  const dateFormat=new Intl.DateTimeFormat(language==='ar'?'ar':'en',{month:'short',day:'numeric',timeZone:'UTC'});
  const rows=type?entries.filter(entry=>entry.type===type):entries;
@@ -17,7 +17,7 @@ export function TransactionRegister({language,entries,hasRecords,query,onSearch,
   <CardTitle title={t('Transactions')} subtitle={t('Income, expenses, and savings transfers.')} action={action}/>
   <div className="transaction-toolbar">
    <label className="search-box"><Search size={17} aria-hidden="true"/><span className="sr-only">{t('Search transactions')}</span>
-    <input placeholder={t('Search transactions, categories or notes…')} value={query} onChange={event=>onSearch(event.target.value)}/>
+    <input placeholder={t(isPhone?'Search…':'Search transactions, categories or notes…')} value={query} onChange={event=>onSearch(event.target.value)}/>
    </label>
    <label className="transaction-type"><span className="sr-only">{t('Transaction type')}</span>
     <select value={type} onChange={event=>onType(event.target.value)}>
@@ -31,7 +31,7 @@ export function TransactionRegister({language,entries,hasRecords,query,onSearch,
    <table role="table" aria-label={t('Transactions')}>
     <thead role="rowgroup"><tr role="row">{columns.map(label=><th role="columnheader" key={label} scope="col">{t(label)}</th>)}</tr></thead>
     <tbody role="rowgroup">{rows.map(entry=>{
-     const currency=currencyOf(entry),rates=savedRates(entry),amount=formatMoney(cents(entry.amount),currency,rates);
+     const currency=currencyOf(entry),rates=savedRates(entry),amount=formatMoney(Math.abs(cents(entry.amount)),currency,rates);
      const directionMark=entry.type==='expense'?'−':entry.type==='withdrawal'?'↔':'+';
      return <tr key={entry.id} role="row" className={feedbackId!=null&&String(feedbackId)===String(entry.id)?'transaction-feedback':undefined}>
       <td role="cell" className="register-title">

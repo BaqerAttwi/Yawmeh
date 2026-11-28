@@ -56,13 +56,13 @@ export function TodayScreen({language,data,user,busy,error,spending,actions,rend
  return <div className="today-screen">
  {(spending||tasksAccess)&&<div className="today-lead">
   {spending}
-  {tasksAccess&&<section className="card today-panel today-next">
+  {tasksAccess&&<section className={'card today-panel today-next'+(!nextTask?' today-next-empty':'')}>
    <h3>{t('Next task')}</h3>
    {nextTask?<><strong>{nextTask.title}</strong>
     <p>{nextTask.due<current?t('Overdue task · {date}',{date:nextDate}):
      nextTask.scheduled_time?t('{date} at {time}',{date:nextDate,time:nextTask.scheduled_time.slice(0,5)}):t('Due {date}',{date:nextDate})}</p>
     <button type="button" className="secondary" onClick={()=>setFocus(nextTask.id)}>{t('Open focus')}</button>
-   </>:<p>{t('No upcoming tasks')}</p>}
+   </>:<><p>{t('No upcoming tasks')}</p><button type="button" className="secondary" disabled={busy} onClick={()=>onAddTask(current)}>{t('Add task')}</button></>}
   </section>}
  </div>}
  {actions}

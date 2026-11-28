@@ -38,6 +38,15 @@ try{
     await page.goto(url);
     await page.locator('.overview-tabs').getByRole('button',{name:t('Dashboard'),exact:true}).click();
     const monthly=page.getByRole('region',{name:t('Monthly money')});
+    if(width<=700)await page.locator('.budget-notices-compact summary').click();
+    const alert=page.locator('.budget-notice').filter({hasText:'Grocery budget alert'});
+    await alert.getByText(t('Limit reached'),{exact:false}).waitFor();
+    await alert.locator('.budget-notice-status .lucide-circle-alert').waitFor();
+    const alertSummary=alert.locator('.money-period-summary');
+    assert.deepEqual(await alertSummary.locator('dt').allTextContents(),[t('Spent'),t('Limit')]);
+    assert.equal(await alertSummary.locator('dd').nth(1).textContent(),new Intl.NumberFormat(rtl?'ar':'en-US',{style:'currency',currency:'USD'}).format(50));
+    assert.equal(await alertSummary.locator('.money-period-dot').evaluate(el=>getComputedStyle(el).backgroundColor),
+      await alert.getByRole('progressbar').evaluate(el=>getComputedStyle(el).accentColor));
     const monthButtons=monthly.getByRole('group',{name:'Select a month'}).getByRole('button');
     const chart=monthly.locator('.finance-chart');
     await chart.locator('.recharts-surface').waitFor();
@@ -90,6 +99,16 @@ try{
     assert.ok(await chart.locator('[data-slot="chart-tooltip"] [data-indicator="dot"]').count()>0);
     await bar.click();
     assert.equal(await monthButtons.last().getAttribute('aria-pressed'),'true');
+    await monthly.locator('.monthly-money-header h2').click();
+    await chart.getByRole('status').waitFor({state:'hidden'});
+    await bar.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await bar.hover();
+    await chart.getByRole('status').waitFor();
+    if(width<=700){
+      await page.locator('.main-shell>main').evaluate(el=>{el.scrollTop+=20;});
+    }else await page.evaluate(()=>window.scrollBy(0,20));
+    await chart.getByRole('status').waitFor({state:'hidden'});
     assert.equal(await chart.locator('line[stroke="var(--budget-limit)"][stroke-dasharray]').count(),2);
     await page.locator('.filterbar').getByRole('button',{name:t('Tasks'),exact:true}).click();
     const completion=page.locator('.card').filter({has:page.getByRole('heading',{name:'Task completion',exact:true})});
@@ -145,14 +164,7 @@ try{
     assert.equal(await editor.locator('[name=category]').inputValue(),'Household');
     await editor.getByRole('button',{name:t('Cancel'),exact:true}).click();
     await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
-    const alert=page.locator('.budget-notice').filter({hasText:'Grocery budget alert'});
-    await alert.getByText(t('Limit reached'),{exact:false}).waitFor();
-    await alert.locator('.budget-notice-status .lucide-circle-alert').waitFor();
-    const alertSummary=alert.locator('.money-period-summary');
-    assert.deepEqual(await alertSummary.locator('dt').allTextContents(),[t('Spent'),t('Limit')]);
-    assert.equal(await alertSummary.locator('dd').nth(1).textContent(),new Intl.NumberFormat(rtl?'ar':'en-US',{style:'currency',currency:'USD'}).format(50));
-    assert.equal(await alertSummary.locator('.money-period-dot').evaluate(el=>getComputedStyle(el).backgroundColor),
-      await alert.getByRole('progressbar').evaluate(el=>getComputedStyle(el).accentColor));
+    assert.equal(await page.locator('.budget-notices').count(),0);
     const summaryCards=page.locator('.today-money-summary > section');
     assert.equal(await summaryCards.count(),2);
     await page.locator('.today-lead .spending-breakdown summary').waitFor();

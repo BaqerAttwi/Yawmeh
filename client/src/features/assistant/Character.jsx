@@ -9,9 +9,13 @@ export const assistantLooks=[
  {id:'pip',label:'Classic Pip artwork',ar:'رسمة Pip الكلاسيكية'},
 ];
 
-export function Character({state='idle',className='',look='logo'}) {
+export function Character({state='idle',className='',look='logo',portrait=false}) {
  const artwork=look!=='logo'&&assistantLooks.some(option=>option.id===look)?look:null;
  const Badge=state==='speaking'?Volume2:state==='guide'?Compass:['thinking','preparing'].includes(state)?Ellipsis:null;
+ if(portrait)return <i aria-hidden="true" className="companion-portrait" data-state={state}>
+  <img src={`/characters/${artwork||'sage'}-wave.webp`} alt="" decoding="async"/>
+  {Badge&&<Badge className="assistant-icon-badge" strokeWidth={2}/>}
+ </i>;
  return <i aria-hidden="true" className={`assistant-icon ${className}`} data-state={state} data-look={artwork?'classic':'logo'}>
   {artwork?<span className="assistant-icon-face assistant-icon-artwork" style={{backgroundImage:`url(/characters/${artwork}-wave.webp)`}}/>:
    <img className="assistant-icon-face assistant-icon-logo" src="/branding/yawmeh-logo-192.webp" alt="" decoding="async"/>}

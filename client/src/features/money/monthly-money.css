@@ -26,7 +26,7 @@
   align-items:center;gap:var(--space-4);padding:var(--space-4);
 }
 .app-shell .monthly-money-dashboard-layout>.monthly-money-plot {margin:0}
-@media(max-width:760px){
+@media(max-width:700px){
   .monthly-money-dashboard-layout {grid-template-columns:minmax(0,1fr)}
 }
 .monthly-money-highlight {
@@ -59,6 +59,7 @@
 .monthly-money-budget-use progress {width:100%;height:var(--space-2);accent-color:var(--expense)}
 .monthly-money-budget-use[data-over="true"] {color:var(--danger-text)}
 .monthly-money-budget-use[data-over="true"] progress {accent-color:var(--danger)}
+.monthly-money-budget-use[data-near="true"] progress {accent-color:var(--warning)}
 .monthly-money-detail dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);margin:13px 0 0;padding-top:var(--space-3);border-top:1px solid var(--border)}
 .monthly-money-detail dt {font-size:var(--fs-xs);color:var(--text)}
 .monthly-money-detail dd {font-size:var(--fs-xl);margin:var(--space-1) 0 0;font-weight:600;letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -74,7 +75,7 @@
   font-size:var(--fs-xs);
 }
 .monthly-money-compare td small {display:block}
-@media(max-width:400px){
+@media(max-width:480px){
   .monthly-money-key {gap:var(--space-2) var(--space-3);font-size:var(--font-xs)}
   .monthly-money-detail dl {gap:var(--space-2)}
   .monthly-money-detail dt {font-size:var(--fs-xs)}

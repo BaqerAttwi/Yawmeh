@@ -1,4 +1,7 @@
 const arabic={
+ 'Open Companion':'افتح المساعد','Search…':'بحث…','View':'عرض',
+ '1 budget at or over limit':'ميزانية واحدة بلغت الحد أو تجاوزته','{count} budgets at or over limit':'عدد الميزانيات التي بلغت الحد أو تجاوزته · {count}',
+ '1 budget near limit':'ميزانية واحدة قاربت الحد','{count} budgets near limit':'عدد الميزانيات التي قاربت الحد · {count}',
  'You’re offline':'أنت غير متصل بالإنترنت','Syncing entries…':'جارٍ مزامنة السجلات…',
  'Saved offline · will sync when you’re back online':'حُفظ دون اتصال · ستتم مزامنته عند عودة الاتصال',
  '{count} entries waiting to sync (one)':'سجل واحد بانتظار المزامنة',

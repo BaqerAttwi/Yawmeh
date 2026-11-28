@@ -110,8 +110,9 @@ try{
    const tab=name=>page.locator('.overview-tabs').getByRole('button',{name:t(name),exact:true}).click();
    const dashboard=page.locator('.monthly-money-dashboard-layout');
    const insight=page.locator('.budget-notice').filter({hasText:longTitle}).last();
-   await fits('Today Insights alert',insight);
+   assert.equal(await page.locator('.budget-notices').count(),0);
    await tab('Dashboard');
+   if(mobile)await page.locator('.budget-notices-compact summary').click();
    await fits('Dashboard',dashboard);
    const spending=dashboard.locator('.money-period-summary dd').first();
    assert.match(await spending.textContent(),/\$9\d\d,\d{3},\d{3}\.\d{2}/);
@@ -200,6 +201,10 @@ try{
 
    resetRecords(false);
    await page.reload();
+   const next=page.locator('.today-next-empty');
+   await next.getByRole('button',{name:t('Add task'),exact:true}).click();
+   await form.waitFor();
+   await form.locator('.modal-heading button').click();
    await tab('Dashboard');
    await fits('empty Dashboard',dashboard);
    await dashboard.getByText(t('No limit'),{exact:true}).waitFor();

@@ -31,12 +31,12 @@ h1,h2,h3 {font-weight:600}
 .app-shell .workspace strong {font-size:var(--fs-base);font-weight:600}
 .app-shell .workspace small {font-size:var(--fs-xs);margin:1px 0 0}
 .app-shell .sidebar nav {margin:0;gap:1px}
-.app-shell .sidebar nav button,.app-shell .sidebar .settings-nav,.app-shell .sidebar .companion-launcher {
+.app-shell .sidebar nav button,.app-shell .sidebar .settings-nav {
   width:100%;padding:7px 10px;min-height:40px;justify-content:flex-start;gap:10px;border:0;border-radius:var(--radius-sm);
   font-size:var(--fs-base);font-weight:500;color:var(--text-muted);background:transparent;
 }
 .app-shell .sidebar nav button svg,.app-shell .sidebar .settings-nav svg {color:inherit;width:16px;height:16px}
-.app-shell .sidebar nav button:hover,.app-shell .sidebar .settings-nav:hover,.app-shell .sidebar .companion-launcher:hover {background:var(--surface-2);color:var(--text)}
+.app-shell .sidebar nav button:hover,.app-shell .sidebar .settings-nav:hover {background:var(--surface-2);color:var(--text)}
 .app-shell .sidebar nav button.active,.app-shell .sidebar .settings-nav.active {background:var(--text);color:var(--bg);font-weight:500}
 .app-shell .sidebar nav button.active::after {display:none}
 .app-shell .sidebar .nav-label {display:block;margin:var(--space-2) 10px var(--space-1);font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
@@ -47,16 +47,7 @@ h1,h2,h3 {font-weight:600}
 .app-shell .avatar,.app-shell .workspace-avatar {background:var(--surface-2);color:var(--text-muted);font-size:var(--fs-xs)}
 .app-shell .sidebar-open .sidebar-close {inset-block-start:9px;inset-inline-end:9px}
 .app-shell.sidebar-closed .sidebar {width:0;padding:0;border:0;overflow:visible}
-.app-shell.sidebar-closed .sidebar>.companion-dock {display:flex;position:fixed}
-.app-shell .sidebar>.companion-dock {position:static;margin:0;margin-block-start:auto;width:auto;display:flex;align-items:stretch}
-.app-shell .sidebar>.companion-dock+.sidebar-bottom {margin-block-start:0}
 .app-shell .sidebar :is(.gentle-note,.new-tag) {display:none}
-.app-shell .sidebar .companion-launcher-label {display:block;padding:0;border:0;background:transparent;color:inherit;font-size:inherit}
-.app-shell .sidebar>.companion-dock>.companion-launcher {flex-direction:row;align-items:center;justify-content:flex-start}
-.app-shell .sidebar .companion-launcher .assistant-icon {width:19px;height:19px;min-width:19px;border-width:1px}
-.app-shell .sidebar .companion-launcher .assistant-icon-face {width:100%;height:100%}
-.app-shell.sidebar-closed .sidebar>.companion-dock>.companion-launcher {background:var(--surface);border:1px solid var(--border);justify-content:center;padding:var(--space-2);min-height:44px}
-.app-shell.sidebar-closed .sidebar .companion-launcher-label {display:none}
 
 .app-shell .topbar {height:52px;padding:0 var(--space-8);border-bottom:1px solid var(--border);background:var(--surface)}
 .app-shell .topbar-leading,.app-shell .topbar-actions {gap:var(--space-2)}
@@ -161,11 +152,20 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .workspace-tabs button:focus-visible {outline-offset:-2px}
 .workspace-tabs button.selected:focus-visible {outline-color:light-dark(var(--hero-fg),var(--on-brand));outline-offset:-4px}
 @media(max-width:700px) {
-  html:has(.app-shell) {
-    scroll-padding-block-end:calc(64px + env(safe-area-inset-bottom,0px));
+  .app-shell {
+    --phone-navigation-size:calc(64px + env(safe-area-inset-bottom,0px));
+    --phone-bar-clearance:max(var(--phone-navigation-size),var(--phone-bar-height,0px));
+    --phone-companion-clearance:0px;
   }
-  .app-shell {--phone-navigation-size:calc(64px + env(safe-area-inset-bottom, 0px))}
-  .app-shell .main-shell main {padding-block-end:calc(var(--phone-navigation-size) + var(--space-8))}
+  .app-shell:has(.companion-dock) {--phone-companion-clearance:calc(64px + 2 * var(--space-2))}
+  .app-shell .main-shell {
+    display:flex;flex-direction:column;
+    block-size:calc(100dvh - var(--phone-bar-clearance) - var(--phone-companion-clearance));
+  }
+  .app-shell .main-shell main {
+    flex:1;inline-size:100%;min-inline-size:0;min-block-size:0;overflow:auto;
+    overscroll-behavior:contain;padding-block-end:var(--space-8);scroll-padding-block-end:var(--space-4);
+  }
   .phone-navigation {
     position:fixed;inset-inline:0;inset-block-end:0;z-index:42;display:grid;grid-auto-flow:column;
     grid-auto-columns:minmax(0,1fr);align-items:center;min-block-size:var(--phone-navigation-size);
@@ -180,18 +180,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   .phone-navigation:lang(ar) button {font-size:13px}
   .phone-navigation button[aria-current="page"] {background:var(--surface-2);color:var(--text);font-weight:600}
   .phone-navigation .phone-add svg {background:var(--brand);color:var(--on-brand);padding:3px;box-sizing:content-box;border-radius:50%}
-  .app-shell.sidebar-closed .sidebar>.companion-dock {inset-block-end:calc(var(--phone-navigation-size) + var(--space-2))}
-  .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-navigation-size) + var(--space-2))}
-  .app-shell .sidebar .companion-chat-panel.companion-redesign {
-    --companion-nav-clearance:max(var(--phone-navigation-size),var(--companion-phone-nav-height,0px));
-    inset-block-end:calc(var(--companion-nav-clearance) + var(--space-2));
-    max-block-size:calc(var(--companion-viewport-height,100dvh) - var(--companion-nav-clearance) - var(--space-4));
-  }
-  .app-shell:has(.companion-keyboard-open) .phone-navigation {visibility:hidden}
-  .app-shell .sidebar .companion-chat-panel.companion-keyboard-open {
-    inset-block-end:calc(var(--companion-keyboard-gap,0px) + var(--space-2));
-    max-block-size:calc(var(--companion-viewport-height,100dvh) - var(--space-4));
-  }
+  .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-companion-clearance) + var(--space-2))}
 }
 .dashboard-essentials {display:grid;gap:var(--space-3);margin-block:var(--space-4)}
 .dashboard-essentials:empty {display:none}
@@ -270,6 +259,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .today-next {display:grid;align-content:center;justify-items:start;gap:var(--space-2);min-block-size:154px;overflow-wrap:anywhere}
 .app-shell .today-next :is(h3,p) {margin:0}
 .today-next p {color:var(--text-muted)}
+.today-next.today-next-empty {min-block-size:0;align-content:start}
 .today-money-summary {margin-block-start:var(--space-3)}
 .today-money-stat {display:grid;align-content:center;gap:var(--space-2);padding:var(--space-5);overflow-wrap:anywhere}
 .today-money-stat strong {font-size:var(--fs-xl);font-weight:600}
@@ -296,7 +286,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .budget-overview-row>div:first-child span:last-child {color:var(--text-muted);font-variant-numeric:tabular-nums}
 .app-shell .progress-track {height:6px;background:var(--surface-2)}
 .app-shell .progress-track>div {background:var(--primary)}
-.app-shell .progress-track>div.near {background:var(--budget-limit)}
+.app-shell .progress-track>div.near {background:var(--warning)}
 .app-shell .progress-track>div.over {background:var(--danger)}
 .donut {position:relative;transform:none;background:transparent}
 .donut svg {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:7;pointer-events:none}
@@ -338,7 +328,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .login-page .login-form-wrap h2 {font-size:var(--fs-xl);font-weight:600;letter-spacing:-.02em}
 .login-page .login-story .brand-name {color:var(--primary)}
 
-@media(max-width:900px){
+@media(max-width:1000px){
   .app-shell .topbar {padding-inline:var(--space-4)}
   .app-shell main {padding-inline:var(--space-4)}
   .money-overview-grid {grid-template-columns:minmax(0,1fr)}
@@ -348,12 +338,13 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   .app-shell .main-shell {margin-inline-start:0;width:100%}
   .app-shell.sidebar-open .sidebar {width:min(250px,calc(100vw - 48px));padding:var(--space-5) var(--space-3) var(--space-3)}
   .app-shell.sidebar-open .sidebar nav>button {padding:7px 10px!important;min-height:38px}
-  .app-shell .topbar {position:relative;padding-inline:var(--space-2);gap:var(--space-1)}
+  .app-shell .topbar {position:relative;flex:none;padding-inline:var(--space-2);gap:var(--space-1)}
   .app-shell .topbar-leading,.app-shell .topbar-actions {gap:var(--space-1)}
-  .app-shell .topbar .breadcrumb {font-size:var(--fs-xs)}
+  .app-shell .topbar-leading {flex:1 1 0}
+  .app-shell .topbar .breadcrumb {display:block;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs)}
   .app-shell .topbar .breadcrumb>svg {display:none}
-  .app-shell .topbar .breadcrumb {font-size:0}
   .app-shell .topbar .breadcrumb>span {font-size:var(--fs-xs)}
+  .topbar-actions>.topbar-notifications {display:none}
   .app-shell .topbar .sync-status span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .app-shell .topbar .sync-status {min-width:24px;min-height:32px;justify-content:center}
   .topbar .sync-menu {position:static}
@@ -366,16 +357,28 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   .currency-report-grid>div:nth-child(2n) {border-inline-end:0}
   .app-shell .currency-report-grid>div {padding:var(--space-3)}
   .app-shell .currency-report-grid [data-money] strong {font-size:var(--fs-lg)}
-  .app-shell .sidebar-closed .companion-dock {inset-inline-end:var(--space-2)}
+  .app-shell .page-heading {flex-wrap:wrap}
+  .app-shell .page-heading h1 {overflow-wrap:anywhere}
+  :is(.app-shell,.login-page) :is(.primary,.secondary) {
+    min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
+  }
+  :is(.app-shell,.login-page) button {touch-action:manipulation}
+  .app-shell .date-range {flex-wrap:wrap;max-inline-size:100%;gap:var(--space-1)}
+  .app-shell .date-range input {flex:0 1 7rem;inline-size:7rem;min-inline-size:0;max-inline-size:100%}
+  .app-shell :is(.workspace-page-header,.task-toolbar) .workspace-tabs {
+    scrollbar-width:none;padding-inline-end:var(--space-4);
+    mask-image:linear-gradient(var(--tab-fade-direction,90deg),var(--text) calc(100% - var(--space-2)),transparent);
+  }
+  .app-shell :is(.workspace-page-header,.task-toolbar) .workspace-tabs:dir(rtl) {--tab-fade-direction:270deg}
+  .app-shell :is(.workspace-page-header,.task-toolbar) .workspace-tabs::-webkit-scrollbar {display:none}
   .app-shell .filterbar .segmented {flex-wrap:nowrap}
   .app-shell .filterbar .segmented button {font-size:var(--fs-xs)}
   .app-shell .quick-purchase-card .quick-items {grid-template-columns:minmax(0,1fr)}
   .today-lead,.today-money-summary {grid-template-columns:minmax(0,1fr)}
 }
 .task-check[aria-disabled="true"] {cursor:not-allowed}
-@media(max-width:320px){
+@media(max-width:480px){
   .app-shell .topbar {block-size:auto;min-block-size:52px;padding-block:var(--space-1)}
-  .app-shell .topbar-leading {display:none}
   .app-shell .topbar-actions {min-inline-size:0;flex-wrap:wrap;justify-content:flex-end}
   .topbar .topbar-menu {position:static}
   .topbar .topbar-popover {inset-inline-end:var(--space-2)}
@@ -394,7 +397,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .workspace-page-content {view-transition-name:workspace-content}
 ::view-transition-group(root),::view-transition-new(root) {animation:none}
 ::view-transition-old(root) {display:none}
-::view-transition-group(workspace-content) {animation-duration:0s;clip-path:var(--workspace-content-clip,inset(0))}
+::view-transition-group(workspace-content) {animation-duration:0s}
 @media(prefers-reduced-motion:no-preference){
   :is(button,summary,a) {transition:background-color 120ms,color 120ms,border-color 120ms}
   dialog[open] {animation:panel-in var(--motion-base) var(--motion-ease)}

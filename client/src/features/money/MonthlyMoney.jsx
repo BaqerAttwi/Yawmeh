@@ -33,7 +33,7 @@ export function MonthlyMoney({language,data,current,end,onSetLimit,onManage,show
   const over=isOverBudget(month),anyOver=chartData.some(item=>item.over);
   const limitAction=month.budget?<button type="button" className="secondary" onClick={onManage}>{t("Manage budgets")}</button>:
     <button type="button" className="primary" onClick={()=>onSetLimit({title:monthName+' spending limit',start:month.start,end:month.end})}><Plus size={15}/>{t("Set monthly limit")}</button>;
-  const budgetProgress=budgetUsed!==null&&<div className="monthly-money-budget-use" data-over={over}>
+  const budgetProgress=budgetUsed!==null&&<div className="monthly-money-budget-use" data-over={budgetUsed>=1} data-near={budgetUsed>=.8&&budgetUsed<1}>
     <span>{t("{percent}% of monthly budget spent",{percent:Math.round(budgetUsed*100)})}</span>
     <progress aria-label={t("Monthly budget used")} value={Math.min(budgetUsed,1)} max={1}/>
   </div>;
@@ -80,7 +80,7 @@ export function MonthlyMoney({language,data,current,end,onSetLimit,onManage,show
       </div>
       <PeriodChart key={months.at(-1).key} data={chartData} series={series} format={display} axis={value=>compactMoney.format(value/100)}
        tooltipLabel={key=>fullMonth.format(date({start:key+'-01'}))} label="Monthly expenses, savings, and limits" limitLabel="Monthly limit"
-       domain={[0,ceiling]} onSelect={select} externalLabels height={176}/>
+       domain={[0,ceiling]} onSelect={select} externalLabels height={176} dismissTooltip={showSummary}/>
       <div className="monthly-money-columns" style={{paddingInlineStart:periodAxisWidth}} role="group" aria-label="Select a month">
         {months.map(item=><button key={item.key} type="button" className="monthly-money-column" aria-pressed={item.key===month.key} onClick={()=>select(item.key)} aria-label={`${fullMonth.format(date(item))}. Expenses ${display(item.expenses)}. Saved from income ${display(item.savings)}. Monthly limit ${display(item.limit)}.`}>
           <span className="monthly-money-month">{shortMonth.format(date(item))}</span>

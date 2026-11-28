@@ -16,16 +16,23 @@ const longBudgetTitle='A_Long_Unbroken_Budget_Label_That_Must_Wrap_Inside_Its_Pa
 const longItemTitle='قهوةومشترياتلجميعأفرادالعائلةفيعطلةنهايةالأسبوع';
 records.items.unshift({...records.items[0],id:999,title:longItemTitle,amount:123456.78});
 records.budgets.push({id:999,user_id:1,title:longBudgetTitle,amount:95000000,start:data.budgets[0].start,end:data.budgets[0].end});
+records.budgets.push({id:998,user_id:1,title:longItemTitle,amount:100,start:data.budgets[0].start,end:data.budgets[0].end});
+records.entries.push({...records.entries[3],id:997,title:longItemTitle,amount:-100,currency:'USD',exchange_rate:89000},
+ {...records.entries[3],id:998,title:'معاملة كبيرة بالدولار',amount:987654321,currency:'USD',exchange_rate:89000},
+ {...records.entries[3],id:999,title:'معاملة كبيرة بالليرة',amount:987654321,currency:'LBP',exchange_rate:89000});
 const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[],list:async()=>[user]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port,issues=[];
-const sizes=[[320,640],[360,800],[390,844],[568,320],[701,768],[768,900],[1024,768],[1440,900]];
+const sizes=[[320,640],[360,800],[390,844],[700,900],[1280,900]]
+ .filter(([width])=>!process.env.LAYOUT_WIDTHS||process.env.LAYOUT_WIDTHS.split(',').includes(String(width)));
 let browser;
 try {
  browser=await chromium.launch({headless:true,channel:'msedge'});
- for(const [width,height] of sizes)for(const rtl of [false,true]){
+ for(const [width,height] of sizes)for(const rtl of [false,true])for(const colorScheme of ['light','dark']){
   const t=workspaceText(rtl?'ar':'en');
-  const context=await browser.newContext({viewport:{width,height},locale:rtl?'ar-LB':'en-US',colorScheme:rtl?'dark':'light',reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:{width,height},locale:rtl?'ar-LB':'en-US',colorScheme,reducedMotion:'reduce'});
+  const look=({320:'sage',360:'nova',390:'pip',700:'sage'})[width];
+  if(look)await context.addInitScript(look=>localStorage.setItem('daywell-companion:live:1:look',look),look);
   await context.route('https://**/*',route=>route.abort());
   await context.route('**/api/system/status',route=>route.fulfill({json:{database:{reachable:true,ready:true,missing:[]},email:{configured:false},ai:{},timezone:'Asia/Beirut'}}));
   await context.route('**/api/admin/usage',route=>route.fulfill({json:{activity:[],counts:{},ai_requests_month:0}}));
@@ -50,6 +57,13 @@ try {
    const problems=await page.evaluate(({selector,longBudgetTitle})=>{
     const result=[];
     if(document.documentElement.scrollWidth>innerWidth+1)result.push('page width '+document.documentElement.scrollWidth);
+    const scrollport=document.querySelector('.main-shell>main');
+    if(scrollport&&scrollport.scrollWidth>scrollport.clientWidth+1)result.push('workspace width '+scrollport.scrollWidth+'/'+scrollport.clientWidth);
+    const dock=document.querySelector('.sidebar-closed .companion-launcher');
+    if(scrollport&&dock&&innerWidth<=700){
+     const launch=dock.getBoundingClientRect(),main=scrollport.getBoundingClientRect();
+     if(launch.top<main.bottom-1)result.push('Companion overlaps workspace content');
+    }
     for(const row of document.querySelectorAll('.budget-overview-row')){
      if(!row.textContent.includes(longBudgetTitle))continue;
      const bounds=row.getBoundingClientRect();
@@ -87,7 +101,7 @@ try {
     }
     return result;
    },{selector,longBudgetTitle});
-   if(problems.length)issues.push({width,height,rtl,name,problems});
+   if(problems.length)issues.push({width,height,rtl,colorScheme,name,problems});
   }
   await page.goto(url);
   await page.getByRole('heading',{name:'Welcome back.'}).waitFor();
@@ -97,6 +111,12 @@ try {
    ['/branding/favicon-48.png','image/png','48x48'],
   ]);
   await check('Login');
+  const links=page.locator('.login-links button');
+  for(const button of await links.all())assert.ok((await button.boundingBox()).height>=44);
+  await page.getByRole('button',{name:'Create an account',exact:true}).click();
+  await page.getByRole('heading',{name:'Create your account',exact:true}).waitFor();
+  await check('Sign-up');
+  await page.getByRole('button',{name:'Already have an account? Sign in',exact:true}).click();
   await context.addCookies([{name:'daywell_session',value:'a'.repeat(64),url}]);
   await page.reload();
   await page.locator('.workspace-page-header').waitFor();
@@ -113,7 +133,17 @@ try {
    await quickAdd.waitFor({state:'hidden'});
   }
   await checkLogo('.sidebar .brand-logo','yawmeh-logo-192.webp',192);
-  await checkLogo('.companion-launcher .assistant-icon-logo','yawmeh-logo-192.webp',192);
+  if(look){
+   const launcher=page.locator('.companion-launcher');
+   await launcher.waitFor();
+   const [size,art]=await Promise.all([launcher.boundingBox(),launcher.locator('img').evaluate(async img=>{
+    await img.decode();
+    const css=getComputedStyle(img);
+    return [img.getAttribute('src'),img.naturalWidth,css.objectFit,css.animationName,css.objectViewBox!=='none'&&!!css.objectViewBox];
+   })]);
+   assert.deepEqual([size.width,size.height],[64,64]);
+   assert.deepEqual(art,[`/characters/${look}-wave.webp`,768,'cover','none',true]);
+  }else await checkLogo('.companion-launcher .assistant-icon-logo','yawmeh-logo-192.webp',192);
   await check('Top bar','.topbar');
   for(const [label,toggle,popup] of [
    ['Sync','.sync-status','.sync-menu .topbar-popover'],
@@ -144,12 +174,31 @@ try {
     });
     assert.ok(fits,'Arabic purchase label and price fit in the row');
    }
-   if(tab==='Dashboard')await page.locator('.budget-overview-row').getByText(longBudgetTitle,{exact:true}).waitFor();
+   if(tab==='Dashboard'){
+    await page.locator('.budget-overview-row').getByText(longBudgetTitle,{exact:true}).waitFor();
+    if(width<=700){
+     const disclosure=page.locator('.budget-notices-compact');
+     assert.equal(await disclosure.getAttribute('open'),null);
+     await disclosure.locator('summary').click();
+    }
+    const alert=page.locator('.budget-notice.urgent').first();
+    await alert.getByRole('progressbar').waitFor();
+    const expected=await alert.evaluate(node=>{
+     const probe=document.createElement('span');probe.style.color='var(--danger)';node.append(probe);
+     const color=getComputedStyle(probe).color;probe.remove();return color;
+    });
+    assert.equal(await alert.getByRole('progressbar').evaluate(node=>getComputedStyle(node).accentColor),expected);
+   }else assert.equal(await page.locator('.budget-notices').count(),0);
    await check(tab);
   }
   await go('Money');
   for(const tab of ['Transactions','Savings','Goals','Items','Budgets','Subscriptions']){
    await page.locator('.filterbar').getByRole('button',{name:t(tab),exact:true}).click();
+   if(tab==='Transactions'){
+    const negative=page.locator('.transaction-register tr').filter({hasText:longItemTitle}).locator('.register-amount');
+    assert.equal(await negative.textContent(),'−$100.00');
+    if(width<=700)assert.equal(await page.locator('.transaction-toolbar .search-box input').getAttribute('placeholder'),t('Search…'));
+   }
    await check('Money / '+tab);
   }
   await go('Tasks');
@@ -157,7 +206,7 @@ try {
   await page.getByRole('button',{name:t('Add task'),exact:true}).click();
   await page.locator('dialog[open]').waitFor();
   await check('Task dialog','dialog[open]');
-  await page.locator('dialog[open]').getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.locator('dialog[open]').getByRole('button',{name:t('Cancel'),exact:true}).click();
   for(const name of ['Reports','Settings','Users & access']){
    await go(name);
    if(name==='Reports')await page.locator('.reports-workspace').waitFor();
@@ -182,10 +231,29 @@ try {
   await page.locator('.companion-launcher').click();
   await page.locator('.companion-chat-panel').waitFor();
   await check('Companion','.companion-chat-panel');
+  if(look){
+   const header=page.locator('.companion-header-avatar');
+   assert.ok((await header.boundingBox()).width>=40);
+   assert.equal(await header.locator('img').getAttribute('src'),`/characters/${look}-wave.webp`);
+   await page.locator('.companion-header-title .companion-header-tagline').waitFor();
+  }
   await page.locator('.companion-bottom-tools button').nth(2).click();
   await check('Companion quick add','.companion-chat-panel');
   await page.locator('#companion-question').click();
   assert.equal(await page.locator('#companion-question').evaluate(input=>input===document.activeElement),true);
+  if(width<=700){
+   await page.evaluate(()=>{
+    Object.defineProperty(window.visualViewport,'height',{configurable:true,value:320});
+    window.visualViewport.dispatchEvent(new Event('resize'));
+   });
+   await page.locator('.companion-keyboard-open').waitFor();
+   const composer=await page.locator('.companion-composer').boundingBox();
+   if(!composer||composer.y+composer.height>321)issues.push({width,height,rtl,colorScheme,name:'Keyboard covers the composer',composer});
+   await page.evaluate(()=>{
+    delete window.visualViewport.height;
+    window.visualViewport.dispatchEvent(new Event('resize'));
+   });
+  }
   await page.locator('.companion-panel-header button').last().click();
   if(width<=700){
    await page.locator('.sidebar-toggle').click();
@@ -194,9 +262,14 @@ try {
    await page.locator('.companion-chat-panel').waitFor();
    await check('Companion from navigation','.companion-chat-panel');
   }
+  await page.waitForFunction(()=>navigator.serviceWorker.controller&&localStorage.getItem('yawmeh:offline-account'));
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('heading',{name:t('Offline capture'),exact:true}).waitFor();
+  await check('Offline Capture');
   assert.deepEqual(brandingErrors,[]);
   await context.close();
-  console.log(width+'×'+height,rtl?'RTL':'LTR');
+  console.log(width+'×'+height,rtl?'RTL':'LTR',colorScheme);
  }
  console.log(JSON.stringify(issues,null,2));
  assert.deepEqual(issues,[]);

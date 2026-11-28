@@ -69,7 +69,6 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
  const historyRef=useRef(history);
  const [sessionId,setSessionId]=useState(()=>randomId()),[storageError,setStorageError]=useState(false),[restored,setRestored]=useState(false);
  const [viewport,setViewport]=useState({height:window.visualViewport?.height||window.innerHeight,gap:0,keyboard:false});
- const [phoneNavHeight,setPhoneNavHeight]=useState(0);
  const [preference,setPreference]=useState(()=>{const value=read(key+':language','auto');return ['en','ar','auto'].includes(value)?value:'auto';});
  useEffect(()=>{
   const select=event=>{setPreference(event.detail);save(key+':language',event.detail);};
@@ -91,16 +90,6 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
  const language=companionLanguage(preference,text,lastLanguage),ar=language==='ar',t=(en,arabic)=>ar?arabic:en;
  const state=voiceState!=='idle'?voiceState:thinking?'thinking':'idle';
  const stateLabel={idle:t('Here to help','جاهز ساعدك'),thinking:t('Thinking…','عم حضّر الجواب…'),preparing:t('Preparing voice…','عم حضّر الصوت…'),speaking:t('Speaking…','عم احكي…')}[state];
- useEffect(()=>{
-  if(!open||!isPhone)return;
-  const nav=launcher.current?.closest('.app-shell')?.querySelector('.phone-navigation');
-  if(!nav)return;
-  const update=()=>setPhoneNavHeight(nav.getBoundingClientRect().height);
-  update();
-  const observer=new ResizeObserver(update);
-  observer.observe(nav);
-  return()=>observer.disconnect();
- },[open,isPhone]);
  useEffect(()=>{if(open&&window.matchMedia('(pointer:fine)').matches)input.current?.focus();},[open]);
  useEffect(()=>{if(open)bottom.current?.scrollIntoView({block:'nearest'});},[messages,open,thinking,viewport.height]);
  useEffect(()=>()=>{clearTimeout(pending.current);remote.current?.abort();requestGeneration.current++;},[]);
@@ -186,12 +175,12 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
   onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency}},language);
  }
  const pageCount=Math.ceil(prompts.length/3),visiblePrompts=prompts.slice((promptPage%pageCount)*3,(promptPage%pageCount)*3+3);
- return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px','--companion-phone-nav-height':phoneNavHeight+'px'}}>
+ return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px'}}>
   {open&&<section className={'companion-chat-panel companion-redesign'+(viewport.keyboard?' companion-keyboard-open':'')} role="dialog" aria-label={`${avatar.name} ${t('companion chat','محادثة المساعد')}`} dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();tools?setTools(null):close();}}}>
-   <header className="companion-panel-header"><div className="companion-header-avatar"><Character state={state} look={look}/></div><div className="companion-header-title"><strong>{avatar.name}</strong><small role="status"><i/>{stateLabel}</small></div><button type="button" aria-label={t('Companion settings','إعدادات المساعد')} aria-expanded={tools==='settings'} onClick={()=>setTools(tools==='settings'?null:'settings')}><Settings2 size={19}/></button><button type="button" aria-label={t('Close companion chat','إغلاق المحادثة')} onClick={close}><X size={20}/></button></header>
+   <header className="companion-panel-header"><div className="companion-header-avatar"><Character state={state} look={look} portrait={isPhone}/></div><div className="companion-header-title"><strong>{avatar.name}</strong>{isPhone&&<small className="companion-header-tagline">{t('Your everyday companion','رفيق نهارك')}</small>}<small role="status"><i/>{stateLabel}</small></div><button type="button" aria-label={t('Companion settings','إعدادات المساعد')} aria-expanded={tools==='settings'} onClick={()=>setTools(tools==='settings'?null:'settings')}><Settings2 size={19}/></button><button type="button" aria-label={t('Close companion chat','إغلاق المحادثة')} onClick={close}><X size={20}/></button></header>
    <div className="companion-language-tabs" role="group" aria-label={t('Reply language','لغة الرد')}>
     {[['en','English'],['ar','عربي'],['auto',t('Auto','تلقائي')]].map(([value,label])=><button key={value} type="button" aria-pressed={preference===value} onClick={()=>{setPreference(value);save(key+':language',value);}}>{label}</button>)}
-    <small>{t('Your everyday companion','رفيق نهارك')}</small>
+    {!isPhone&&<small>{t('Your everyday companion','رفيق نهارك')}</small>}
    </div>
    {tools==='settings'&&<section className="companion-tools"><label>{t('Customize assistant appearance','خصّص شكل المساعد')}<select value={assistantLooks.some(option=>option.id===look)?look:'logo'} onChange={event=>{setLook(event.target.value);save(key+':look',event.target.value);}}>{assistantLooks.map(option=><option key={option.id} value={option.id}>{ar?option.ar:option.label}</option>)}</select></label><label className="companion-motion-option"><input type="checkbox" disabled={!aiAvailable||mode!=='live'} checked={useAI&&aiAvailable&&mode==='live'} onChange={e=>{cancelPending();setUseAI(e.target.checked);save(key+':ai',e.target.checked?'on':'off');setAINotice('');}}/>{t('Gemini recommendations for reports','اقتراحات Gemini للتقارير')}</label><small>{aiAvailable?t('Google receives basic summary flags for supported reports. Drafts, chat history, and full records stay in Yawmeh. Daily and shared monthly limits apply.','Google بياخد مؤشرات عامة للتقارير المدعومة. المسودات والمحادثات والسجلات الكاملة بتضل بياومِه. في حد يومي وحد شهري مشترك.'):companionStatusMessage(aiReason||'unavailable',language)}</small></section>}
    {mode==='live'&&useAI&&aiAvailable&&tools!=='settings'&&<small className="companion-chat-note">{t('AI recommendations are on for supported reports. Google receives basic summary flags.','اقتراحات الذكاء الاصطناعي مفعّلة للتقارير المدعومة. Google بياخد مؤشرات عامة.')}</small>}
@@ -217,6 +206,6 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
    </div>
    <small className="companion-chat-note">{storageError?t('Chat could not be saved in this browser.','ما قدرنا نحفظ المحادثة بهالمتصفح.'):t('Based on your records · You review every draft','حسب سجلاتك · بتراجع كل مسودة قبل الحفظ')}</small>
   </section>}
-  <button ref={launcher} className={`companion-launcher${state==='speaking'?' is-speaking':''}`} aria-label={open?t('Close companion chat','إغلاق المحادثة'):t(`Chat with ${avatar.name}`,`احكي مع ${avatar.name}`)} aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Character state={state} look={look}/><span className="companion-launcher-label">{state==='idle'?(open?t('Close','إغلاق'):t('Ask '+avatar.name,'اسأل '+avatar.name)):stateLabel}</span></button>
+  <button ref={launcher} className={`companion-launcher${state==='speaking'?' is-speaking':''}`} aria-label={open?t('Close companion chat','إغلاق المحادثة'):t('Open Companion','افتح المساعد')} aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Character state={state} look={look} portrait={isPhone}/><span className="companion-launcher-label">{state==='idle'?(open?t('Close','إغلاق'):t('Ask '+avatar.name,'اسأل '+avatar.name)):stateLabel}</span></button>
  </div>;
 }
