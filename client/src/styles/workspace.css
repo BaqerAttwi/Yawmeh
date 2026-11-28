@@ -152,20 +152,15 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .workspace-tabs button:focus-visible {outline-offset:-2px}
 .workspace-tabs button.selected:focus-visible {outline-color:light-dark(var(--hero-fg),var(--on-brand));outline-offset:-4px}
 @media(max-width:700px) {
-  .app-shell {
+  html:has(.app-shell) {
     --phone-navigation-size:calc(64px + env(safe-area-inset-bottom,0px));
     --phone-bar-clearance:max(var(--phone-navigation-size),var(--phone-bar-height,0px));
-    --phone-companion-clearance:0px;
+    --phone-launcher-clearance:0px;
+    scroll-padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance));
   }
-  .app-shell:has(.companion-dock) {--phone-companion-clearance:calc(64px + 2 * var(--space-2))}
-  .app-shell .main-shell {
-    display:flex;flex-direction:column;
-    block-size:calc(100dvh - var(--phone-bar-clearance) - var(--phone-companion-clearance));
-  }
-  .app-shell .main-shell main {
-    flex:1;inline-size:100%;min-inline-size:0;min-block-size:0;overflow:auto;
-    overscroll-behavior:contain;padding-block-end:var(--space-8);scroll-padding-block-end:var(--space-4);
-  }
+  html:has(.app-shell .companion-dock) {--phone-launcher-clearance:calc(64px + var(--space-4))}
+  /* The measured navigation includes the safe-area inset. Padding keeps the last row clear of both overlays. */
+  .app-shell main {padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance))}
   .phone-navigation {
     position:fixed;inset-inline:0;inset-block-end:0;z-index:42;display:grid;grid-auto-flow:column;
     grid-auto-columns:minmax(0,1fr);align-items:center;min-block-size:var(--phone-navigation-size);
@@ -180,7 +175,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   .phone-navigation:lang(ar) button {font-size:13px}
   .phone-navigation button[aria-current="page"] {background:var(--surface-2);color:var(--text);font-weight:600}
   .phone-navigation .phone-add svg {background:var(--brand);color:var(--on-brand);padding:3px;box-sizing:content-box;border-radius:50%}
-  .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-companion-clearance) + var(--space-2))}
+  .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance) + var(--space-2))}
 }
 .dashboard-essentials {display:grid;gap:var(--space-3);margin-block:var(--space-4)}
 .dashboard-essentials:empty {display:none}

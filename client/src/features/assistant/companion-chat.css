@@ -119,10 +119,8 @@
  .app-shell .sidebar>.companion-dock>.companion-launcher .companion-launcher-label {display:none}
  .companion-portrait {
   position:relative;display:grid;flex:none;inline-size:100%;block-size:100%;overflow:hidden;border-radius:50%;
- }
- .companion-portrait img {
-  inline-size:100%;block-size:100%;object-view-box:inset(0 75% 0 0);
-  object-fit:cover;object-position:top center;
+  /* Four frames across, with the portrait showing the upper half of the first frame. */
+  background-size:400% 200%;background-position:0 0;background-repeat:no-repeat;
  }
  .companion-panel-header .companion-header-avatar {inline-size:44px;block-size:44px;border-radius:50%}
  .companion-panel-header .companion-header-tagline {display:block;overflow-wrap:anywhere}
@@ -143,13 +141,9 @@
  .companion-keyboard-open :is(.companion-bottom-tools,.companion-tools,.companion-date-form,.companion-examples) {display:none}
 }
 @media(max-width:700px) and (prefers-reduced-motion:no-preference){
- .companion-launcher .companion-portrait[data-state="idle"] img {animation:companion-idle 4s ease-in-out infinite}
-}
-@supports not (object-view-box:inset(0 75% 0 0)){
- .companion-portrait {direction:ltr}
- .companion-portrait img {
-  position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:400%;block-size:200%;
-  max-inline-size:none;transform-origin:0 0;
+ .companion-launcher .companion-portrait[data-state="idle"]::after {
+  content:"";position:absolute;inset:0;border:1px solid var(--primary);
+  border-radius:inherit;animation:companion-idle 4s ease-in-out infinite;
  }
 }
-@keyframes companion-idle {50% {scale:1.035}}
+@keyframes companion-idle {0%,100% {opacity:0} 50% {opacity:.65}}

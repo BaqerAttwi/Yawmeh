@@ -12,8 +12,8 @@ export const assistantLooks=[
 export function Character({state='idle',className='',look='logo',portrait=false}) {
  const artwork=look!=='logo'&&assistantLooks.some(option=>option.id===look)?look:null;
  const Badge=state==='speaking'?Volume2:state==='guide'?Compass:['thinking','preparing'].includes(state)?Ellipsis:null;
- if(portrait)return <i aria-hidden="true" className="companion-portrait" data-state={state}>
-  <img src={`/characters/${artwork||'sage'}-wave.webp`} alt="" decoding="async"/>
+ if(portrait)return <i aria-hidden="true" className="companion-portrait" data-state={state}
+  style={{backgroundImage:`url(/characters/${artwork||'sage'}-wave.webp)`}}>
   {Badge&&<Badge className="assistant-icon-badge" strokeWidth={2}/>}
  </i>;
  return <i aria-hidden="true" className={`assistant-icon ${className}`} data-state={state} data-look={artwork?'classic':'logo'}>

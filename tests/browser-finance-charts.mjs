@@ -105,9 +105,7 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await bar.hover();
     await chart.getByRole('status').waitFor();
-    if(width<=700){
-      await page.locator('.main-shell>main').evaluate(el=>{el.scrollTop+=20;});
-    }else await page.evaluate(()=>window.scrollBy(0,20));
+    await page.evaluate(()=>window.scrollBy(0,20));
     await chart.getByRole('status').waitFor({state:'hidden'});
     assert.equal(await chart.locator('line[stroke="var(--budget-limit)"][stroke-dasharray]').count(),2);
     await page.locator('.filterbar').getByRole('button',{name:t('Tasks'),exact:true}).click();

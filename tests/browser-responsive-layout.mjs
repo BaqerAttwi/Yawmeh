@@ -8,7 +8,8 @@ import {demoData} from '../client/src/features/demo/data.js';
 import {memoryDatabase} from './helpers/memory-db.js';
 
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
-const {chromium}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
+const {chromium,webkit}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
+const engine=process.env.LAYOUT_BROWSER||'msedge';
 const user={id:1,name:'Alex Responsiveness Tester',email:'alex.responsive@example.test',reminder_email:'alex.responsive@example.test',role:'admin',active:true,permissions:['money','tasks','assistant'],current_rate:89000};
 const data=demoData();
 const records=Object.fromEntries(Object.entries(data).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,value.map(row=>({...row,user_id:1}))]));
@@ -27,7 +28,9 @@ const sizes=[[320,640],[360,800],[390,844],[700,900],[1280,900]]
  .filter(([width])=>!process.env.LAYOUT_WIDTHS||process.env.LAYOUT_WIDTHS.split(',').includes(String(width)));
 let browser;
 try {
- browser=await chromium.launch({headless:true,channel:'msedge'});
+ browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({
+  headless:true,...(process.env.LAYOUT_BROWSER_EXECUTABLE?{executablePath:process.env.LAYOUT_BROWSER_EXECUTABLE}:{channel:engine}),
+ });
  for(const [width,height] of sizes)for(const rtl of [false,true])for(const colorScheme of ['light','dark']){
   const t=workspaceText(rtl?'ar':'en');
   const context=await browser.newContext({viewport:{width,height},locale:rtl?'ar-LB':'en-US',colorScheme,reducedMotion:'reduce'});
@@ -57,13 +60,8 @@ try {
    const problems=await page.evaluate(({selector,longBudgetTitle})=>{
     const result=[];
     if(document.documentElement.scrollWidth>innerWidth+1)result.push('page width '+document.documentElement.scrollWidth);
-    const scrollport=document.querySelector('.main-shell>main');
-    if(scrollport&&scrollport.scrollWidth>scrollport.clientWidth+1)result.push('workspace width '+scrollport.scrollWidth+'/'+scrollport.clientWidth);
-    const dock=document.querySelector('.sidebar-closed .companion-launcher');
-    if(scrollport&&dock&&innerWidth<=700){
-     const launch=dock.getBoundingClientRect(),main=scrollport.getBoundingClientRect();
-     if(launch.top<main.bottom-1)result.push('Companion overlaps workspace content');
-    }
+    const main=document.querySelector('.main-shell>main');
+    if(main&&main.scrollWidth>main.clientWidth+1)result.push('workspace width '+main.scrollWidth+'/'+main.clientWidth);
     for(const row of document.querySelectorAll('.budget-overview-row')){
      if(!row.textContent.includes(longBudgetTitle))continue;
      const bounds=row.getBoundingClientRect();
@@ -136,13 +134,20 @@ try {
   if(look){
    const launcher=page.locator('.companion-launcher');
    await launcher.waitFor();
-   const [size,art]=await Promise.all([launcher.boundingBox(),launcher.locator('img').evaluate(async img=>{
+   const portrait=launcher.locator('.companion-portrait');
+   const [size,art]=await Promise.all([launcher.boundingBox(),portrait.evaluate(async element=>{
+    const css=getComputedStyle(element);
+    const img=new Image();
+    img.src=css.backgroundImage.slice(4,-1).replace(/^["']|["']$/g,'');
     await img.decode();
-    const css=getComputedStyle(img);
-    return [img.getAttribute('src'),img.naturalWidth,css.objectFit,css.animationName,css.objectViewBox!=='none'&&!!css.objectViewBox];
+    return [new URL(img.src).pathname,img.naturalWidth,css.backgroundSize,css.backgroundPosition.split(' ').map(parseFloat),css.animationName];
    })]);
    assert.deepEqual([size.width,size.height],[64,64]);
-   assert.deepEqual(art,[`/characters/${look}-wave.webp`,768,'cover','none',true]);
+   assert.deepEqual(art,[`/characters/${look}-wave.webp`,768,'400% 200%',[0,0],'none']);
+   assert.equal(await portrait.evaluate(element=>getComputedStyle(element,'::after').animationName),'none');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   assert.deepEqual(await portrait.evaluate(element=>[getComputedStyle(element).animationName,getComputedStyle(element,'::after').animationName]),['none','companion-idle']);
+   await page.emulateMedia({reducedMotion:'reduce'});
   }else await checkLogo('.companion-launcher .assistant-icon-logo','yawmeh-logo-192.webp',192);
   await check('Top bar','.topbar');
   for(const [label,toggle,popup] of [
@@ -158,6 +163,29 @@ try {
   async function go(name){
    if(width<=700)await page.locator('.sidebar-toggle').click();
    await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
+  }
+  async function checkPhoneScroll(){
+   if(width>700)return;
+   const {position,innerScroll,last,launcherTop,launcherBottom,barTop}=await page.evaluate(async()=>{
+    const main=document.querySelector('.main-shell>main');
+    const content=main.querySelector('.workspace-page-content');
+    const dock=document.querySelector('.sidebar-closed .companion-launcher');
+    const nav=document.querySelector('.phone-navigation');
+    const start=window.scrollY;
+    window.scrollTo(0,document.documentElement.scrollHeight);
+    await new Promise(requestAnimationFrame);
+    const launcher=dock.getBoundingClientRect();
+    const result={
+     position:window.scrollY,innerScroll:main.scrollTop,last:content.getBoundingClientRect().bottom,
+     launcherTop:launcher.top,launcherBottom:launcher.bottom,barTop:nav.getBoundingClientRect().top,
+    };
+    window.scrollTo(0,start);
+    return result;
+   });
+   assert.ok(position>0,'The document scrolls on phones');
+   assert.equal(innerScroll,0,'Main does not have an inner vertical scroll');
+   assert.ok(last<=launcherTop+1,'The last content scrolls above the Companion');
+   assert.ok(launcherBottom<=barTop,'The Companion floats above the bottom navigation');
   }
   for(const tab of ['Today','Dashboard','Calendar','Weekly review','History']){
    await page.locator('.overview-tabs').getByRole('button',{name:t(tab),exact:true}).click();
@@ -188,6 +216,7 @@ try {
      const color=getComputedStyle(probe).color;probe.remove();return color;
     });
     assert.equal(await alert.getByRole('progressbar').evaluate(node=>getComputedStyle(node).accentColor),expected);
+    await checkPhoneScroll();
    }else assert.equal(await page.locator('.budget-notices').count(),0);
    await check(tab);
   }
@@ -198,6 +227,7 @@ try {
     const negative=page.locator('.transaction-register tr').filter({hasText:longItemTitle}).locator('.register-amount');
     assert.equal(await negative.textContent(),'−$100.00');
     if(width<=700)assert.equal(await page.locator('.transaction-toolbar .search-box input').getAttribute('placeholder'),t('Search…'));
+    await checkPhoneScroll();
    }
    await check('Money / '+tab);
   }
@@ -234,7 +264,7 @@ try {
   if(look){
    const header=page.locator('.companion-header-avatar');
    assert.ok((await header.boundingBox()).width>=40);
-   assert.equal(await header.locator('img').getAttribute('src'),`/characters/${look}-wave.webp`);
+   assert.ok(await header.locator('.companion-portrait').evaluate((element,path)=>getComputedStyle(element).backgroundImage.includes(path),`/characters/${look}-wave.webp`));
    await page.locator('.companion-header-title .companion-header-tagline').waitFor();
   }
   await page.locator('.companion-bottom-tools button').nth(2).click();
@@ -263,13 +293,14 @@ try {
    await check('Companion from navigation','.companion-chat-panel');
   }
   await page.waitForFunction(()=>navigator.serviceWorker.controller&&localStorage.getItem('yawmeh:offline-account'));
+  if(engine==='webkit')await page.goto(url+'/offline.html');
   await context.setOffline(true);
-  await page.reload();
+  if(engine!=='webkit')await page.reload();
   await page.getByRole('heading',{name:t('Offline capture'),exact:true}).waitFor();
   await check('Offline Capture');
   assert.deepEqual(brandingErrors,[]);
   await context.close();
-  console.log(width+'×'+height,rtl?'RTL':'LTR',colorScheme);
+  console.log(engine,width+'×'+height,rtl?'RTL':'LTR',colorScheme);
  }
  console.log(JSON.stringify(issues,null,2));
  assert.deepEqual(issues,[]);

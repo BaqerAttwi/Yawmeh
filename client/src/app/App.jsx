@@ -91,17 +91,16 @@ export default function App({session}){
  const [isPhone,setIsPhone]=useState(()=>window.matchMedia('(max-width:700px)').matches),[sidebarOpen,setSidebarOpen]=useState(()=>!window.matchMedia('(max-width:700px)').matches);
  const navigationToggle=useRef();
  const phoneNavigation=useRef(null);
- const mainScroll=useRef(null);
  const viewTransition=useRef();
  useEffect(()=>{
    const bar=phoneNavigation.current;
    if(!bar)return;
-   const shell=bar.closest('.app-shell');
-   const measure=()=>shell.style.setProperty('--phone-bar-height',bar.getBoundingClientRect().height+'px');
+   const root=document.documentElement;
+   const measure=()=>root.style.setProperty('--phone-bar-height',bar.getBoundingClientRect().height+'px');
    const observer=new ResizeObserver(measure);
    measure();
    observer.observe(bar);
-   return()=>{observer.disconnect();shell.style.removeProperty('--phone-bar-height');};
+   return()=>{observer.disconnect();root.style.removeProperty('--phone-bar-height');};
  },[isPhone]);
  useEffect(()=>{
    const skip=()=>viewTransition.current?.skipTransition();
@@ -225,7 +224,7 @@ export default function App({session}){
   }).sort((a,b)=>a.completed-b.completed||a.due.localeCompare(b.due));
  },[page,data.tasks,categoryFilter,taskFilter,current,query]);
  useEffect(()=>{if(mode==='demo'){try{localStorage.setItem(demoKey,JSON.stringify(data));}catch{setError('This browser could not save the demo records. Export your data before closing the page.');}}},[data,mode]);
- useEffect(()=>{if(mainScroll.current)mainScroll.current.scrollTop=0;window.scrollTo(0,0);},[page]);
+ useEffect(()=>{window.scrollTo(0,0);},[page]);
  useEffect(()=>{if(categoryFilter&&!taskCategories.includes(categoryFilter))setCategoryFilter('');},[data.tasks,categoryFilter]);
  useEffect(()=>{
    if(!toast||busy)return;
@@ -506,7 +505,6 @@ export default function App({session}){
        setOverviewTab('checkin');
        if(type==='task')setFirstTaskId(receipt?.id??null);
        else setShowFirstBalance(true);
-       if(mainScroll.current)mainScroll.current.scrollTop=0;
        window.scrollTo(0,0);
      });
    });
@@ -600,7 +598,7 @@ export default function App({session}){
    {allowed('reports')&&phonePage('reports')}
    <button type="button" ref={navigationToggle} className="sidebar-toggle" aria-label={t('Open navigation')} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}><MoreHorizontal size={20} aria-hidden="true"/><span>{t('More')}</span></button>
  </nav>}
- <main ref={mainScroll} className={page==='overview'&&overviewTab==='dashboard'?'dashboard-page':undefined}>{mode==='demo'&&<section className="demo-welcome-actions"><strong>You’re exploring demo data.</strong><button className="secondary" onClick={()=>session.onSignup?.()}>Create your account</button></section>}{mode==='demo'&&user.role!=='admin'&&<div className="preview-note"><span>Previewing {user.name}’s access: {user.permissions.filter(p=>p!=='assistant').map(p=>APP_LABELS[p]).join(', ')}</span><button className="text-button" onClick={()=>onPreview(demoAdmin)}>Back to admin demo <ArrowRight size={14}/></button></div>}<header className="workspace-page-header"><div className="page-heading">
+ <main className={page==='overview'&&overviewTab==='dashboard'?'dashboard-page':undefined}>{mode==='demo'&&<section className="demo-welcome-actions"><strong>You’re exploring demo data.</strong><button className="secondary" onClick={()=>session.onSignup?.()}>Create your account</button></section>}{mode==='demo'&&user.role!=='admin'&&<div className="preview-note"><span>Previewing {user.name}’s access: {user.permissions.filter(p=>p!=='assistant').map(p=>APP_LABELS[p]).join(', ')}</span><button className="text-button" onClick={()=>onPreview(demoAdmin)}>Back to admin demo <ArrowRight size={14}/></button></div>}<header className="workspace-page-header"><div className="page-heading">
    <div><p className="page-date">{page==='money'||page==='overview'&&overviewTab==='dashboard'?pageDateLabel(language||document.documentElement.lang,start,end):pageDateLabel(language||document.documentElement.lang,current)}</p>
    <h1>{t(page==='overview'?({checkin:'Today',dashboard:'Dashboard',history:'History',review:'Weekly review',calendar:'Calendar'}[overviewTab]):pages[page].name)}</h1></div>
    <div className="button-row">
