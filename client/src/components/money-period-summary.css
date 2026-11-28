@@ -1,0 +1,21 @@
+.money-period-summary {
+ min-inline-size:0;display:grid;align-content:start;gap:var(--space-2);
+ padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);
+ background:var(--surface-2);
+}
+.money-period-summary h3 {margin:0;font-size:var(--fs-base);overflow-wrap:anywhere}
+.money-period-summary dl {display:grid;gap:var(--space-2);margin:0}
+.money-period-summary dl>div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-1) var(--space-2)}
+.money-period-summary dt,.money-period-chart-note {display:flex;align-items:center;gap:var(--space-2);color:var(--text-muted)}
+.money-period-summary dd {margin:0;font-weight:600}
+.money-period-summary :is(dd,strong) {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.money-period-dot {flex:none;inline-size:8px;block-size:8px;border-radius:50%}
+.money-period-status:empty {display:none}
+.money-period-status p {
+ display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);
+ margin:0;padding-block-start:var(--space-2);border-block-start:1px solid var(--border);
+}
+.money-period-status [data-over="true"] {color:var(--danger-text)}
+.money-period-status svg {flex:none}
+.money-period-summary .money-period-chart-note {margin:0;font-size:var(--fs-xs)}
+.money-period-summary>button {justify-self:start;white-space:normal}

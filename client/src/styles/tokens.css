@@ -58,6 +58,7 @@
   --warning: light-dark(#b54708, #f3bb88);
   --warning-soft: light-dark(#fdf3e7, #39291d);
   --danger: light-dark(var(--negative), #ef8f84);
+  --chart-over-budget: light-dark(#b23c33, #ef8f84);
   --danger-text: var(--danger);
   --danger-soft: light-dark(#f8e9e5, #3b2a28);
   --on-danger: light-dark(var(--white), #201311);
@@ -171,7 +172,7 @@
   --primary: light-dark(#1f5f58, #6fb5a9);
   --primary-soft: var(--teal-soft);
   --income: light-dark(#1f7a5a, #7cc4a3);
-  --danger: light-dark(#b23c33, #ef8f84);
+  --danger: var(--chart-over-budget);
   --focus: light-dark(#0f5132, #a7c4b5);
   --radius-sm: 4px;
   --radius-md: 6px;

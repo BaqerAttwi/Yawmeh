@@ -20,6 +20,15 @@
 .monthly-money-key .limit {width:16px;height:0;border-bottom:2px dashed var(--budget-limit);border-radius:0}
 .monthly-money-key .over-budget {background:var(--danger)}
 .monthly-money-plot {min-width:0;position:relative}
+.money-overview-grid.dashboard-money-overview {grid-template-columns:minmax(0,1fr)}
+.monthly-money-dashboard-layout {
+  display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);
+  align-items:center;gap:var(--space-4);padding:var(--space-4);
+}
+.app-shell .monthly-money-dashboard-layout>.monthly-money-plot {margin:0}
+@media(max-width:760px){
+  .monthly-money-dashboard-layout {grid-template-columns:minmax(0,1fr)}
+}
 .monthly-money-highlight {
   position:absolute;inset-block:0;inset-inline-end:0;pointer-events:none;
   display:grid;grid-template-columns:repeat(6,minmax(0,1fr));

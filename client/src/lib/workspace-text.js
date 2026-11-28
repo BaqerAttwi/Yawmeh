@@ -1,4 +1,6 @@
 const arabic={
+ 'Saved':'المدخرات','Limit':'الحد','Remaining':'المتبقي','Over by':'التجاوز بمقدار',
+ '{month} · {currency}':'{month} · {currency}',
  'Watch demo':'شاهد العرض التجريبي',
  'Balance summary':'ملخص الأرصدة','Search transactions':'ابحث في المعاملات','Transaction type':'نوع المعاملة',
  'All transactions':'كل المعاملات','Actions':'الإجراءات','Edit':'تعديل',
