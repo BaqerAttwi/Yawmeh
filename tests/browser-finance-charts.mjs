@@ -150,7 +150,7 @@ try{
     await alert.locator('.budget-notice-status .lucide-circle-alert').waitFor();
     const alertSummary=alert.locator('.money-period-summary');
     assert.deepEqual(await alertSummary.locator('dt').allTextContents(),[t('Spent'),t('Limit')]);
-    assert.equal(await alertSummary.locator('dd').nth(1).textContent(),'$50.00');
+    assert.equal(await alertSummary.locator('dd').nth(1).textContent(),new Intl.NumberFormat(rtl?'ar':'en-US',{style:'currency',currency:'USD'}).format(50));
     assert.equal(await alertSummary.locator('.money-period-dot').evaluate(el=>getComputedStyle(el).backgroundColor),
       await alert.getByRole('progressbar').evaluate(el=>getComputedStyle(el).accentColor));
     const summaryCards=page.locator('.today-money-summary > section');
@@ -191,6 +191,9 @@ try{
     await page.getByText('View detailed reports and export',{exact:true}).click();
     await page.locator('.report-details select').first().selectOption('cash-flow');
     await page.locator('.report-details .recharts-surface').waitFor();
+    await page.getByText(t('Income and expenses · Latest 12 recorded months'),{exact:true}).waitFor();
+    assert.deepEqual(await page.locator('.report-chart-key span').allTextContents(),[t('Income'),t('Expenses')]);
+    assert.equal(await page.locator('.report-details .finance-chart').getAttribute('aria-label'),t('Monthly income and expenses'));
     const reportSummary=page.locator('.report-details .money-period-summary');
     await reportSummary.getByRole('heading',{name:/USD/}).waitFor();
     assert.deepEqual(await reportSummary.locator('dt').allTextContents(),[t('Spent'),t('Saved')]);

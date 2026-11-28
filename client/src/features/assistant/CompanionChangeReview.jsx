@@ -5,6 +5,8 @@ import {cents,nextRenewal} from '../../../../shared/domain.js';
 import {daySchema} from '../../../../shared/daily.js';
 import {taskCategorySchema} from '../../../../shared/validation.js';
 import {formText} from '../../../../shared/companion-form-language.js';
+import {RecordStatus} from './RecordStatus.jsx';
+import {useRecordReviewViewport} from './useRecordReviewViewport.js';
 import './companion-change-review.css';
 
 const labels = {
@@ -76,6 +78,7 @@ function changePreview(proposal,record,value,data,t) {
 
 export function CompanionChangeReview({proposal, data, user, current, language, busy, error, onClose, onConfirm}) {
   const dialog=useRef(null);
+  const viewport=useRecordReviewViewport();
   const [selected,setSelected]=useState('');
   const operation=changeOperations[proposal.operation],field=operation.field;
   const [value,setValue]=useState(()=>{
@@ -93,8 +96,8 @@ export function CompanionChangeReview({proposal, data, user, current, language, 
   const trimmed=value.trim(),valid=validValue(field,trimmed,proposal.operation);
   const fieldLabel=proposal.operation==='updateGoal'?['Monthly amount (USD)','المبلغ الشهري بالدولار']:labels[field];
   const preview=record?changePreview(proposal,record,valid?trimmed:'',data,t):null;
-  return <dialog className="companion-change-dialog" ref={dialog} dir={ar?'rtl':'ltr'} lang={language} aria-labelledby="companion-change-title" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
-    <div className="modal-heading"><h2 id="companion-change-title">{t('Review change','راجع التغيير')}</h2></div>
+  return <dialog className={'companion-change-dialog'+(viewport?' record-review-keyboard':'')} style={viewport||undefined} ref={dialog} dir={ar?'rtl':'ltr'} lang={language} aria-labelledby="companion-change-title" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
+    <div className="modal-heading"><div className="record-status-heading"><h2 id="companion-change-title">{t('Review change','راجع التغيير')}</h2><RecordStatus language={language}/></div></div>
     <form onSubmit={event=>{event.preventDefault();if(record&&valid&&!busy)onConfirm(record,trimmed);}}>
       <p>{operation.label}</p>
       {needsSelection&&<label className="field">

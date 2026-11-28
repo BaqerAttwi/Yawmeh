@@ -75,10 +75,10 @@ function CashFlowChart({report,currency,catalog,language}){
    {key:'saved',label:t('Saved'),value:t(formatMoney(saved,currency,catalog))},
   ]}/>
   <figure className="report-chart">
-  <figcaption>Income and expenses · Latest 12 recorded months</figcaption>
-  <div className="report-chart-key"><span>Income</span><span>Expenses</span></div>
-  <PeriodChart data={rows.map(([key,income,expenses])=>({key,income,expenses}))} series={cashFlowSeries}
-   format={value=>formatMoney(value,currency,catalog)} label="Monthly income and expenses" periodLabel={key=>key.slice(5)+"/"+key.slice(2,4)}/>
+  <figcaption>{t('Income and expenses · Latest 12 recorded months')}</figcaption>
+  <div className="report-chart-key"><span>{t('Income')}</span><span>{t('Expenses')}</span></div>
+  <PeriodChart data={rows.map(([key,income,expenses])=>({key,income,expenses}))} series={cashFlowSeries.map(item=>({...item,name:t(item.name)}))}
+   format={value=>formatMoney(value,currency,catalog)} label={t('Monthly income and expenses')} periodLabel={key=>key.slice(5)+"/"+key.slice(2,4)}/>
   </figure>
  </div>;
 }

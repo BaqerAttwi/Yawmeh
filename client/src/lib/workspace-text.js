@@ -1,5 +1,9 @@
 const arabic={
  'Saved':'المدخرات','Limit':'الحد','Remaining':'المتبقي','Over by':'التجاوز بمقدار',
+ 'Income and expenses · Latest 12 recorded months':'الدخل والمصاريف · آخر 12 شهرًا فيها سجلات',
+ 'Monthly income and expenses':'الدخل والمصاريف الشهرية',
+ 'Draft to review':'مسودة للمراجعة','Saved on this device':'محفوظ على هذا الجهاز','Saved to workspace':'محفوظ في مساحة العمل',
+ 'Record saved':'تم حفظ السجل','Proposed change':'تغيير مقترح',
  '{month} · {currency}':'{month} · {currency}',
  'Watch demo':'شاهد العرض التجريبي',
  'Balance summary':'ملخص الأرصدة','Search transactions':'ابحث في المعاملات','Transaction type':'نوع المعاملة',

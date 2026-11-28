@@ -30,6 +30,8 @@ import {WorkspaceSkeleton} from '../features/auth/WorkspaceLoading.jsx';
 import {CompanionChat} from '../features/assistant/CompanionChat.jsx';
 import {SavedItems} from '../features/money/SavedItems.jsx';
 import {CompanionChangeReview} from '../features/assistant/CompanionChangeReview.jsx';
+import {RecordStatus} from '../features/assistant/RecordStatus.jsx';
+import {useRecordReviewViewport} from '../features/assistant/useRecordReviewViewport.js';
 import {canReviewChange,changeCandidates,changeTable,companionChangeSchema} from '../../../shared/companion-changes.js';
 
 import {Stat,CardTitle,Empty,Donut,Field} from '../components/ui.jsx';
@@ -212,7 +214,7 @@ export default function App({session}){
  const upcoming=data.subscriptions.filter(s=>s.active).sort((a,b)=>a.renewal.localeCompare(b.renewal));
  async function api(path,method='GET',body,options){try{return await request(path,method,body,options);}catch(e){if(e.code==='ACCOUNT_INACTIVE')session.onInactive?.();else if(e.status===401)onExpired();throw e;}}
 
- function notify(message,undoId,entryId){setToast({message,undoId,entryId});}
+ function notify(message,undoId,entryId,recordState){setToast({message,undoId,entryId,recordState});}
  async function refreshRecords(){if(mutationBusy.current)return;mutationBusy.current=true;setBusy(true);try{setData(await api('/data'));refreshLock.current=false;setNeedsRefresh(false);setError('');notify('Records refreshed. Review the latest changes before retrying.');}catch(e){setError(e.message);}finally{mutationBusy.current=false;setBusy(false);}}
  async function change(action){
    if(mutationBusy.current)return false;
@@ -230,7 +232,9 @@ export default function App({session}){
            catch(e){if(!retryableEntryError(e))throw e;queuedLocally=true;}
          }
          if(queuedLocally){
-           storeOfflineEntry(record);action.onQueued?.();setModal(null);notify('Saved on this device · pending sync');
+           storeOfflineEntry(record);action.onQueued?.();modal?.review?.onQueued?.();setModal(null);
+           if(modal?.review)notify('Record saved',undefined,undefined,'device');
+           else notify('Saved on this device · pending sync');
            return true;
          }
          try{
@@ -243,15 +247,19 @@ export default function App({session}){
        receipt=action.demo(next);
        setData(next);
      }
-     modal?.onSaved?.(receipt);setModal(null);setLastSaved(new Date());
+     const savedState=mode==='live'?'workspace':'device';
+     modal?.onSaved?.(receipt,savedState);setModal(null);setLastSaved(new Date());
      const message=typeof action.message==='function'?action.message(receipt):action.message;
      const entryId=action.path==='/entries'?receipt?.id:action.editedEntryId;
-     notify(message||'Saved successfully',action.undoPurchase?receipt?.id:undefined,entryId);
+     notify(message||(modal?.review?'Record saved':'Saved successfully'),action.undoPurchase?receipt?.id:undefined,entryId,modal?.review?savedState:undefined);
      return true;
    }catch(e){
      if(e instanceof SaveStateError){
        refreshLock.current=true;setNeedsRefresh(true);
-       if(e.state==='saved'){modal?.onSaved?.(receipt);setModal(null);}
+       if(e.state==='saved'){
+         modal?.onSaved?.(receipt,'workspace');setModal(null);
+         if(modal?.review)notify('Record saved',undefined,undefined,'workspace');
+       }
      }
      setError(e.message);
      return e instanceof SaveStateError&&e.state==='saved';
@@ -324,21 +332,22 @@ export default function App({session}){
    setReceiptQueue(queue=>queue.filter(draft=>draft.id!==id));
  }
  function reviewReceiptDraft(draft){
-   open('expense',{...draft.initial,receipt:{...draft.initial.receipt,draftId:draft.id}},draft.language,()=>clearSavedReceiptDraft(draft.id));
+   open('expense',{...draft.initial,receipt:{...draft.initial.receipt,draftId:draft.id}},draft.language,()=>clearSavedReceiptDraft(draft.id),{});
  }
  function discardReceiptDraft(draft){
    if(!window.confirm(t('Discard this receipt draft?')))return;
    try{removeReceiptDraft(user.id,draft.id);setReceiptQueue(receiptDrafts(user.id));}
    catch{setError(t('This browser could not discard the receipt draft.'));}
  }
- function openCompanionAction(type,initial,entryLanguage,onSaved){
-   if(type!=='expense'||!initial?.receipt)return open(type,initial,entryLanguage,onSaved);
+ function openCompanionAction(type,initial,entryLanguage,onSaved,onQueued){
+   const review={onQueued};
+   if(type!=='expense'||!initial?.receipt)return open(type,initial,entryLanguage,onSaved,review);
    try{
      const draft=storeReceiptDraft(user.id,{...initial,date:current},entryLanguage);
      setReceiptQueue(receiptDrafts(user.id));
      reviewReceiptDraft(draft);
    }catch{
-     open(type,initial,entryLanguage,onSaved);
+     open(type,initial,entryLanguage,onSaved,review);
      notify(t('This browser could not save the receipt draft. You can still review it now.'));
    }
  }
@@ -371,13 +380,13 @@ export default function App({session}){
      message:receipt=>receipt?.renewal?`Payment recorded. Next renewal is ${receipt.renewal}.`:'Payment recorded and renewal date updated',
    });
  }
- function open(type,initial={},entryLanguage=(page==='money'||isToday)&&language==='ar'?'ar':'en',onSaved){setError('');setModal({type,language:entryLanguage,onSaved,initial:{currency:data.settings.last_currency||'USD',...initial}});}
+ function open(type,initial={},entryLanguage=(page==='money'||isToday)&&language==='ar'?'ar':'en',onSaved,review){setError('');setModal({type,language:entryLanguage,onSaved,review,initial:{currency:data.settings.last_currency||'USD',...initial}});}
  function cancelTask(task,cancelled){return change({path:'/tasks/'+task.id+'/cancel',method:'PATCH',value:{cancelled},demo:d=>{d.cancelled_tasks??=[];if(cancelled){d.tasks=d.tasks.filter(t=>t.id!==task.id);d.cancelled_tasks.push({...task,cancelled:true});}else{d.cancelled_tasks=d.cancelled_tasks.filter(t=>t.id!==task.id);d.tasks.push({...task,cancelled:false});}},message:cancelled?'Task cancelled. Restore it in Today.':'Task restored'});}
  function openChangeReview(proposal,language,onSaved){
    const parsed=companionChangeSchema.safeParse(proposal);
    if(!parsed.success||!canReviewChange(user,parsed.data))return;
    setError('');
-   setModal({type:'companionChange',proposal:parsed.data,language,onSaved});
+   setModal({type:'companionChange',proposal:parsed.data,language,onSaved,review:{}});
  }
  function confirmCompanionChange(record,value){
    if(modal?.type!=='companionChange'||mutationBusy.current)return;
@@ -413,7 +422,7 @@ export default function App({session}){
      case 'markRegularlyUsed': return saveDetail('subscriptions',currentRecord,'rarely_used',proposal.operation==='markRarelyUsed');
      case 'renewSubscription':
        if(!currentRecord.active){setError('Resume the subscription before recording a payment.');return;}
-       return open('renew',currentRecord,modal.language,modal.onSaved);
+       return open('renew',currentRecord,modal.language,modal.onSaved,modal.review);
      case 'archiveNote':
      case 'restoreNote': return archiveNote(currentRecord,proposal.operation==='archiveNote');
      case 'convertNote': return convertNote(currentRecord,value);
@@ -533,8 +542,8 @@ export default function App({session}){
    return <button type="button" aria-current={page===key?'page':undefined} onClick={()=>go(key)}><Icon size={20} aria-hidden="true"/><span>{t(name)}</span></button>;
  }
  function quickAdd(){
-   if(can('money'))open(can('tasks')?'quickChoice':'transactionChoice',{},language==='ar'?'ar':'en');
-   else if(can('tasks'))open('task',{due:current},language==='ar'?'ar':'en');
+   if(can('money'))open(can('tasks')?'quickChoice':'transactionChoice',{},language==='ar'?'ar':'en',undefined,{});
+   else if(can('tasks'))open('task',{due:current},language==='ar'?'ar':'en',undefined,{});
  }
  function addReportRecord(area,report){
    const type=area==='tasks'?'task':({subscriptions:'subscription',items:'item',budgets:'budget'}[report]||'transactionChoice');
@@ -550,7 +559,7 @@ export default function App({session}){
  )}</nav>
  <div className="nav-label help-label">Help</div>
  <nav className="help-nav"><button type="button" aria-label="Guide" onClick={showGuide}><Compass size={16}/>Guide &amp; tutorials</button></nav>
- {!guideActive&&<CompanionChat data={data} user={user} date={current} mode={mode} onAction={openCompanionAction} onChangeReview={openChangeReview}/>}
+ {!guideActive&&<CompanionChat data={data} user={user} date={current} mode={mode} isPhone={isPhone} onAction={openCompanionAction} onChangeReview={openChangeReview}/>}
  <div className="sidebar-bottom"><button data-tour="nav-settings" className={'settings-nav '+(page==='settings'?'active':'')} onClick={()=>go('settings')}><Settings size={18}/>Settings</button><div className="profile"><span className="avatar">{data.settings.name.slice(0,2).toUpperCase()}</span><div><strong>{data.settings.name}</strong><small>Personal account</small></div><button className="icon-button" aria-label="Account settings" onClick={()=>go('settings')}><MoreHorizontal size={19}/></button></div></div></aside>{isPhone&&sidebarOpen&&<button type="button" className="sidebar-scrim" aria-label="Close navigation backdrop" onClick={closeNavigation}/>}
  <div className="main-shell" inert={isPhone&&sidebarOpen?true:undefined}><header className="topbar"><div className="topbar-leading">{!isPhone&&<button ref={navigationToggle} type="button" className="sidebar-toggle" aria-label={sidebarOpen?'Close navigation':'Open navigation'} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}>{sidebarOpen?<X size={20}/>:<Menu size={20}/>}</button>}<div className="breadcrumb">Workspace <ChevronRight size={13}/><span>{pages[page].name}</span></div></div> <div className="topbar-actions">
    <details className="topbar-menu sync-menu">
@@ -657,7 +666,7 @@ export default function App({session}){
   onLog={logSavedPurchase} onAdjust={item=>open('expense',{...item,currency:'USD'})}/>}
  {tab==='budgets'&&<section className="card money-tab-panel"><CardTitle title={t("Spending limits")} subtitle={t("USD limits. Spending is approximately converted using each transaction’s saved rate.")} action={<button data-tour="add-budget" className="primary" onClick={()=>open('budget')}><Plus size={15}/>{t("New budget")}</button>}/><div className="tile-grid">{data.budgets.map(budget=>{const spent=periodSummary(data,budget.start,budget.end).spent,limit=cents(budget.amount);return <div className="item-tile" key={budget.id}><span className="eyebrow">{dateLabel(budget.start)} — {dateLabel(budget.end)}</span><h3>{budget.title}</h3><h2>{money(spent)} <small>/ {money(limit)}</small></h2><div className="progress-track"><div className={spent>limit?'over':spent>=limit*.8?'near':undefined} style={{width:Math.min(spent/limit*100,100)+'%'}}/></div><p className={spent>limit?'urgent-text':'muted'}>{money(Math.abs(limit-spent))} {spent>limit?t("over budget"):t("remaining")}</p></div>;})}</div>{!data.budgets.length&&<Empty text={t("Try a $400 spending limit from your $700 income.")}/>}</section>}
  {tab==='subscriptions'&&<section className="card money-tab-panel"><CardTitle title={t("Subscriptions")} subtitle={t("Email reminders 3 days and 1 day before renewal.")} action={<button data-tour="add-subscription" className="primary" onClick={()=>open('subscription')}><Plus size={15}/>{t("Subscription")}</button>}/>{!data.connections?.email&&<div className="info-note"><Mail size={16}/>{t("Email delivery needs SMTP configuration and your email in Settings.")}{mode==='demo'?t(" Demo mode does not send emails."):''}</div>}<div className="tile-grid">{data.subscriptions.map((s,i)=><div className={'item-tile '+(!s.active?'paused':'')} key={s.id}><div className="tile-top"><span className="subscription-logo"><Repeat size={21}/></span><span className={'badge '+(s.active?'low':'medium')}>{s.active?t("Active"):t("Paused")}</span></div><h3>{s.title}</h3><h2>{money(cents(s.amount))}<small> / {t(s.cycle)}</small></h2><p className="muted">{t("Next renewal · {date}",{date:dateLabel(s.renewal)})}</p><div className="button-row"><button disabled={busy||!s.active} className="secondary" onClick={()=>open('renew',s)}>{t("Record payment")}</button><button disabled={busy} className="text-button" onClick={()=>setSubscriptionActive(s,!s.active)}>{s.active?t("Pause"):t("Resume")}</button></div></div>)}</div>{!data.subscriptions.length&&<Empty text={t("No subscriptions yet.")}><button type="button" className="secondary" onClick={()=>open('subscription')}>{t("Add subscription")}</button></Empty>}</section>}
- {tab==='subscriptions'&&<SubscriptionReview data={data} busy={busy} onSave={saveDetail}/>}
+ {tab==='subscriptions'&&<SubscriptionReview language={language} data={data} busy={busy} onSave={saveDetail}/>}
  </CurrencyReport>
  {tab==='transactions'&&<div className="money-overview-grid"><MonthlyMoney language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div>}
  </>}
@@ -690,9 +699,9 @@ export default function App({session}){
 
  {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast"><span role="status"><Check size={17}/>{toast.message}</span>{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} language={modal.language} onChoose={open} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={data.entries.map(entry=>entry.category)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast"><span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={data.entries.map(entry=>entry.category)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
-function TransactionChoice({language,withTask,onChoose,onClose}){
+function TransactionChoice({language,withTask,review,onChoose,onClose}){
  const t=workspaceText(language);
  const dialog=useRef(null);
  useEffect(()=>{dialog.current.showModal();},[]);
@@ -704,7 +713,7 @@ function TransactionChoice({language,withTask,onChoose,onClose}){
  ];
  return <dialog ref={dialog} className={withTask?'quick-add-dialog':undefined} dir={language==='ar'?'rtl':'ltr'} aria-labelledby="transaction-choice-title" onCancel={event=>{event.preventDefault();onClose();}}>
   <div className="modal-heading">
-   <h2 id="transaction-choice-title">{t(withTask?"Quick add":"Add transaction")}</h2>
+   <div className="record-status-heading"><h2 id="transaction-choice-title">{t(withTask?"Quick add":"Add transaction")}</h2>{review&&<RecordStatus language={language}/>}</div>
    <button type="button" className="icon-button" aria-label={t("Close transaction options")} onClick={onClose}><X size={20}/></button>
   </div>
   <div className="transaction-choices">
@@ -718,7 +727,8 @@ function TransactionChoice({language,withTask,onChoose,onClose}){
 
 function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,balance,settings,taskCategories,recategorize}){
  const [language,setLanguage]=useState(modal.language||'en');const t=text=>formText(text,language);
- const {type,initial}=modal;
+ const {type,initial,review}=modal;
+ const viewport=useRecordReviewViewport();
  const categoryOptions=initial.category&&!categories.includes(initial.category)?[...categories,initial.category]:categories;
  const dialog=useRef();
  useEffect(()=>{
@@ -730,7 +740,7 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
  const [entryCurrency,setEntryCurrency]=useState(initial.currency??'USD');
  const [saveItem,setSaveItem]=useState(false);
  const financial=['expense','income','opening','withdrawal'].includes(type);
- return <dialog dir={language==='ar'?'rtl':'ltr'} lang={language} ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="modal-heading"><div><span className="eyebrow">{t("YOUR EVERYDAY, ORGANIZED")}</span><h2>{t(labels[type])}</h2></div><button className="icon-button" onClick={close} disabled={busy} aria-label={t("Close dialog")}><X size={20}/></button></div><div className="entry-language-switch" role="group" aria-label="Form language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" aria-pressed={language==='ar'} onClick={()=>setLanguage('ar')}>عربي</button></div><CreationGuide key={type} kind={type} language={language}/><form onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(type==='renew'){renew(initial,v);return;}if(type==='taskCategory'){recategorize(initial,v.category);return;}if(financial){const review=type==='expense'&&!v.category?.trim();addEntry({...v,type,...(review?{category:'Other',category_review_requested:true}:{}),save_as_item:type==='expense'&&saveItem});return;}if(type==='task'){add('tasks',{...v,reminder:v.reminder||null,scheduled_time:v.scheduled_time||null,subtasks:(v.subtasks||'').split('\n').map(s=>s.trim()).filter(Boolean)});return;}add({item:'items',budget:'budgets',subscription:'subscriptions'}[type],{...v,amount:Number(v.amount)});}}>
+ return <dialog className={review&&viewport?"record-review-keyboard":undefined} style={review&&viewport||undefined} dir={language==='ar'?'rtl':'ltr'} lang={language} ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="modal-heading"><div><span className="eyebrow">{t("YOUR EVERYDAY, ORGANIZED")}</span><div className="record-status-heading"><h2>{t(labels[type])}</h2>{review&&<RecordStatus language={language}/>}</div></div><button className="icon-button" onClick={close} disabled={busy} aria-label={t("Close dialog")}><X size={20}/></button></div><div className="entry-language-switch" role="group" aria-label="Form language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" aria-pressed={language==='ar'} onClick={()=>setLanguage('ar')}>عربي</button></div><CreationGuide key={type} kind={type} language={language}/><form onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(type==='renew'){renew(initial,v);return;}if(type==='taskCategory'){recategorize(initial,v.category);return;}if(financial){const review=type==='expense'&&!v.category?.trim();addEntry({...v,type,...(review?{category:'Other',category_review_requested:true}:{}),save_as_item:type==='expense'&&saveItem});return;}if(type==='task'){add('tasks',{...v,reminder:v.reminder||null,scheduled_time:v.scheduled_time||null,subtasks:(v.subtasks||'').split('\n').map(s=>s.trim()).filter(Boolean)});return;}add({item:'items',budget:'budgets',subscription:'subscriptions'}[type],{...v,amount:Number(v.amount)});}}>
  {type==='renew'?<><div className="info-note">{language==='ar'?<>{initial.title}: المبلغ المخطّط {money(cents(initial.amount))} USD. سجّل المبلغ الفعلي تحت. التجديد بينتقل من <bdi>{dateLabel(initial.renewal)}</bdi> إلى <bdi>{dateLabel(nextRenewal(initial.renewal,initial.cycle))}</bdi>.</>:<>{initial.title} is planned at {money(cents(initial.amount))} USD. Enter the actual payment below. This advances renewal from {dateLabel(initial.renewal)} to {dateLabel(nextRenewal(initial.renewal,initial.cycle))}.</>}</div><CurrencyFields language={language} settings={settings} currency={entryCurrency} setCurrency={setEntryCurrency}/><Field key={entryCurrency} label={t(`Amount paid (${entryCurrency})`)} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={entryCurrency==='USD'?initial.amount:''} required/></>:type==='taskCategory'?<><p className="category-edit-title">{initial.title}</p><TaskCategoryField language={language} categories={taskCategories} value={taskCategory(initial)}/></>:<> {type==='expense'&&<Field label={t(entryCurrency?`Amount (${entryCurrency})`:'Amount')} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={initial.amount||''} required autoFocus/>}<Field label={t(type==='income'?'Income source':type==='withdrawal'?'Transfer name':type==='task'?'What would you like to do?':'Name')} name="title" defaultValue={initial.title||''} placeholder={t(type==='income'?'Monthly salary or freelance work':'Give it a name')} required maxLength={160} autoFocus={type!=='expense'}/>
  {type==='task'&&<Field label={t("Due date")} name="due" type="date" defaultValue={initial.due||current} required/>}
  {initial.receipt&&<p className="info-note">{language==='ar'?'راجع اسم المحل والمبلغ والعملة من الإيصال قبل الحفظ.':'Check the shop, total, and currency against the receipt before saving.'}{!initial.currency&&initial.receipt.currency&&<> ({initial.receipt.currency})</>}</p>}

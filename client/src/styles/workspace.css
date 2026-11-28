@@ -184,12 +184,13 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   .phone-navigation .phone-add svg {background:var(--brand);color:var(--on-brand);padding:3px;box-sizing:content-box;border-radius:50%}
   .app-shell.sidebar-closed .sidebar>.companion-dock {inset-block-end:calc(var(--phone-navigation-size) + var(--space-2))}
   .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-navigation-size) + var(--space-2))}
-  .app-shell.sidebar-closed .sidebar .companion-chat-panel {
-    inset-block-end:calc(var(--phone-navigation-size) + var(--space-2));
-    max-block-size:calc(var(--companion-viewport-height,100dvh) - var(--phone-navigation-size) - var(--space-4));
+  .app-shell .sidebar .companion-chat-panel.companion-redesign {
+    --companion-nav-clearance:max(var(--phone-navigation-size),var(--companion-phone-nav-height,0px));
+    inset-block-end:calc(var(--companion-nav-clearance) + var(--space-2));
+    max-block-size:calc(var(--companion-viewport-height,100dvh) - var(--companion-nav-clearance) - var(--space-4));
   }
   .app-shell:has(.companion-keyboard-open) .phone-navigation {visibility:hidden}
-  .app-shell.sidebar-closed .sidebar .companion-keyboard-open {
+  .app-shell .sidebar .companion-chat-panel.companion-keyboard-open {
     inset-block-end:calc(var(--companion-keyboard-gap,0px) + var(--space-2));
     max-block-size:calc(var(--companion-viewport-height,100dvh) - var(--space-4));
   }

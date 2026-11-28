@@ -3,6 +3,7 @@ import {currencyOf,formatMoney,savedRates} from '../../../../shared/currency.js'
 import {cents} from '../../../../shared/domain.js';
 import {needsCategoryReview} from '../../lib/receipt-review.js';
 import {workspaceText} from '../../lib/workspace-text.js';
+import {RecordStatus} from '../assistant/RecordStatus.jsx';
 import './money-review.css';
 
 export function MoneyReviewQueue({drafts,entries,language,busy,onReceipt,onDiscard,onCategory}){
@@ -15,7 +16,7 @@ export function MoneyReviewQueue({drafts,entries,language,busy,onReceipt,onDisca
   <div className="money-review-list">
    {drafts.length>0&&<p className="muted">{t('Receipt drafts are saved in this browser until you record or discard them.')}</p>}
    {drafts.map(draft=><div className="money-review-row" key={draft.id}>
-    <div><strong>{draft.initial.title||t('Receipt draft')}</strong><small>{t('Receipt draft')}</small></div>
+    <div className="record-status-heading"><strong>{draft.initial.title||t('Receipt draft')}</strong><RecordStatus language={language}/></div>
     <div className="button-row">
      <button type="button" className="text-button" disabled={busy} onClick={()=>onDiscard(draft)}>{t('Discard draft')}</button>
      <button type="button" className="secondary" disabled={busy} onClick={()=>onReceipt(draft)}>{t('Review receipt')}</button>

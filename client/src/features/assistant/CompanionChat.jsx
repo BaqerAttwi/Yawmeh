@@ -14,6 +14,7 @@ import {readCompanionHistory,writeCompanionHistory,rememberConversation,historyK
 import {Character,assistantLooks} from './Character.jsx';
 import {CompanionVoice} from './CompanionVoice.jsx';
 import {ReceiptScan} from './ReceiptScan.jsx';
+import {RecordStatus} from './RecordStatus.jsx';
 import {companionHelp} from '../../../../shared/companion-help.js';
 import './companion.css';
 import './companion-chat.css';
@@ -27,8 +28,9 @@ function BidiText({text}) {
  return text.split(/(\d{4}-\d{2}-\d{2}|\d{2}:\d{2}|[-−]?[\$€£][\d,]+\.\d{2})/g).map((part,i)=>i%2?<bdi key={i}>{part}</bdi>:part);
 }
 
-function Reply({message,avatar,t,onReview,onDismiss,onChoose,user,busy,catalog}) {
+function Reply({message,avatar,t,onReview,onDismiss,onChoose,user,busy,catalog,mode}) {
  const {action,answer,language}=message;
+ const savedState=message.recordState||(message.saved?(mode==='live'?'workspace':'device'):null);
  const lines=answer.split('\n'),long=lines.length>5,visibleAnswer=long?lines.slice(0,3).join('\n'):answer;
  return <article className="companion-reply" dir={language==='ar'?'rtl':'ltr'}>
   <div className="companion-message-author"><span style={{background:avatar.color}}/>{avatar.name}<small>{message.engine==='gemini'?t('AI-assisted','بمساعدة AI'):t('Local helper · drafts & records','مساعد محلي · مسودات وسجلات')}</small></div>
@@ -37,17 +39,22 @@ function Reply({message,avatar,t,onReview,onDismiss,onChoose,user,busy,catalog})
   {message.recommendation&&<section className="companion-recommendation"><strong>{t('AI recommendation','اقتراح من الذكاء الاصطناعي')}</strong><p dir="auto">{message.recommendation}</p></section>}
   {message.context?.goal&&onChoose&&<div className="companion-guidance-choices">{guidanceChoices(message.context.goal,user,language).map(choice=><button type="button" key={choice.question} onClick={()=>onChoose(choice.question,choice.label)}>{choice.label}</button>)}</div>}
   {message.context?.transaction&&onChoose&&hasAccess(user,'money')&&<div className="companion-guidance-choices">{[['Income','دخل'],['Expense','مصروف'],['Existing savings','مدخرات'],['Withdrawal','سحب']].map(([question,ar])=><button type="button" key={question} onClick={()=>onChoose(question,t(question,ar))}>{t(question,ar)}</button>)}</div>}
-  {message.change&&<div className="companion-draft-buttons">
-   <button type="button" className="primary" disabled={busy} onClick={onReview}>{t('Review change','راجع التغيير')}<ChevronRight size={15}/></button>
-   <button type="button" disabled={busy} onClick={onDismiss}>{t('Dismiss','إلغاء')}</button>
-  </div>}
+  {message.change&&<section className="companion-draft">
+   <div className="record-status-heading companion-draft-heading"><strong>{t('Proposed change','تغيير مقترح')}</strong><RecordStatus language={language}/></div>
+   <div className="companion-draft-buttons">
+    <button type="button" className="primary" disabled={busy} onClick={onReview}>{t('Review change','راجع التغيير')}<ChevronRight size={15}/></button>
+    <button type="button" disabled={busy} onClick={onDismiss}>{t('Dismiss','إلغاء')}</button>
+   </div>
+  </section>}
   {action&&<section className="companion-draft" aria-label={t('Draft to review','مسودة للمراجعة')}>
-   <div className="companion-draft-heading"><FileText size={16}/><strong>{actionNames[action.type]?.[language==='ar'?1:0]||action.type}</strong><span>{t('DRAFT','مسودة')}</span></div>
+   <div className="record-status-heading companion-draft-heading"><strong>{actionNames[action.type]?.[language==='ar'?1:0]||action.type}</strong><RecordStatus language={language}/></div>
    <dl>{draftFields(action,language,catalog).map(([label,value])=><div key={label}><dt>{label}</dt><dd dir="auto">{value}</dd></div>)}</dl>
    <div className="companion-draft-buttons"><button type="button" className="primary" disabled={busy} onClick={onReview}>{t('Review & save','راجع واحفظ')}<ChevronRight size={15}/></button><button type="button" disabled={busy} onClick={onDismiss}>{t('Dismiss','إلغاء')}</button></div>
    <small>{t('Nothing is saved until you confirm in the form.','ما بينحفظ شي قبل ما تأكّد بالنموذج.')}</small>
   </section>}
-  {message.saved&&<small className="companion-dismissed"><Check size={13}/>{t('Saved successfully','انحفظت بنجاح')}</small>}
+  {savedState&&<section className="companion-draft">
+   <div className="record-status-heading companion-draft-heading"><strong>{message.recordType&&actionNames[message.recordType]?.[language==='ar'?1:0]||t('Record saved','تم حفظ السجل')}</strong><RecordStatus state={savedState} language={language}/></div>
+  </section>}
   {message.dismissed&&<small className="companion-dismissed"><Check size={13}/>{t('Draft dismissed · nothing saved','تم إلغاء المسودة · ما انحفظ شي')}</small>}
  </article>;
 }
@@ -55,13 +62,14 @@ function Reply({message,avatar,t,onReview,onDismiss,onChoose,user,busy,catalog})
 export function CompanionChat(props) {
  return <CompanionSession key={`${props.mode}:${props.user.id}:${historyScope(props.user)}`} {...props}/>;
 }
-function CompanionSession({data,user,date,mode,onAction,onChangeReview}) {
+function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview}) {
  const key=`daywell-companion:${mode}:${user.id}`;
  const [look,setLook]=useState(()=>read(key+':look','logo'));
  const [history,setHistory]=useState(()=>readCompanionHistory(read(historyKey(key),''),user));
  const historyRef=useRef(history);
  const [sessionId,setSessionId]=useState(()=>randomId()),[storageError,setStorageError]=useState(false),[restored,setRestored]=useState(false);
  const [viewport,setViewport]=useState({height:window.visualViewport?.height||window.innerHeight,gap:0,keyboard:false});
+ const [phoneNavHeight,setPhoneNavHeight]=useState(0);
  const [preference,setPreference]=useState(()=>{const value=read(key+':language','auto');return ['en','ar','auto'].includes(value)?value:'auto';});
  useEffect(()=>{
   const select=event=>{setPreference(event.detail);save(key+':language',event.detail);};
@@ -83,12 +91,22 @@ function CompanionSession({data,user,date,mode,onAction,onChangeReview}) {
  const language=companionLanguage(preference,text,lastLanguage),ar=language==='ar',t=(en,arabic)=>ar?arabic:en;
  const state=voiceState!=='idle'?voiceState:thinking?'thinking':'idle';
  const stateLabel={idle:t('Here to help','جاهز ساعدك'),thinking:t('Thinking…','عم حضّر الجواب…'),preparing:t('Preparing voice…','عم حضّر الصوت…'),speaking:t('Speaking…','عم احكي…')}[state];
+ useEffect(()=>{
+  if(!open||!isPhone)return;
+  const nav=launcher.current?.closest('.app-shell')?.querySelector('.phone-navigation');
+  if(!nav)return;
+  const update=()=>setPhoneNavHeight(nav.getBoundingClientRect().height);
+  update();
+  const observer=new ResizeObserver(update);
+  observer.observe(nav);
+  return()=>observer.disconnect();
+ },[open,isPhone]);
  useEffect(()=>{if(open&&window.matchMedia('(pointer:fine)').matches)input.current?.focus();},[open]);
  useEffect(()=>{if(open)bottom.current?.scrollIntoView({block:'nearest'});},[messages,open,thinking,viewport.height]);
  useEffect(()=>()=>{clearTimeout(pending.current);remote.current?.abort();requestGeneration.current++;},[]);
  useEffect(()=>{
   const view=window.visualViewport;if(!view)return;
-  const update=()=>setViewport({height:view.height,gap:Math.max(0,window.innerHeight-view.height-view.offsetTop),keyboard:view.height<window.innerHeight*.78});
+  const update=()=>setViewport({height:view.height,gap:Math.max(0,window.innerHeight-view.height-view.offsetTop),keyboard:view.scale===1&&view.height<window.innerHeight*.78});
   update();view.addEventListener('resize',update);view.addEventListener('scroll',update);
   return()=>{view.removeEventListener('resize',update);view.removeEventListener('scroll',update);};
  },[]);
@@ -137,6 +155,16 @@ function CompanionSession({data,user,date,mode,onAction,onChangeReview}) {
  }
  function close(){cancelPending();pending.current=null;setOpen(false);setTools(null);launcher.current?.focus();}
  function startDraft(type){clearDrafts();close();onAction(type,{},language);}
+ function reviewMessage(message){
+  if(inFlight.current)return;
+  close();
+  const saved=(_receipt,recordState)=>{
+   conversation.current=null;
+   setMessages(old=>old.map(m=>m.id===message.id?{...m,action:undefined,change:undefined,recordState,recordType:message.action?.type}:m));
+  };
+  if(message.change)onChangeReview(message.change,message.language,saved);
+  else onAction(message.action.type,message.action.initial,message.language,saved,()=>saved(undefined,'device'));
+ }
  const prompts=[
   ['What can I ask?','شو فيني اسأل؟'],
   ...(hasAccess(user,'money')?[['Where is Needs review?','وين قائمة المراجعة؟'],['How do I edit a transaction?','كيف عدّل معاملة؟']]:[]),
@@ -158,7 +186,7 @@ function CompanionSession({data,user,date,mode,onAction,onChangeReview}) {
   onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency}},language);
  }
  const pageCount=Math.ceil(prompts.length/3),visiblePrompts=prompts.slice((promptPage%pageCount)*3,(promptPage%pageCount)*3+3);
- return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px'}}>
+ return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px','--companion-phone-nav-height':phoneNavHeight+'px'}}>
   {open&&<section className={'companion-chat-panel companion-redesign'+(viewport.keyboard?' companion-keyboard-open':'')} role="dialog" aria-label={`${avatar.name} ${t('companion chat','محادثة المساعد')}`} dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();tools?setTools(null):close();}}}>
    <header className="companion-panel-header"><div className="companion-header-avatar"><Character state={state} look={look}/></div><div className="companion-header-title"><strong>{avatar.name}</strong><small role="status"><i/>{stateLabel}</small></div><button type="button" aria-label={t('Companion settings','إعدادات المساعد')} aria-expanded={tools==='settings'} onClick={()=>setTools(tools==='settings'?null:'settings')}><Settings2 size={19}/></button><button type="button" aria-label={t('Close companion chat','إغلاق المحادثة')} onClick={close}><X size={20}/></button></header>
    <div className="companion-language-tabs" role="group" aria-label={t('Reply language','لغة الرد')}>
@@ -174,7 +202,7 @@ function CompanionSession({data,user,date,mode,onAction,onChangeReview}) {
    <div className="companion-chat-log" hidden={tools==='history'||tools==='examples'} role="log" aria-label={t('Conversation','المحادثة')} aria-live="polite" aria-busy={thinking}>
     {restored&&<p className="companion-restored-note">{t('Reopened chat · Previous answers show saved snapshots. New questions use your current records. Review dates before saving an unfinished draft.','محادثة سابقة · الأجوبة القديمة بتعكس وقت السؤال. الأسئلة الجديدة بتستعمل سجلاتك الحالية. راجع التواريخ قبل حفظ أي مسودة.')}</p>}
     {!messages.length&&<div className="companion-welcome"><span className="companion-eyebrow">{t('A LITTLE CLARITY, EVERY DAY','شوي وضوح، كل يوم')}</span><h2>{t(`Hi, I’m ${avatar.name}.`,`أهلا، أنا ${avatar.name}.`)}</h2><small>{t('Plan your day, check your money, or prepare something to add.','رتّب نهارك، راجع مصاريك، أو حضّر عملية جديدة.')}</small></div>}
-    {messages.map((message,i)=><React.Fragment key={i}><div className="companion-question" dir="auto"><span className="sr-only">{t('You','أنت')}: </span>{message.question}</div><Reply message={message} avatar={avatar} catalog={catalog} t={t} user={user} busy={thinking} onChoose={i===messages.length-1&&!thinking?(question,label)=>ask(question,label,true):undefined} onReview={()=>{if(inFlight.current)return;close();const saved=()=>{conversation.current=null;setMessages(old=>old.map(m=>m.id===message.id?{...m,action:undefined,change:undefined,saved:true}:m));};if(message.change)onChangeReview(message.change,message.language,saved);else onAction(message.action.type,message.action.initial,message.language,saved);}} onDismiss={()=>{if(inFlight.current)return;conversation.current=null;setMessages(old=>old.map((m,index)=>index===i?{...m,action:undefined,change:undefined,dismissed:true}:m));input.current?.focus();}}/></React.Fragment>)}
+    {messages.map((message,i)=><React.Fragment key={i}><div className="companion-question" dir="auto"><span className="sr-only">{t('You','أنت')}: </span>{message.question}</div><Reply message={message} avatar={avatar} catalog={catalog} t={t} user={user} busy={thinking} onChoose={i===messages.length-1&&!thinking?(question,label)=>ask(question,label,true):undefined} mode={mode} onReview={()=>reviewMessage(message)} onDismiss={()=>{if(inFlight.current)return;conversation.current=null;setMessages(old=>old.map((m,index)=>index===i?{...m,action:undefined,change:undefined,dismissed:true}:m));input.current?.focus();}}/></React.Fragment>)}
     {thinking&&<div className="companion-thinking"><span/><span/><span/><small>{stateLabel}</small></div>}
     <span ref={bottom}/>
    </div>
