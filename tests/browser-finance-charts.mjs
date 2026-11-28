@@ -114,7 +114,7 @@ try{
     await editor.getByRole('button',{name:t('Save changes'),exact:true}).click();
     await editor.waitFor({state:'hidden'});
     const edited=page.locator('tr').filter({hasText:updatedTitle});
-    await edited.getByText('Receipt checked',{exact:true}).waitFor({state:'attached'});
+    await edited.locator(width<=700?'.register-mobile-note':'.register-details').getByText('Receipt checked',{exact:true}).waitFor();
     assert.equal(await edited.locator('.amount').textContent(),transactionAmount);
     const range=page.locator('.date-range');
     assert.equal(await range.getAttribute('dir'),'ltr');

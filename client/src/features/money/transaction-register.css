@@ -30,6 +30,7 @@
 .transaction-register .register-amount bdi {white-space:normal;overflow-wrap:anywhere}
 .transaction-register .register-date {white-space:nowrap;color:var(--text-muted)}
 .transaction-register .register-edit button {min-block-size:32px;white-space:nowrap}
+.transaction-register .register-mobile-note {display:none}
 @media(max-width:700px) {
  .transaction-balances {grid-template-columns:repeat(2,minmax(0,1fr))}
  .transaction-balances .transaction-balance-total {grid-column:1/-1}
@@ -52,6 +53,11 @@
  .transaction-register .register-category {grid-area:category;align-self:center;overflow-wrap:anywhere}
  .transaction-register .register-date {grid-area:date}
  .transaction-register .register-edit {grid-area:edit;justify-self:end}
- .transaction-register .register-edit button {padding-inline:var(--space-2)}
+ .transaction-register .register-edit button {min-block-size:44px;padding-inline:var(--space-2)}
  .transaction-register .register-details {display:none}
+ .transaction-register .register-mobile-note {
+  display:block;grid-column:1/-1;grid-row:3;overflow:hidden;
+  color:var(--text-muted);font-size:var(--fs-xs);
+ }
+ .transaction-register .register-mobile-note span {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }

@@ -128,6 +128,13 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .app-shell .workspace-page-header .page-heading {margin-block-end:var(--space-2)}
 .workspace-page-header .filterbar {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0;border:0}
 .workspace-page-header .date-range {margin:0}
+.dashboard-filters {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1)}
+.dashboard-filters button {
+  min-block-size:34px;padding:var(--space-1) var(--space-3);
+  border:1px solid var(--border);border-radius:var(--radius-pill);
+  background:var(--surface-2);color:var(--text-muted);font-size:var(--fs-xs);
+}
+.dashboard-filters button[aria-pressed="true"] {background:var(--primary-soft);border-color:var(--accent-strong);color:var(--text);font-weight:600}
 .phone-navigation {display:none}
 .app-shell .main-shell .filterbar .segmented:not(.workspace-tabs),.app-shell .segmented {
   padding:0;background:transparent;border:0;border-radius:0;gap:var(--space-1);min-width:0;max-width:100%;overflow-x:auto;
@@ -148,14 +155,13 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   border:0;border-radius:var(--radius-pill);font-size:var(--fs-sm);
 }
 .app-shell :is(.workspace-page-header,.reports-workspace,.task-toolbar) .workspace-tabs button.selected {
-  position:relative;isolation:isolate;background:transparent;color:var(--hero-fg);font-weight:600;
+  position:relative;isolation:isolate;background:transparent;color:light-dark(var(--hero-fg),var(--on-brand));font-weight:600;
 }
 .workspace-tabs button.selected::before {
-  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--hero);
-  border:2px solid light-dark(transparent,var(--hero-accent));
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:light-dark(var(--hero),var(--brand));
 }
 .workspace-tabs button:focus-visible {outline-offset:-2px}
-.workspace-tabs button.selected:focus-visible {outline-color:var(--hero-fg);outline-offset:-4px}
+.workspace-tabs button.selected:focus-visible {outline-color:light-dark(var(--hero-fg),var(--on-brand));outline-offset:-4px}
 @media(max-width:700px) {
   html:has(.app-shell) {
     scroll-padding-block-end:calc(64px + env(safe-area-inset-bottom,0px));
@@ -246,6 +252,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .today-balance .spending-breakdown>summary>span {text-decoration:none}
 .today-balance .spending-breakdown>summary:hover>.balance-hero-pill {background:var(--brand-hover)}
 .balance-hero-value bdi,[data-money] strong bdi,.table-wrap .amount bdi {direction:ltr;unicode-bidi:isolate}
+:dir(rtl) .task-detail-toggle svg,
 :dir(rtl) :is(.lucide-chevron-left,.lucide-chevron-right,.lucide-arrow-left,.lucide-arrow-right):not(.report-chart *,.finance-chart *,.priority-chart *) {scale:-1 1}
 .app-shell .quick-purchase-card {
   padding:var(--space-5);border-radius:var(--radius-card);background:var(--surface);

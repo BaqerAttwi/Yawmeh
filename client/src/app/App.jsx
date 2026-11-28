@@ -584,7 +584,7 @@ export default function App({session}){
    <div><p className="page-date">{page==='money'||page==='overview'&&overviewTab==='dashboard'?pageDateLabel(language||document.documentElement.lang,start,end):pageDateLabel(language||document.documentElement.lang,current)}</p>
    <h1>{t(page==='overview'?({checkin:'Today',dashboard:'Dashboard',history:'History',review:'Weekly review',calendar:'Calendar'}[overviewTab]):pages[page].name)}</h1></div>
    <div className="button-row">
-     {page==='tasks'&&<><button className="secondary" onClick={showTrailer}><Play size={15}/>Watch demo</button><button data-tour="add-task" className="primary" onClick={()=>open('task')}><Plus size={15}/>{t("Add task")}</button></>}
+     {page==='tasks'&&<><button className="secondary" onClick={showTrailer}><Play size={15}/>{t("Watch demo")}</button><button data-tour="add-task" className="primary" onClick={()=>open('task')}><Plus size={15}/>{t("Add task")}</button></>}
      {page==='overview'&&!isToday&&can('money')&&<button className="primary" onClick={()=>open('transactionChoice')}><Plus size={15}/>{t("Add transaction")}</button>}
    </div>
  </div>
@@ -593,7 +593,25 @@ export default function App({session}){
      <button type="button" key={key} data-tour={key==='checkin'?'today-tab':undefined} className={overviewTab===key?'selected':''}
        aria-current={overviewTab===key?'page':undefined} onClick={()=>{if(overviewTab!==key)animateView(()=>setOverviewTab(key));}}>{t(title)}</button>)}
  </nav>}
- {((page==='overview'&&overviewTab==='dashboard')||page==='money')&&<div className="filterbar"><div className="segmented workspace-tabs" role="group" aria-label={t(page==='money'?'Money views':'Dashboard filters')}>{(page==='overview'?['all','money','tasks'].filter(f=>f==='all'?(can('money')&&can('tasks')):can(f)):['transactions','savings','goals','items','budgets','subscriptions']).map(key=><button type="button" key={key} aria-pressed={(page==='overview'?filter:tab)===key} className={(page==='overview'?filter:tab)===key?'selected':''} onClick={()=>{if((page==='overview'?filter:tab)!==key)animateView(()=>page==='overview'?setFilter(key):setTab(key));}}>{key==='all'?t('All overview'):t(key[0].toUpperCase()+key.slice(1))}</button>)}</div>{(page!=='money'||tab!=='transactions')&&transactionDates}</div>}
+ {page==='overview'&&overviewTab==='dashboard'&&<div className="filterbar">
+  <div className="dashboard-filters" role="group" aria-label={t('Dashboard filters')}>
+   {['all','money','tasks'].filter(key=>key==='all'?can('money')&&can('tasks'):can(key)).map(key=>
+    <button type="button" key={key} aria-pressed={filter===key} onClick={()=>{if(filter!==key)animateView(()=>setFilter(key));}}>
+     {t(key==='all'?'All overview':key==='money'?'Money':'Tasks')}
+    </button>)}
+  </div>
+  {transactionDates}
+ </div>}
+ {page==='money'&&<div className="filterbar">
+  <div className="segmented workspace-tabs" role="group" aria-label={t('Money views')}>
+   {['Transactions','Savings','Goals','Items','Budgets','Subscriptions'].map(label=>{
+    const key=label.toLowerCase();
+    return <button type="button" key={key} aria-pressed={tab===key} className={tab===key?'selected':''}
+     onClick={()=>{if(tab!==key)animateView(()=>setTab(key));}}>{t(label)}</button>;
+   })}
+  </div>
+  {tab!=='transactions'&&transactionDates}
+ </div>}
  </header>
  <GettingStarted firstTask={firstTask} firstIncome={firstIncome} onStartRecord={startFirstRecord} user={user} page={page} tab={tab} overviewTab={overviewTab} can={can} open={gettingStarted} onClose={()=>setGettingStarted(false)} onOpen={showGuide} onTutorials={()=>{setGettingStarted(false);showTutorials();}} onTrailer={()=>{setGettingStarted(false);showTrailer();}} onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})} onTourChange={setGuideActive}/>
  <div className="workspace-page-content">

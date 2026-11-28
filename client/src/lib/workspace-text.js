@@ -1,4 +1,5 @@
 const arabic={
+ 'Watch demo':'شاهد العرض التجريبي',
  'Balance summary':'ملخص الأرصدة','Search transactions':'ابحث في المعاملات','Transaction type':'نوع المعاملة',
  'All transactions':'كل المعاملات','Actions':'الإجراءات','Edit':'تعديل',
  'Due {date} at {time}':'مستحق في {date} الساعة {time}','Complete {name}':'أكمل {name}','Reopen {name}':'أعد فتح {name}',

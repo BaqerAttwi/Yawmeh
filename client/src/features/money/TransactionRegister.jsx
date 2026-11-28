@@ -45,6 +45,7 @@ export function TransactionRegister({language,entries,hasRecords,query,onSearch,
       <td role="cell" className="register-date"><time dateTime={entry.date}>{dateFormat.format(new Date(entry.date+'T00:00:00Z'))}</time></td>
       <td role="cell" className="register-edit">{!entry.voided_on&&<button type="button" className="text-button" aria-label={t('Edit {name}',{name:entry.title})} disabled={busy} onClick={()=>onEdit(entry)}>{t('Edit')}</button>}</td>
       <td role="cell" className={`amount register-amount ${['income','opening'].includes(entry.type)?'positive':''}`}><bdi>{directionMark}{amount}</bdi></td>
+      {entry.note&&<td role="cell" className="register-mobile-note" colSpan={columns.length}><span dir="auto">{entry.note}</span></td>}
      </tr>;
     })}</tbody>
    </table>
