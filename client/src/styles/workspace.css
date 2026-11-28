@@ -373,6 +373,20 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   .today-lead,.today-money-summary {grid-template-columns:minmax(0,1fr)}
 }
 .task-check[aria-disabled="true"] {cursor:not-allowed}
+@media(max-width:320px){
+  .app-shell .topbar {block-size:auto;min-block-size:52px;padding-block:var(--space-1)}
+  .app-shell .topbar-leading {display:none}
+  .app-shell .topbar-actions {min-inline-size:0;flex-wrap:wrap;justify-content:flex-end}
+  .topbar .topbar-menu {position:static}
+  .topbar .topbar-popover {inset-inline-end:var(--space-2)}
+  .phone-navigation button span {max-inline-size:100%;overflow:hidden;text-overflow:ellipsis}
+  .today-hero>div,.currency-report-heading .field {min-inline-size:0;max-inline-size:100%}
+  .today-hero .finish-day {white-space:normal;overflow-wrap:anywhere}
+  .savings-forecast .tile-grid {grid-template-columns:minmax(0,1fr);padding-inline:var(--space-1)}
+  .savings-forecast .item-tile {min-inline-size:0;padding-inline:var(--space-1);overflow-wrap:anywhere}
+  .savings-forecast button,.subscription-review-row {overflow-wrap:anywhere}
+  .savings-forecast button {max-inline-size:100%;white-space:normal}
+}
 .actionable-empty {display:grid;justify-items:center;gap:var(--space-2)}
 .actionable-empty .button-row {justify-content:center}
 .actionable-empty .empty-character {inline-size:52px;block-size:52px}

@@ -11,24 +11,28 @@ const icons={
 
 export function offlineStatus(language,{offline,pending=0,review=0,syncing=false,synced=0,saved=false,unready=false,accountRequired=false,action,retry,reviewAction}){
  const t=workspaceText(language);
+ const counted=(singular,plural,count)=>{
+  const form=new Intl.PluralRules(language||'en').select(count);
+  return t(language==='ar'?`${plural} (${form})`:form==='one'?singular:plural,{count});
+ };
  if(accountRequired)return {kind:'review',text:t('Sign in to your original workspace to sync.'),action};
  if(syncing)return {kind:'syncing',text:t('Syncing entries…')};
  if(saved&&offline)return {kind:'offline',text:t('Saved offline · will sync when you’re back online'),action};
  if(pending)return {
   kind:offline?'offline':'pending',
-  text:t(pending===1?'1 entry waiting to sync':'{count} entries waiting to sync',{count:pending}),
+  text:counted('1 entry waiting to sync','{count} entries waiting to sync',pending),
   action:offline?action:retry,
  };
  if(review)return {
   kind:'review',
-  text:t(review===1?'1 entry needs review':'{count} entries need review',{count:review}),
+  text:counted('1 entry needs review','{count} entries need review',review),
   action:reviewAction,
  };
  if(offline)return {kind:'offline',text:t('You’re offline'),action};
  if(unready)return {kind:'pending',text:t('Offline capture isn’t ready on this device yet')};
  return {
   kind:'synced',
-  text:synced?t(synced===1?'1 entry synced':'{count} entries synced',{count:synced}):t('All entries synced'),
+  text:synced?counted('1 entry synced','{count} entries synced',synced):t('All entries synced'),
   action,
  };
 }

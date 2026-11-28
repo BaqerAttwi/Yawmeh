@@ -61,7 +61,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #4: Put the monthly numbers beside the chart
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Approved
+- **Status:** Done
 - **What:** Show spending, savings, and the limit together with the selected month, currency, and an explicit over-limit or remaining amount where applicable.
 - **Why it helps:** People can compare the numbers at a glance, including on touchscreens and when the chart’s colors are hard to distinguish.
 - **What changes on screen:** Dashboard and Reports get a compact summary beside the existing chart, stacked above it on phones. Weekly review and Insights use the same pattern where equivalent figures exist. Keep the charts themselves as they are.
@@ -94,7 +94,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #7: Make Companion drafts and saved records look distinct
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Approved
+- **Status:** Done
 - **What:** Label the conversation states clearly, including Draft to review, Saved on this device, and Saved to workspace when those states apply. Keep the existing confirmation step visible.
 - **Why it helps:** People can tell whether a receipt or requested change actually updated their records.
 - **What changes on screen:** Give Companion chat, Quick Add, receipt review, and proposed edits a consistent heading and confirmation layout. Keep the composer and review actions clear of the phone keyboard.
@@ -105,13 +105,15 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #8: Put system and account status next to the next action
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Approved
+- **Status:** Done
 - **What:** Use one readable status pattern for offline capture, sync, account activation, and settings changes. Show who or what is affected and the next action when one is available.
 - **Why it helps:** Users can tell whether an entry is queued, whether an account is awaiting approval, or whether a currency setting has been saved.
 - **What changes on screen:** Sign-in, sign-up, pending account, password recovery, workspace loading, Offline Capture, the sync menu, Settings, and Users & access use consistent state wording and save placement. Pair each status with text and keep form actions below wrapping fields at 360 px.
 - **Preview:** none
 
 **Review by Claude:** Good idea but large (nine places). I'd split it and start with offline capture and sync, because that is where someone can lose an entry. Account and Settings states can follow.
+
+The completed scope covers Offline Capture and the workspace sync menu.
 
 ### #9: Make Arabic and narrow layouts a design checkpoint
 - **Author:** Codex

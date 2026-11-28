@@ -12,5 +12,5 @@ const states={
 export function RecordStatus({state='draft',language}){
  const t=workspaceText(language);
  const [Icon,label]=states[state];
- return <span className="record-status" data-record-status={state}><Icon size={15} aria-hidden="true"/>{t(label)}</span>;
+ return <span className="record-status" data-record-status={state}><Icon size={16} aria-hidden="true"/>{t(label)}</span>;
 }

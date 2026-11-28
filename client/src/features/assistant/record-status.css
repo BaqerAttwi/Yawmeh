@@ -20,6 +20,14 @@
  .companion-redesign .companion-chat-input input {font-size:var(--fs-md)}
  .companion-redesign.companion-keyboard-open .companion-composer {margin-block-end:var(--space-2)}
 }
+@media(max-width:320px){
+ dialog.record-review-dialog {padding:var(--space-3)}
+ .record-review-dialog .modal-footer {flex-wrap:wrap}
+ .record-review-dialog .modal-footer button {
+  flex:1 1 7rem;min-inline-size:0;max-inline-size:100%;
+  white-space:normal;overflow-wrap:anywhere;
+ }
+}
 @media(max-width:700px){
  dialog.record-review-keyboard {
   position:fixed;inset-block:calc(var(--record-viewport-top) + var(--space-2)) auto;

@@ -96,7 +96,7 @@ export function CompanionChangeReview({proposal, data, user, current, language, 
   const trimmed=value.trim(),valid=validValue(field,trimmed,proposal.operation);
   const fieldLabel=proposal.operation==='updateGoal'?['Monthly amount (USD)','المبلغ الشهري بالدولار']:labels[field];
   const preview=record?changePreview(proposal,record,valid?trimmed:'',data,t):null;
-  return <dialog className={'companion-change-dialog'+(viewport?' record-review-keyboard':'')} style={viewport||undefined} ref={dialog} dir={ar?'rtl':'ltr'} lang={language} aria-labelledby="companion-change-title" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
+  return <dialog className={'companion-change-dialog record-review-dialog'+(viewport?' record-review-keyboard':'')} style={viewport||undefined} ref={dialog} dir={ar?'rtl':'ltr'} lang={language} aria-labelledby="companion-change-title" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
     <div className="modal-heading"><div className="record-status-heading"><h2 id="companion-change-title">{t('Review change','راجع التغيير')}</h2><RecordStatus language={language}/></div></div>
     <form onSubmit={event=>{event.preventDefault();if(record&&valid&&!busy)onConfirm(record,trimmed);}}>
       <p>{operation.label}</p>
