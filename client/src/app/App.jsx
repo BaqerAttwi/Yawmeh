@@ -39,6 +39,7 @@ import {SetupStatus} from '../features/settings/SetupStatus.jsx';
 import {mutateAndRefresh,SaveStateError} from '../lib/mutation.js';
 import {canSyncOffline,newOfflineEntry,offlineAccount,offlineKind,pendingEntries,queueChanged,rememberOfflineAccount,retryableEntryError,storeOfflineEntry,syncOfflineEntries} from '../lib/offline-entries.js';
 import {OfflineQueue} from '../features/settings/OfflineQueue.jsx';
+import {offlineStatus} from '../lib/offline-status.js';
 import {TodayScreen} from '../features/today/Today.jsx';
 import {closeDayValues} from '../../../shared/today.js';
 import '../styles/today.css';
@@ -51,7 +52,7 @@ import '../styles/insights.css';
 import React,{lazy,Suspense,useState,useEffect,useRef,useMemo} from 'react';
 import {flushSync} from 'react-dom';
 
-import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,Coffee,ShoppingBag,Repeat,Mail,Check,LogOut,Download,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn} from 'lucide-react';
+import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,Coffee,ShoppingBag,Repeat,Mail,Check,LogOut,Download,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
 import {balances,cents,today,periodSummary,checkEntry,nextRenewal,daysUntil,DEFAULT_TASK_CATEGORIES,taskCategory} from '../../../shared/domain.js';
 import {demoData} from '../features/demo/data.js';
 import {entrySchema,expenseItem,schemas,taskCategorySchema} from '../../../shared/validation.js';
@@ -126,6 +127,7 @@ export default function App({session}){
  const offlineMoney=mode==='live'&&can('money'),offlineTasks=mode==='live'&&can('tasks');
  const offlineEnabled=offlineMoney||offlineTasks;
  const [offline,setOffline]=useState(()=>!navigator.onLine),[queued,setQueued]=useState([]),[offlineReady,setOfflineReady]=useState(false);
+ const [syncingOffline,setSyncingOffline]=useState(false);
  const showOfflinePanel=offline||queued.some(record=>record.error);
  const retrySync=useRef(()=>{});
 
@@ -154,13 +156,14 @@ export default function App({session}){
      if(!navigator.onLine||mutationBusy.current||!pendingEntries(user.id).some(record=>!record.error&&allowed(record)))return;
      mutationBusy.current=true;
      setBusy(true);
-     let saved=false;
+     setSyncingOffline(true);
+     let saved=0;
      try{
-       await syncOfflineEntries(user.id,(value,kind)=>api('/'+kind,'POST',value,{signal:controller.signal}),()=>{saved=true;},allowed);
+       await syncOfflineEntries(user.id,(value,kind)=>api('/'+kind,'POST',value,{signal:controller.signal}),()=>{saved++;},allowed);
        if(saved&&!controller.signal.aborted){
          setData(await api('/data','GET',undefined,{signal:controller.signal}));
          refreshLock.current=false;setNeedsRefresh(false);setLastSaved(new Date());
-         notify('Offline records synced');
+         setToast({offlineNotice:{synced:saved}});
        }
      }catch(e){
        if(!controller.signal.aborted){
@@ -170,6 +173,7 @@ export default function App({session}){
      }finally{
        mutationBusy.current=false;
        setBusy(false);
+       setSyncingOffline(false);
        if(!controller.signal.aborted)update();
      }
    };
@@ -234,7 +238,7 @@ export default function App({session}){
          if(queuedLocally){
            storeOfflineEntry(record);action.onQueued?.();modal?.review?.onQueued?.();setModal(null);
            if(modal?.review)notify('Record saved',undefined,undefined,'device');
-           else notify('Saved on this device · pending sync');
+           else setToast({offlineNotice:{saved:true,pending:1}});
            return true;
          }
          try{
@@ -564,11 +568,11 @@ export default function App({session}){
  <div className="main-shell" inert={isPhone&&sidebarOpen?true:undefined}><header className="topbar"><div className="topbar-leading">{!isPhone&&<button ref={navigationToggle} type="button" className="sidebar-toggle" aria-label={sidebarOpen?'Close navigation':'Open navigation'} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}>{sidebarOpen?<X size={20}/>:<Menu size={20}/>}</button>}<div className="breadcrumb">Workspace <ChevronRight size={13}/><span>{pages[page].name}</span></div></div> <div className="topbar-actions">
    <details className="topbar-menu sync-menu">
      <summary className="sync-status" title={lastSaved?'Last saved '+lastSaved.toLocaleTimeString():undefined}>
-       <i className={offline?'is-offline':queued.length?'is-pending':''} aria-hidden="true"/>
-       <span>{offline?'Offline':needsRefresh?'Refresh needed':busy?'Saving…':queued.length?'Pending sync':offlineReady?'Synced · works offline':mode==='demo'?'Demo':'Synced'}</span>
+       {offline?<WifiOff size={17} aria-hidden="true"/>:needsRefresh||queued.some(record=>record.error)?<CircleAlert size={17} aria-hidden="true"/>:busy||queued.length?<RefreshCw size={17} aria-hidden="true"/>:<CheckCircle2 size={17} aria-hidden="true"/>}
+       <span>{t(offline?'Offline':needsRefresh?'Refresh needed':syncingOffline?'Syncing entries…':busy?'Saving…':queued.some(record=>record.error)?'Needs review':queued.length?'Pending sync':offlineReady?'Synced · works offline':mode==='demo'?'Demo':'Synced')}</span>
      </summary>
      <div className="topbar-popover">{offlineEnabled
-       ?<OfflineQueue compact records={showOfflinePanel?[]:queued} ready={offlineReady} offline={offline} busy={busy} onRetry={()=>void retrySync.current()}/>
+       ?<OfflineQueue compact showRecords={!showOfflinePanel} language={language||document.documentElement.lang} records={queued} ready={offlineReady} offline={offline} busy={busy} syncing={syncingOffline} onRetry={()=>void retrySync.current()}/>
        :<p>{mode==='demo'?'Changes are saved in this browser.':'Workspace is synced.'}</p>}</div>
    </details>
    <WorkspaceControls language={language||document.documentElement.lang} onLanguage={switchLanguage}/>
@@ -624,7 +628,7 @@ export default function App({session}){
  </header>
  <GettingStarted firstTask={firstTask} firstIncome={firstIncome} onStartRecord={startFirstRecord} user={user} page={page} tab={tab} overviewTab={overviewTab} can={can} open={gettingStarted} onClose={()=>setGettingStarted(false)} onOpen={showGuide} onTutorials={()=>{setGettingStarted(false);showTutorials();}} onTrailer={()=>{setGettingStarted(false);showTrailer();}} onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})} onTourChange={setGuideActive}/>
  <div className="workspace-page-content">
- {offlineEnabled&&showOfflinePanel&&<OfflineQueue records={queued} ready={offlineReady} offline={offline} busy={busy} onRetry={()=>void retrySync.current()}/>}
+ {offlineEnabled&&showOfflinePanel&&<OfflineQueue language={language||document.documentElement.lang} records={queued} ready={offlineReady} offline={offline} busy={busy} syncing={syncingOffline} onRetry={()=>void retrySync.current()}/>}
  {needsRefresh&&<div className="info-note" role="status">Refresh the latest records before making more changes.<button className="secondary" disabled={busy} onClick={refreshRecords}>Refresh records</button></div>}
  {error&&!modal&&<div className="error" role="alert">{error}<button className="icon-button" onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>}
  {can('money')&&!isToday&&(page==='overview'||page==='money')&&<BudgetAlerts language={language} data={data}/>}
@@ -699,7 +703,7 @@ export default function App({session}){
 
  {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast"><span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={data.entries.map(entry=>entry.category)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={data.entries.map(entry=>entry.category)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
 function TransactionChoice({language,withTask,review,onChoose,onClose}){
  const t=workspaceText(language);

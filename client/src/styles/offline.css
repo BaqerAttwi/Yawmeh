@@ -1,4 +1,5 @@
 :root {font:var(--font-md)/1.55 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text);background:var(--bg)}
+:root:lang(ar) {--font-body:'IBM Plex Sans Arabic',Inter,system-ui,sans-serif;line-height:1.6}
 * {box-sizing:border-box}
 body {margin:0}
 main {max-inline-size:480px;margin-inline:auto;padding:var(--space-8) var(--space-5)}

@@ -1,0 +1,27 @@
+offline-status-row {
+ display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);
+ min-inline-size:0;padding:var(--space-2) var(--space-3);border:1px solid var(--border);
+ border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);
+ font-size:var(--fs-xs);line-height:1.45;
+}
+offline-status-row [hidden],offline-status-row[hidden] {display:none}
+offline-status-row svg {
+ flex:none;inline-size:18px;block-size:18px;fill:none;stroke:currentColor;
+ stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+}
+offline-status-row[data-kind="synced"] svg {color:var(--success)}
+offline-status-row[data-kind="review"] svg {color:var(--warning)}
+offline-status-row span {flex:1 1 10rem;overflow-wrap:anywhere}
+offline-status-row :is(a,button) {
+ display:inline-flex;align-items:center;justify-content:center;min-block-size:40px;
+ max-inline-size:100%;padding:var(--space-1) var(--space-2);border:1px solid var(--border-control);
+ border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-weight:600;
+}
+offline-status-row :is(a,button):hover:not(:disabled) {background:var(--surface-2)}
+offline-status-row button:disabled {opacity:.65}
+offline-status-row :is(a,button):focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.offline-menu-content .offline-capture-link {display:inline-flex;margin-block-start:var(--space-2)}
+.topbar-popover offline-status-row button {inline-size:auto;min-block-size:40px}
+.offline-capture form offline-status-row {margin-block-start:var(--space-3)}
+.toast:has(>offline-status-row) {padding:0}
+.toast>offline-status-row {border:0}

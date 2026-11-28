@@ -7,6 +7,8 @@ import {captureSchema} from '../../shared/daily.js';
 import {today} from '../../shared/domain.js';
 import {canSyncOffline,newOfflineEntry,offlineAccount,offlineTitle,pendingEntries,queueChanged,storeOfflineEntry,syncOfflineEntries} from './lib/offline-entries.js';
 import {request} from './lib/request.js';
+import {offlineStatus} from './lib/offline-status.js';
+import {workspaceText} from './lib/workspace-text.js';
 
 applyPalette(getPalette());
 
@@ -14,7 +16,22 @@ const form=document.querySelector('#entry'),task=document.querySelector('#task')
 const intro=document.querySelector('#intro'),queue=document.querySelector('#queue'),list=queue.querySelector('ul');
 const status=document.querySelector('#pending'),error=document.querySelector('#error');
 const account=offlineAccount();
-let syncing=false,synced=0,needsAccount=false;
+let language=navigator.language?.startsWith('ar')?'ar':'en';
+try{language=localStorage.getItem('yawmeh:workspace-language:live:'+account?.id)||language;}catch{}
+const t=workspaceText(language);
+document.documentElement.lang=language;
+document.documentElement.dir=language==='ar'?'rtl':'ltr';
+document.title=t('Offline capture')+' · yawmeh.me';
+for(const node of document.querySelectorAll('[data-offline-text]'))node.textContent=t(node.textContent);
+form.elements.category.placeholder=t(form.elements.category.placeholder);
+
+let syncing=false,synced=0,needsAccount=false,lastCapture=null;
+const retry={label:t('Sync now'),run:()=>void sync()};
+const workspace={label:t('Return to workspace'),href:'/'};
+const viewQueue={label:t('View pending records'),run:()=>{
+  queue.open=true;
+  queue.querySelector('summary').focus();
+}};
 
 function activeProfile(){
   const profile=offlineAccount();
@@ -31,24 +48,39 @@ function updatePending(){
   const records=profile?pendingEntries(profile.id).filter(allowed):[];
   const review=records.filter(record=>record.error).length;
   const pending=records.length-review;
-  status.textContent=[
-    synced&&profile&&`${synced} synced.`,
-    pending&&`${pending} pending sync.`,
-    pending&&needsAccount&&'Sign in to your original workspace to sync.',
-    review&&`${review} need review in your workspace.`,
-  ].filter(Boolean).join(' ');
+  const offline=!navigator.onLine;
+  status.hidden=!profile;
+  if(profile)status.status=offlineStatus(language,{offline,pending,review,syncing,synced,retry,reviewAction:workspace,
+    accountRequired:pending>0&&needsAccount,action:needsAccount||!offline?workspace:pending?viewQueue:undefined});
+  if(lastCapture){
+    const record=records.find(record=>record.value.offline_sync.id===lastCapture.id);
+    lastCapture.row.hidden=!profile||(!record&&!lastCapture.synced);
+    if(!lastCapture.row.hidden){
+      lastCapture.row.status=offlineStatus(language,{offline,pending:record&&!record.error?1:0,review:record?.error?1:0,
+        syncing:syncing&&!!record&&!record.error,synced:lastCapture.synced?1:0,saved:!!record&&!record.error,
+        accountRequired:!!record&&!record.error&&needsAccount,retry,reviewAction:workspace,
+        action:needsAccount||lastCapture.synced?workspace:viewQueue});
+    }
+  }
   queue.hidden=!records.length;
   list.replaceChildren(...records.map(record=>{
     const item=document.createElement('li');
-    item.textContent=`${offlineTitle(record)} · ${record.error?'Needs review':'Pending sync'}`;
+    const title=document.createElement('bdi');
+    title.textContent=offlineTitle(record);
+    item.append(title,' · '+t(record.error?'Needs review':'Pending sync'));
     return item;
   }));
 }
 async function sync(){
   if(syncing||!activeProfile()||!navigator.onLine||!pendingEntries(account.id).some(record=>!record.error&&allowed(record)))return;
   syncing=true;
+  needsAccount=false;
+  updatePending();
   try{
-    const result=await syncOfflineEntries(account.id,(value,kind)=>request('/'+kind,'POST',value),()=>{synced++;},allowed);
+    const result=await syncOfflineEntries(account.id,(value,kind)=>request('/'+kind,'POST',value),record=>{
+      synced++;
+      if(lastCapture?.id===record.value.offline_sync.id)lastCapture.synced=true;
+    },allowed);
     needsAccount=!!result?.needsAccount;
   }catch{
     // Keep the local queue available to retry.
@@ -61,18 +93,21 @@ function bind(element,kind,parse,reset){
     try{
       if(!allowed({kind}))throw new Error('Your workspace changed. Reopen it before saving another record.');
       const value=parse(Object.fromEntries(new FormData(element)));
-      storeOfflineEntry(newOfflineEntry(account.id,value,kind));
+      const record=newOfflineEntry(account.id,value,kind);
+      storeOfflineEntry(record);
+      if(lastCapture)lastCapture.row.hidden=true;
+      lastCapture={id:record.value.offline_sync.id,row:element.querySelector('offline-status-row'),synced:false};
       element.reset();
       reset?.();
-      element.querySelector('input,textarea')?.focus();
+      updatePending();
       void sync();
     }catch(failure){
-      error.textContent=failure.issues?.[0]?.message||failure.message;
+      error.textContent=t(failure.issues?.[0]?.message||failure.message);
       error.hidden=false;
     }
   });
 }
-if(account)intro.textContent='New records stay on this device and sync when you reconnect. Transaction balances are checked at sync.';
+if(account)intro.textContent=t('New records stay on this device and sync when you reconnect. Transaction balances are checked at sync.');
 if(account?.currencies?.length){
   const fields=form.elements;
   for(const {code,rate} of account.currencies){
@@ -96,5 +131,6 @@ if(account?.tasks){
 updatePending();
 window.addEventListener(queueChanged,updatePending);
 window.addEventListener('storage',updatePending);
-window.addEventListener('online',sync);
+window.addEventListener('offline',updatePending);
+window.addEventListener('online',()=>{updatePending();void sync();});
 if(account){setInterval(sync,15000);void sync();}

@@ -8,34 +8,37 @@
 </head>
 <body class="offline-capture">
   <main>
-    <h1>Offline capture</h1>
-    <p id="intro">Sign in online to prepare offline capture on this device.</p>
+    <h1 data-offline-text>Offline capture</h1>
+    <p id="intro" data-offline-text>Sign in online to prepare offline capture on this device.</p>
+    <offline-status-row id="pending" hidden></offline-status-row>
     <form id="entry" hidden>
-      <h2>Transaction</h2>
-      <label>Type <select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
-      <label>Description <input name="title" required maxlength="160"></label>
-      <label>Currency <select name="currency" required></select></label>
-      <label>Amount <input name="amount" type="number" inputmode="decimal" min="0.01" max="999999999" step="0.01" required></label>
-      <label>Date <input name="date" type="date" min="1000-01-01" required></label>
-      <label>Category <input name="category" maxlength="80" placeholder="Leave blank to review later"></label>
-      <label>Note (optional) <textarea name="note" maxlength="2000" rows="2"></textarea></label>
-      <button>Save on this device</button>
+      <h2 data-offline-text>Transaction</h2>
+      <label><span data-offline-text>Type</span><select name="type"><option value="expense" data-offline-text>Expense</option><option value="income" data-offline-text>Income</option></select></label>
+      <label><span data-offline-text>Description</span><input name="title" required maxlength="160"></label>
+      <label><span data-offline-text>Currency</span><select name="currency" required></select></label>
+      <label><span data-offline-text>Amount</span><input name="amount" type="number" inputmode="decimal" min="0.01" max="999999999" step="0.01" required></label>
+      <label><span data-offline-text>Date</span><input name="date" type="date" min="1000-01-01" required></label>
+      <label><span data-offline-text>Category</span><input name="category" maxlength="80" placeholder="Leave blank to review later"></label>
+      <label><span data-offline-text>Note (optional)</span><textarea name="note" maxlength="2000" rows="2"></textarea></label>
+      <button data-offline-text>Save on this device</button>
+      <offline-status-row hidden></offline-status-row>
     </form>
     <form id="task" hidden>
-      <h2>Task</h2>
-      <label>Task name <input name="title" required maxlength="160"></label>
-      <label>Due date <input name="due" type="date" min="1000-01-01" required></label>
-      <button>Save task on this device</button>
+      <h2 data-offline-text>Task</h2>
+      <label><span data-offline-text>Task name</span><input name="title" required maxlength="160"></label>
+      <label><span data-offline-text>Due date</span><input name="due" type="date" min="1000-01-01" required></label>
+      <button data-offline-text>Save task on this device</button>
+      <offline-status-row hidden></offline-status-row>
     </form>
     <form id="note" hidden>
-      <h2>Inbox note</h2>
-      <label>Note <textarea name="text" required maxlength="1000" rows="3"></textarea></label>
-      <button>Save note on this device</button>
+      <h2 data-offline-text>Inbox note</h2>
+      <label><span data-offline-text>Note</span><textarea name="text" required maxlength="1000" rows="3"></textarea></label>
+      <button data-offline-text>Save note on this device</button>
+      <offline-status-row hidden></offline-status-row>
     </form>
     <p id="error" role="alert" hidden></p>
-    <p id="pending" role="status"></p>
-    <details id="queue" hidden><summary>Pending records</summary><ul></ul></details>
-    <a href="/">Return to workspace</a>
+    <details id="queue" hidden><summary data-offline-text>Pending records</summary><ul></ul></details>
+    <a href="/" data-offline-text>Return to workspace</a>
   </main>
   <script type="module" src="/client/src/offline.js"></script>
 </body>

@@ -64,6 +64,6 @@ export async function syncOfflineEntries(account,send,onSaved,allowed=()=>true) 
       continue;
     }
     removeOfflineEntry(record);
-    onSaved();
+    onSaved(record);
   }
 }

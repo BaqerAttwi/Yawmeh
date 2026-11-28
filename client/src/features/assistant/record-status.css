@@ -10,6 +10,9 @@
  font-size:var(--fs-xs);font-weight:500;line-height:1.35;
 }
 .record-status svg {flex:none}
+.record-status[data-record-status="workspace"] {
+ background:var(--success-soft);border-color:var(--success);color:var(--text);
+}
 .companion-draft-heading > strong {margin-block-end:0}
 .companion-draft-heading + .companion-draft-buttons {margin-block-start:var(--space-2)}
 @media(max-width:700px){

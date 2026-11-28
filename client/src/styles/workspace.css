@@ -83,9 +83,7 @@ h1,h2,h3 {font-weight:600}
 .language-switch {padding:4px 8px;min-height:28px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:var(--fs-xs)}
 .language-switch:hover {background:var(--surface-2)}
 .sync-status {display:flex;align-items:center;gap:6px;padding:var(--space-1);font-size:var(--fs-xs);color:var(--text-muted);white-space:nowrap}
-.sync-status i {inline-size:6px;block-size:6px;border-radius:50%;background:var(--success);flex:none}
-.sync-status .is-offline {background:var(--text-subtle)}
-.sync-status .is-pending {background:var(--warning)}
+.sync-status svg {flex:none}
 .offline-menu-content {padding:var(--space-2);font-size:var(--fs-xs)}
 .offline-menu-content a {color:var(--primary)}
 .offline-menu-content .recovery-row {overflow-wrap:anywhere}

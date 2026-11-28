@@ -87,6 +87,15 @@ try{
   await form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
   await form.waitFor({state:'hidden'});
   await status(page.locator('.toast'),'workspace','Saved to workspace');
+  assert.equal(await page.locator('.toast [data-record-status="workspace"]').evaluate(chip=>{
+   const probe=document.createElement('span');
+   Object.assign(probe.style,{backgroundColor:'var(--success-soft)',borderColor:'var(--success)',color:'var(--text)'});
+   chip.append(probe);
+   const actual=getComputedStyle(chip),expected=getComputedStyle(probe);
+   const matches=actual.backgroundColor===expected.backgroundColor&&actual.borderBlockStartColor===expected.borderBlockStartColor&&actual.color===expected.color;
+   probe.remove();
+   return matches;
+  }),true);
   assert.equal(records.entries.filter(entry=>entry.title===title).length,1);
   const row=queue.locator('.money-review-row').filter({hasText:title});
   if(await queue.getAttribute('open')===null)await queue.locator('summary').click();

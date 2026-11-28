@@ -48,7 +48,7 @@ input,select,textarea{min-width:0;max-width:100%}
 .app-shell .page-heading p,.app-shell .eyebrow,.app-shell .muted,.app-shell .card-heading p,.app-shell .form-hint,.app-shell .save-status {color:var(--text-muted)}
 .app-shell .dashboard-page .page-heading {margin-bottom:15px}
 .app-shell .dashboard-page .page-heading p {margin-top:5px}
-.app-shell .dashboard-page .everyday-card[aria-label="Offline queue"] {padding:11px 14px;margin-bottom:11px}
+.app-shell .dashboard-page .offline-queue-panel {padding:11px 14px;margin-bottom:11px}
 .app-shell .dashboard-page .overview-tabs {margin-bottom:var(--space-3)}
 .app-shell .card,.app-shell .stat-card {border-color:var(--border);border-radius:var(--radius-md)}
 .app-shell .card-heading h3 {font-size:var(--fs-base)}
