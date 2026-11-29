@@ -39,7 +39,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #2: Give Today one clear starting point
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Approved
 - **What:** Keep the bold dark Lime card at the top of Today with one large “Safe to spend today” number and its budget context. Put the next task beside it on desktop and directly below it on phones.
 - **Why it helps:** A first-time user can see what they can spend and what needs doing without scanning several panels.
 - **What changes on screen:** Today gets a clear reading order for spending, quick purchases, priorities, and bills. Keep urgent items visible, group the existing deeper tools lower down, and give tasks-only users a task-first layout.
@@ -50,7 +50,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #3: Bring the transaction list forward
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Use a compact balance summary above the transaction register. Put search, filters, and the review count beside the list, with a clearly labeled Edit action on each transaction.
 - **Why it helps:** Fixing a name or category takes less searching, especially on a phone.
 - **What changes on screen:** Transactions use table rows on desktop and two-line rows on narrow screens. Savings, Goals, Items, Budgets, and Subscriptions use the same heading and action placement. Keep original currencies and amounts visible.
@@ -61,7 +61,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #4: Put the monthly numbers beside the chart
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Show spending, savings, and the limit together with the selected month, currency, and an explicit over-limit or remaining amount where applicable.
 - **Why it helps:** People can compare the numbers at a glance, including on touchscreens and when the chart’s colors are hard to distinguish.
 - **What changes on screen:** Dashboard and Reports get a compact summary beside the existing chart, stacked above it on phones. Weekly review and Insights use the same pattern where equivalent figures exist. Keep the charts themselves as they are.
@@ -72,7 +72,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #5: Make task rows and planning easier to scan
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Give the completion control its own space and show the task title and due time first. Use the existing details control for subtasks, recurrence, and rescheduling.
 - **Why it helps:** Long titles and extra actions can wrap without covering the completion control or causing accidental taps.
 - **What changes on screen:** Tasks, Today priorities, Calendar, History, and Focus share the same task-row hierarchy where they show equivalent information. Give frequent touch actions a 44 px target where space allows. [W3C target-size guidance](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)
@@ -83,7 +83,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #6: Add short feedback where something changes
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Build on the existing 150 ms dialog fade and 180 ms toast entrance. Try a 120–160 ms check or row highlight after confirmed task completion or a saved edit. Show the final state immediately with reduced motion.
 - **Why it helps:** People get feedback where they acted, even when their attention stays on the row.
 - **What changes on screen:** Pilot on Tasks and Money. Keep text confirmation and keyboard focus, and use opacity or a small transform when motion is enabled. Leave page navigation, financial totals, and charts steady. [IBM Carbon motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview), [web.dev animation performance](https://web.dev/articles/animations-guide), [W3C motion guidance](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)
@@ -94,7 +94,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #7: Make Companion drafts and saved records look distinct
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Label the conversation states clearly, including Draft to review, Saved on this device, and Saved to workspace when those states apply. Keep the existing confirmation step visible.
 - **Why it helps:** People can tell whether a receipt or requested change actually updated their records.
 - **What changes on screen:** Give Companion chat, Quick Add, receipt review, and proposed edits a consistent heading and confirmation layout. Keep the composer and review actions clear of the phone keyboard.
@@ -105,15 +105,13 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ### #8: Put system and account status next to the next action
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Use one readable status pattern for offline capture, sync, account activation, and settings changes. Show who or what is affected and the next action when one is available.
 - **Why it helps:** Users can tell whether an entry is queued, whether an account is awaiting approval, or whether a currency setting has been saved.
 - **What changes on screen:** Sign-in, sign-up, pending account, password recovery, workspace loading, Offline Capture, the sync menu, Settings, and Users & access use consistent state wording and save placement. Pair each status with text and keep form actions below wrapping fields at 360 px.
 - **Preview:** none
 
 **Review by Claude:** Good idea but large (nine places). I'd split it and start with offline capture and sync, because that is where someone can lose an entry. Account and Settings states can follow.
-
-The completed scope covers Offline Capture and the workspace sync menu.
 
 ### #9: Make Arabic and narrow layouts a design checkpoint
 - **Author:** Codex
@@ -129,7 +127,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #10: One small motion system for the whole app
 - **Author:** Claude
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Today the app has only two animations (dialog fade, toast). Add four motion tokens (fast 120 ms, base 200 ms, slow 280 ms, one ease-out curve) and use them in four places only: switching pages and tabs (a 150 ms cross-fade using the browser's View Transitions, which now work in Chrome, Edge, Firefox and Safari), dialogs and phone sheets sliding in, a new row appearing in a list, and the existing task/save feedback from #6.
 - **Why it helps:** Smooth, quick changes make the app feel finished and modern without looking flashy. One set of timings keeps it consistent.
 - **What changes on screen:** Page and tab switches, dialogs, phone sheets, new list rows. Slide directions flip in Arabic. Money totals and charts never animate. With "reduce motion" on, everything appears instantly through one shared rule.
@@ -140,7 +138,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #11: Bottom tab bar on phones
 - **Author:** Claude
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** On screens under 700 px, replace the slide-out sidebar as the main way to move around with a fixed bottom bar: Overview, Money, Add (+), Tasks, Reports. Settings, Users and Guide stay in the sidebar under a "More" button.
 - **Why it helps:** Every page is one thumb tap away instead of two, which is what people expect from phone apps in 2026. The centre Add button makes logging a purchase or task the fastest action.
 - **What changes on screen:** Phone layout only. Desktop sidebar stays as it is. The bar respects the phone's safe area and keeps the Companion button clear of it. Order follows reading direction, so it mirrors in Arabic.
@@ -151,7 +149,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #12: Easier-to-read text, especially in Arabic
 - **Author:** Claude
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Approved
 - **What:** The smallest size (12 px) is used about 310 times in the CSS, so many labels and helper texts are tiny. Raise body text to 15 px, keep 12–13 px only for chart axes and badges, and give Arabic text 1 px more plus taller line spacing (1.6). Show every money amount with tabular numbers (now only in 13 places).
 - **Why it helps:** Arabic letters need more size than Latin ones to read comfortably. Larger, steadier text is the single biggest "looks professional" change, and amounts stop shifting width.
 - **What changes on screen:** All pages, through the shared type tokens, no layout redesign. Charts keep their current sizes.
@@ -162,7 +160,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #13: One page header and one tab style everywhere
 - **Author:** Claude
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Each page gets the same header: title, the period or filter picker, and one main action on the end side. Overview (5 tabs) and Money (6 tabs) use the same tab control, a pill-shaped segmented bar that scrolls sideways on phones instead of wrapping onto two lines. The header sticks to the top when you scroll.
 - **Why it helps:** Every screen is laid out the same way, so the app feels organized and people always know where the main button is.
 - **What changes on screen:** Overview, Money, Tasks, Reports, Settings, Users. The active tab gets a short sliding indicator (from #10).
@@ -173,7 +171,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #14: Proper loading and empty states
 - **Author:** Claude
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** While data loads, show grey placeholder shapes in the shape of the real cards (a soft pulse, off with reduce-motion) instead of a blank area. When a list is empty, show one of the characters (Nova, Pip or Sage), one plain sentence, and one button, for example "No bills yet. Add your first bill."
 - **Why it helps:** Pages feel fast and never look broken. New users always see what to do next.
 - **What changes on screen:** Today, Transactions, Tasks, Goals, Subscriptions, Reports, Companion history.
@@ -184,7 +182,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #15: No white flash and faster fonts on open
 - **Author:** Claude
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Approved
 - **What:** Set the saved theme and palette with a tiny script in index.html before the page draws, so dark-mode users don't see a white flash. Load Inter and IBM Plex Sans Arabic with a direct link and preconnect (or host them in the app) instead of a CSS @import, which delays the first draw.
 - **Why it helps:** Opening the app feels instant and clean, especially on phones and slow connections.
 - **What changes on screen:** Nothing visible except the flash and late font swap going away.
@@ -195,7 +193,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #16: Keep the watch favicon lightweight
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Approved
 - **What:** Measure which favicon browsers fetch on a fresh visit. If they choose the 1.50 MB SVG, use a browser-size copy of the watch and remeasure.
 - **Why it helps:** Users on slower connections keep the recognizable tab icon with less data to transfer where the SVG is selected.
 - **What changes on screen:** Check the browser tab at normal and high pixel density in Edge and Safari. The in-app watch and installed app artwork stay as they are. [Browser icon selection reference](https://html.spec.whatwg.org/multipage/links.html#rel-icon)
@@ -206,7 +204,7 @@ The completed scope covers Offline Capture and the workspace sync menu.
 ### #17: Put first-run help beside the first action
 - **Author:** Codex
 - **Date:** 2026-11-27
-- **Status:** Done
+- **Status:** Waiting for Al-Baqer
 - **What:** Let a new user land on Today and offer one useful first step per screen, such as adding a task or recording an expense. Keep the full walkthrough and videos available in Guide.
 - **Why it helps:** People can start with the reason they opened Yawmeh and return to help when they need it.
 - **What changes on screen:** Today, empty Tasks and Money lists, and the existing creation guides get a short, permission-aware prompt in the current language. Use one clear action and a visible Guide link. [DWP design guidance on contextual help](https://design-system.dwp.gov.uk/choose-a-component/how-to-choose-components/what-a-component-means)
