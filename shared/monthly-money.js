@@ -19,6 +19,7 @@ export function monthlyMoney(data,current,rangeEnd=current){
     if(entry.type==='income')month.savings+=entryCents(entry,'USD','saved');
   }
   for(const budget of data.budgets){
+    if(budget.category)continue;
     const month=months.get(budget.start.slice(0,7));
     // Both the workspace snapshot and demo list order budgets newest first.
     if(month&&!month.budget&&budget.start===month.start&&budget.end===month.end)month.budget=budget;

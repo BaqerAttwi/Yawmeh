@@ -1,10 +1,7 @@
 import React,{useState} from 'react';
 import {workspaceText} from '../../lib/workspace-text.js';
-
-export const moneyCategories=[
- 'Food & drinks','Groceries','Dining out','Housing','Utilities','Transport','Shopping',
- 'Health','Insurance','Learning','Entertainment','Travel','Gifts','Bills','Work','Freelance','Savings','Other',
-];
+import {moneyCategories} from '../../../../shared/expense-splits.js';
+export {moneyCategories};
 
 export function MoneyCategoryField({language,categories=[],value='',allowLater=false}){
  const t=workspaceText(language);

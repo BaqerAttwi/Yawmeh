@@ -1,0 +1,15 @@
+.receipt-splits {display:grid;gap:var(--space-2);margin-block:var(--space-3)}
+.receipt-split-toggle {display:flex;align-items:center;gap:var(--space-2);min-block-size:44px}
+.receipt-split-toggle input {inline-size:auto}
+.receipt-splits fieldset {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:var(--space-2);
+ min-inline-size:0;margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);
+}
+.receipt-splits fieldset .field {min-inline-size:0;margin:0}
+.receipt-splits fieldset button {justify-self:start;white-space:normal}
+.receipt-split-difference {margin:0;font-variant-numeric:tabular-nums}
+.receipt-split-lines {padding-inline-start:var(--space-4);overflow-wrap:anywhere}
+.receipt-split-lines bdi {font-variant-numeric:tabular-nums}
+@media(max-width:480px){
+ .receipt-splits fieldset {grid-template-columns:minmax(0,1fr)}
+}

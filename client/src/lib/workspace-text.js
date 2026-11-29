@@ -1,4 +1,11 @@
 const arabic={
+ 'Receipt items':'بنود الإيصال','Split this receipt into categories':'قسّم الإيصال حسب الفئات',
+ 'Check the items and categories before saving. Split amounts must match the expense total.':'راجع البنود والفئات قبل الحفظ. يجب أن يساوي مجموع البنود المبلغ الإجمالي.',
+ 'Item {number}':'البند {number}','Item name':'اسم البند','Remove item':'احذف البند','Add item line':'أضف بندًا',
+ 'Choose a category':'اختر فئة','Split total matches':'مجموع البنود يطابق الإجمالي',
+ 'Still to assign':'المبلغ المتبقي للتوزيع','Over the receipt total':'المبلغ الزائد عن إجمالي الإيصال',
+ 'Add at least one item line':'أضف بندًا واحدًا على الأقل',
+ 'Budget category':'فئة الميزانية','All categories':'كل الفئات',
  'Open Companion':'افتح المساعد','Search…':'بحث…','View':'عرض',
  '1 budget at or over limit':'ميزانية واحدة بلغت الحد أو تجاوزته','{count} budgets at or over limit':'عدد الميزانيات التي بلغت الحد أو تجاوزته · {count}',
  '1 budget near limit':'ميزانية واحدة قاربت الحد','{count} budgets near limit':'عدد الميزانيات التي قاربت الحد · {count}',

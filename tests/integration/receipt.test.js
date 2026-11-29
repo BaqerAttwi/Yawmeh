@@ -5,7 +5,9 @@ import {createApp} from '../../server/src/app.js';
 import {tokenHash} from '../../server/src/modules/auth/passwords.js';
 
 test('receipt scans require Money access and return only draft fields',async t=>{
-  const shop={merchant:'Corner Market',amount:12.5,currency:'USD'};
+  const shop={merchant:'Corner Market',amount:12.5,currency:'USD',items:[
+    {title:'Milk',amount:4.5,category:'Groceries'},{title:'Soap',amount:8,category:'Shopping'},
+  ]};
   const users=new Map(['a','b'].map((letter,index)=>[tokenHash(letter.repeat(64)),{id:index+1,email:letter+'@test.local',active:true,role:'user',permissions:index?['tasks']:['money']}]));
   const calls=[];
   let output=shop,reserved=0;
@@ -41,5 +43,7 @@ test('receipt scans require Money access and return only draft fields',async t=>
   output={merchant:null,amount:3.333,currency:null};
   assert.deepEqual(await (await send('a')).json(),{merchant:null,amount:null,currency:null});
   output={...shop,card:'1234'};
+  assert.equal((await send('a')).status,503);
+  output={...shop,items:[{title:'Soap',amount:8,category:'Invented category'}]};
   assert.equal((await send('a')).status,503);
 });

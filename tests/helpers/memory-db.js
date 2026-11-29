@@ -1,9 +1,18 @@
+import {entriesWithSplitsSQL} from '../../server/src/database/receipt-splits.js';
+
 // SQL-shaped test double. No live MySQL service is required for HTTP authorization tests.
 export function memoryDatabase(records,users,queries=[]){
-  for(const table of ['tasks','entries','items','budgets','subscriptions','subtasks','goals','goal_moves','day_plans','inbox'])records[table]??=[];
+  for(const table of ['tasks','entries','entry_splits','items','budgets','subscriptions','subtasks','goals','goal_moves','day_plans','inbox'])records[table]??=[];
   let tail=Promise.resolve();
   async function query(sql,args=[]){
     queries.push({sql,args});
+    if(sql===entriesWithSplitsSQL)return [records.entries.filter(entry=>entry.user_id===args[0]).map(entry=>({
+      ...entry,receipt_lines:records.entry_splits.filter(split=>split.entry_id===entry.id),
+    })).reverse()];
+    if(sql==='INSERT INTO entry_splits (entry_id,line_number,title,amount,category) VALUES ?'){
+      for(const [entry_id,line_number,title,amount,category] of args[0])records.entry_splits.push({entry_id,line_number,title,amount,category});
+      return [{affectedRows:args[0].length}];
+    }
     let match=sql.match(/^SELECT \* FROM (\w+) WHERE user_id=\?(?: ORDER BY id DESC)?$/);
     if(match)return [records[match[1]].filter(r=>r.user_id===args[0])];
     if(sql==='SELECT name,reminder_email AS email,quiet_start,quiet_end,current_rate,last_currency,custom_currencies,home_currency,report_emails FROM users WHERE id=?'){

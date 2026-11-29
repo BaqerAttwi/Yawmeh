@@ -1,3 +1,4 @@
+import {budgetSpending,expenseAllocations,expenseCategoryTotals} from './expense-splits.js';
 import {arabiziRest} from './arabizi-requests.js';
 import {commonRequestAlias} from './companion-requests.js';
 import {entryCents,nativeEntries,formatMoney,currencyCatalog} from './currency.js';
@@ -170,13 +171,13 @@ function localCompanionCore(data,user,question,current,selected,context=null,{ne
  if(/budget (?:status|warning|alert)|am i on track|how much.*left.*budget/.test(lower)){
   if(!money)return {answer:'Your account does not have Money access.'};
   const active=(data.budgets||[]).filter(x=>x.start<=current&&x.end>=current);
-  return {answer:active.map(x=>{const spent=entries.filter(e=>e.type==='expense'&&e.date>=x.start).reduce((s,e)=>s+entryCents(e),0),limit=cents(x.amount),left=limit-spent,days=daysUntil(x.end,current)+1;return `${x.title}: ${usd(spent)} of ${usd(limit)} used${limit>0?' ('+Math.round(spent/limit*100)+'%)':''}. ${left<0?'Over budget by '+usd(-left):usd(left)+' remaining'}. ${spent>=limit?'Limit reached.':spent>=limit*.8?'Warning: at least 80% used.':'Below the 80% warning level.'} Through ${x.end}: ${usd(Math.max(0,Math.floor(left/days)))}/day if spread across the remaining ${days} days, including today. This is a budget allowance, not a cash balance.`;}).join('\n\n')||'No active budgets recorded. Add a spending limit in Money → Budgets.'};
+  return {answer:active.map(x=>{const spent=budgetSpending(entries,x,current),limit=cents(x.amount),left=limit-spent,days=daysUntil(x.end,current)+1;return `${x.title}: ${usd(spent)} of ${usd(limit)} used${limit>0?' ('+Math.round(spent/limit*100)+'%)':''}. ${left<0?'Over budget by '+usd(-left):usd(left)+' remaining'}. ${spent>=limit?'Limit reached.':spent>=limit*.8?'Warning: at least 80% used.':'Below the 80% warning level.'} Through ${x.end}: ${usd(Math.max(0,Math.floor(left/days)))}/day if spread across the remaining ${days} days, including today. This is a budget allowance, not a cash balance.`;}).join('\n\n')||'No active budgets recorded. Add a spending limit in Money → Budgets.'};
  }
  if(/compar|versus|vs\b/.test(lower)&&/spend|expens|categor|month/.test(lower)){
   if(!money)return {answer:'Your account does not have Money access.'};
   const start=current.slice(0,7)+'-01',anchor=new Date(start+'T12:00:00Z');anchor.setUTCMonth(anchor.getUTCMonth()-1);
   const previousStart=anchor.toISOString().slice(0,10),last=addDays(start,-1),previousEnd=previousStart.slice(0,8)+String(Math.min(Number(current.slice(-2)),Number(last.slice(-2)))).padStart(2,'0');
-  const groups=new Map();for(const e of entries.filter(e=>e.type==='expense')){const period=e.date>=start?0:e.date>=previousStart&&e.date<=previousEnd?1:null;if(period===null)continue;const row=groups.get(e.category||'Other')||[0,0];row[period]+=entryCents(e);groups.set(e.category||'Other',row);}
+  const groups=new Map();for(const e of entries.filter(e=>e.type==='expense')){const period=e.date>=start?0:e.date>=previousStart&&e.date<=previousEnd?1:null;if(period===null)continue;for(const {category,cents} of expenseAllocations(e)){const row=groups.get(category)||[0,0];row[period]+=cents;groups.set(category,row);}}
   return {answer:`Spending comparison: ${start}–${current} versus ${previousStart}–${previousEnd} (matching elapsed calendar days where possible).\n\n`+([...groups].sort((a,b)=>b[1][0]-a[1][0]).map(([name,[now,before]])=>`${name}: ${usd(now)} versus ${usd(before)} — ${now===before?'unchanged':usd(Math.abs(now-before))+(now>before?' more':' less')}${before>0?' ('+Math.round((now-before)/before*100)+'%)':''}.`).join('\n\n')||'No expenses recorded in either period.')+'\n\nOnly recorded, non-reversed expenses are included; missing records can affect the comparison.'};
  }
  if(/quick win|(?:have|got) \d+ minutes/.test(lower)){
@@ -194,9 +195,9 @@ function localCompanionCore(data,user,question,current,selected,context=null,{ne
   const cost=cents(amount.amount);
   if(currency==='LBP')return {answer:`Your native LBP spending balance is ${(native.available/100).toLocaleString()} LBP. This purchase costs ${amount.amount.toLocaleString()} LBP. ${cost>native.available?'Your LBP balance does not cover it.':'Your LBP balance covers it.'} USD balances are separate; no currency exchange is performed.`,handled:amount.explicit};
   if(currency!=='USD')return {answer:`Available to spend: ${formatMoney(native.available,currency,catalog)}. Purchase cost: ${formatMoney(cost,currency,catalog)}. ${cost>native.available?'This exceeds your recorded spending balance.':'Your recorded balance covers this purchase.'}`,handled:true};
-  const budgets=(data.budgets||[]).filter(x=>x.start<=current&&x.end>=current);
+  const budgets=(data.budgets||[]).filter(x=>!x.category&&x.start<=current&&x.end>=current);
   const lines=[`You have ${usd(native.available)} available to spend in USD. A ${usd(cost)} purchase would leave ${usd(native.available-cost)}.`,cost>native.available?'This exceeds your recorded spending balance.':'Your recorded balance covers this purchase.'];
-  for(const budget of budgets){const spent=entries.filter(e=>e.type==='expense'&&e.date>=budget.start&&e.date<=budget.end).reduce((s,e)=>s+entryCents(e),0);const remaining=cents(budget.amount)-spent;lines.push(`${budget.title}: ${usd(remaining)} remains through ${budget.end}. ${cost>remaining?'This purchase would exceed that budget by '+usd(cost-remaining)+'.':'After this purchase: '+usd(remaining-cost)+' remains.'}`);}
+  for(const budget of budgets){const spent=budgetSpending(entries,budget,current);const remaining=cents(budget.amount)-spent;lines.push(`${budget.title}: ${usd(remaining)} remains through ${budget.end}. ${cost>remaining?'This purchase would exceed that budget by '+usd(cost-remaining)+'.':'After this purchase: '+usd(remaining-cost)+' remains.'}`);}
   if(!budgets.length)lines.push('No active spending budget is recorded. Add one to check this against your plan.');
   lines.push('Recorded balances only; unpaid bills and future income are not deducted or predicted. Savings are not treated as spending money.');return {answer:lines.join('\n\n'),handled:amount.explicit};
  }
@@ -218,7 +219,7 @@ function localCompanionCore(data,user,question,current,selected,context=null,{ne
  }
  if(/save more|saving tips|reduce.*spend|spend less|where.*money|biggest.*expens/.test(lower)){
   if(!money)return {answer:'Your account does not have Money access.'};
-  const groups=new Map();for(const e of entries.filter(e=>e.type==='expense'&&e.date>=current.slice(0,7)+'-01'))groups.set(e.category||'Other',(groups.get(e.category||'Other')||0)+entryCents(e));
+  const groups=expenseCategoryTotals(entries.filter(e=>e.date>=current.slice(0,7)+'-01')).map(({category,amount})=>[category,amount]);
   const top=[...groups].sort((a,b)=>b[1]-a[1]).slice(0,3);
   return {answer:top.length?`Largest spending categories this month through ${current}:\n${top.map(([name,n])=>`• ${name}: ${usd(n)}`).join('\n')}\n\nReview which purchases were optional. If 10% of ${top[0][0]} spending were avoidable, that would free ${usd(Math.round(top[0][1]*.1))}. This is an illustration, not a judgment about essential costs. You can also ask me to review subscriptions.`:'No expenses recorded this month. Record purchases to identify useful savings opportunities.'};
  }

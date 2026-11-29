@@ -25,6 +25,7 @@ import {createAuth,mysqlAuthStore,protectMutation,requireAccess,requireAdmin} fr
 import {mountPlanner} from './modules/planning/routes.js';
 import {PlannerError,checkUnassignedWithdrawal} from '../../shared/planner.js';
 import {existingOfflineRecord,offlineSyncId} from './modules/offline-sync.js';
+import {insertReceiptSplits} from './database/receipt-splits.js';
 
 export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions={recovery:recoveryStore(db)},signupOptions,speechOptions,companionOptions,trustProxy=trustedProxies()}={}) {
  const app=express();
@@ -73,7 +74,9 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
      const [moves]=await connection.query('SELECT * FROM goal_moves WHERE user_id=?',[userId]);
      checkUnassignedWithdrawal(entry,entries,moves);
    }
-   const [result]=await connection.query('INSERT INTO entries SET ?',{...entry,rate_snapshot:JSON.stringify(entry.rate_snapshot),user_id:userId,...(syncId?{offline_sync_id:syncId}:{})});
+   const {splits,...parent}=entry;
+   const [result]=await connection.query('INSERT INTO entries SET ?',{...parent,rate_snapshot:JSON.stringify(entry.rate_snapshot),user_id:userId,...(syncId?{offline_sync_id:syncId}:{})});
+   await insertReceiptSplits(connection,result.insertId,splits);
    await connection.query('UPDATE users SET last_currency=? WHERE id=?',[entry.currency,userId]);return result.insertId;
  }
  app.post('/api/entries',requireAccess('money'),async(req,res)=>{

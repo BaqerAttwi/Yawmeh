@@ -4,6 +4,7 @@ import {daySchema} from './daily.js';
 import {balances,cents,daysUntil,taskCategory} from './domain.js';
 import {annualCost,savingsForecast} from './insights.js';
 import {addDays,calendarEvents,weekStart} from './planner.js';
+import {budgetSpending,entryCategories,expenseCategoryTotals} from './expense-splits.js';
 
 export const workspaceReports=[
  {id:'comparison',area:'money',title:'Income and spending',description:'Compare this period with the preceding period of the same length.'},
@@ -119,23 +120,21 @@ export function buildWorkspaceReport(id,data,user,{start,end,current,currency='U
   case 'income':
   case 'expenses': {
    const income=id==='income';
-   const rows=groupBy(period.filter(entry=>entry.type===(income?'income':'expense')),
-    entry=>(income?entry.title:entry.category)||'Other').map(([name,entries])=>{
-     const value=total(entries,currency);
-     return income?[name,entries.length,value,total(entries,currency,'saved')]:[name,entries.length,value];
-    });
+   const rows=income
+    ?groupBy(period.filter(entry=>entry.type==='income'),entry=>entry.title||'Other').map(([name,entries])=>[name,entries.length,total(entries,currency),total(entries,currency,'saved')])
+    :expenseCategoryTotals(period,currency).map(({category,count,amount})=>[category,count,amount]);
    rows.sort((a,b)=>(Number.isFinite(b[2])?b[2]:-Infinity)-(Number.isFinite(a[2])?a[2]:-Infinity)||String(a[0]).localeCompare(String(b[0])));
    return result(income?['Source','Transactions',money('Income'),money('Saved')]:['Category','Transactions',money('Expenses')],rows,historical);
   }
   case 'transactions':
    return result(['Date','Description','Type','Category','Currency',{label:'Original amount',native:4},{label:'Original saved',native:4},money('Report amount')],
-    sortedBy(period,e=>e.date).reverse().map(e=>[e.date,e.title,types[e.type],e.category,currencyOf(e),cents(e.amount),cents(e.saved||0),entryCents(e,currency)]),historical);
+    sortedBy(period,e=>e.date).reverse().map(e=>[e.date,e.title,types[e.type],entryCategories(e).join(', '),currencyOf(e),cents(e.amount),cents(e.saved||0),entryCents(e,currency)]),historical);
   case 'budgets':
    return result(['Budget','Starts','Ends',amount('Limit','USD'),amount('Spent','USD'),amount('Remaining','USD'),'Used'],
     sortedBy((data.budgets||[]).filter(b=>b.start<=end&&b.end>=start),b=>b.start).map(b=>{
-     const spent=total(recorded.filter(e=>e.type==='expense'&&inRange(e.date,b.start,b.end)&&e.date<=asOf),'USD');
+     const spent=budgetSpending(recorded,b,asOf);
      const limit=cents(b.amount);
-     return [b.title,b.start,b.end,limit,spent,limit-spent,Number.isFinite(spent)&&limit>0?Math.round(spent/limit*100)+'%':null];
+     return [b.category?`${b.title} · ${b.category}`:b.title,b.start,b.end,limit,spent,limit-spent,Number.isFinite(spent)&&limit>0?Math.round(spent/limit*100)+'%':null];
     }),historical);
   case 'goals':
    return result(['Goal','Target date',amount('Target','USD'),amount('Reserved','USD'),amount('Remaining','USD'),amount('Monthly plan','USD'),'Estimated finish'],

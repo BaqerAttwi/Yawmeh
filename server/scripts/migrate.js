@@ -7,6 +7,7 @@ import {pool} from '../src/database/connection.js';
 import {hashPassword} from '../src/modules/auth/passwords.js';
 import {z} from 'zod';
 import {APP_ACCESS} from '../../shared/access.js';
+import {receiptSplitsSQL} from '../src/database/receipt-splits.js';
 export async function migrate() {
   await pool.query(companionUsageSQL);
   const statements=[
@@ -20,6 +21,7 @@ export async function migrate() {
     `CREATE TABLE IF NOT EXISTS reminder_log (id INT AUTO_INCREMENT PRIMARY KEY, reminder_key VARCHAR(200) NOT NULL UNIQUE, sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`
   ];
   for(const sql of statements) await pool.query(sql);
+  await pool.query(receiptSplitsSQL);
   const [taskColumns]=await pool.query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tasks' AND COLUMN_NAME='category'");
   if(!taskColumns.length)await pool.query("ALTER TABLE tasks ADD COLUMN category VARCHAR(80) NOT NULL DEFAULT 'Personal'");
   for(const [column,definition] of [['recurrence',"ENUM('none','daily','weekly') NOT NULL DEFAULT 'none'"],['previous_task_id','INT NULL'],['completed_on','DATE NULL']]){
@@ -85,7 +87,8 @@ export async function migrate() {
     ['entries','void_reason',"VARCHAR(500) NOT NULL DEFAULT ''"],
     ['entries','reviewed','BOOLEAN NOT NULL DEFAULT FALSE'],
     ['entries','category_review_requested','BOOLEAN NOT NULL DEFAULT FALSE'],
-    ['entries','offline_sync_id','CHAR(36) NULL']
+    ['entries','offline_sync_id','CHAR(36) NULL'],
+    ['budgets','category','VARCHAR(80) NULL'],
   ]) {
     const [found]=await pool.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[table,column]);
     if(!found.length)await pool.query('ALTER TABLE '+table+' ADD COLUMN '+column+' '+definition);

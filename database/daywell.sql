@@ -69,6 +69,16 @@ CREATE TABLE IF NOT EXISTS `entries` (
  INDEX (`user_id`), INDEX (`date`), UNIQUE KEY `entry_offline_sync` (`user_id`, `offline_sync_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `entry_splits` (
+ `entry_id` INT NOT NULL,
+ `line_number` SMALLINT UNSIGNED NOT NULL,
+ `title` VARCHAR(160) NOT NULL,
+ `amount` DECIMAL(12,2) NOT NULL,
+ `category` VARCHAR(80) NOT NULL,
+ PRIMARY KEY (`entry_id`,`line_number`),
+ FOREIGN KEY (`entry_id`) REFERENCES `entries` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `items` (
  `id` INT AUTO_INCREMENT PRIMARY KEY,
  `user_id` INT NOT NULL,
@@ -83,6 +93,7 @@ CREATE TABLE IF NOT EXISTS `budgets` (
  `user_id` INT NOT NULL,
  `title` VARCHAR(160) NOT NULL,
  `amount` DECIMAL(12,2) NOT NULL,
+ `category` VARCHAR(80) NULL,
  `start` DATE NOT NULL,
  `end` DATE NOT NULL,
  INDEX (`user_id`)

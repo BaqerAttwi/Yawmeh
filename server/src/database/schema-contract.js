@@ -56,6 +56,7 @@ export const REQUIRED_SCHEMA = { signup_verifications:["token_hash","user_id","e
     "offline_sync_id",
     "created_at"
   ],
+  "entry_splits": ["entry_id","line_number","title","amount","category"],
   "items": [
     "id",
     "user_id",
@@ -68,6 +69,7 @@ export const REQUIRED_SCHEMA = { signup_verifications:["token_hash","user_id","e
     "user_id",
     "title",
     "amount",
+    "category",
     "start",
     "end"
   ],

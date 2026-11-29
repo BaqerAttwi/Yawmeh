@@ -5,6 +5,7 @@ import {cents} from '../../../../shared/domain.js';
 import {Field} from '../../components/ui.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
 import {MoneyCategoryField} from './MoneyCategoryField.jsx';
+import {ReceiptBreakdown} from './ReceiptSplits.jsx';
 
 export function TransactionDetailsDialog({entry,language,categories,busy,error,onClose,onSave,review=false}){
  const dialog=useRef(null);
@@ -28,7 +29,8 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
   </div>
   <form onSubmit={submit}>
    <Field label={t('Transaction name')} name="title" dir="auto" defaultValue={entry.title} maxLength={160} required/>
-   <MoneyCategoryField language={language} categories={categories} value={entry.category||'Other'}/>
+   {entry.splits?.length?<><input type="hidden" name="category" value={entry.category||'Other'}/><ReceiptBreakdown entry={entry} language={language}/></>:
+    <MoneyCategoryField language={language} categories={categories} value={entry.category||'Other'}/>}
    <label className="field"><span>{t('Note (optional)')}</span><textarea name="note" dir="auto" defaultValue={entry.note||''} maxLength={2000} rows={3}/></label>
    <p className="form-hint">{t('To correct the amount, currency, or date, reverse the transaction in History and enter it again.')}</p>
    {(validation||error)&&<p className="error" role="alert">{validation||error}</p>}

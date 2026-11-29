@@ -1,9 +1,10 @@
 import {nativeEntries,currencyOf} from './currency.js';
-import {balances,cents,periodSummary,today} from './domain.js';
+import {balances,cents,today} from './domain.js';
+import {budgetSpending} from './expense-splits.js';
 import {goalBalance,reservedSavings,PlannerError} from './planner.js';
 export function budgetAlerts(data,date=today()) {
   return data.budgets.filter(b=>b.start<=date&&b.end>=date).map(b=>{
-    const spent=periodSummary(data,b.start,b.end).spent,limit=cents(b.amount);
+    const spent=budgetSpending(data.entries,b),limit=cents(b.amount);
     return {...b,spent,limit,percent:Math.round(spent/limit*100),level:spent>=limit?'urgent':spent*100>=limit*80?'warning':'normal'};
   });
 }

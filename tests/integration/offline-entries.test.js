@@ -25,11 +25,16 @@ test('offline transaction retries are idempotent and tied to the intended accoun
   assert.deepEqual(results.map(response=>response.status),[201,201]);
   const [first,second]=await Promise.all(results.map(response=>response.json()));
   assert.deepEqual(first,second);
-  const expense={...entry,type:'expense',title:'Coffee',amount:8,save_as_item:true,offline_sync:{account:'1',id:randomUUID()}};
+  const expense={...entry,type:'expense',title:'Coffee',amount:8,save_as_item:true,offline_sync:{account:'1',id:randomUUID()},
+    splits:[{title:'Coffee',amount:5,category:'Dining out'},{title:'Beans',amount:3,category:'Groceries'}]};
+  assert.equal((await post({...expense,amount:7})).status,400);
+  assert.equal(records.entries.length,1);
+  assert.equal(records.entry_splits.length,0);
   assert.equal((await post(expense)).status,201);
   assert.equal((await post(expense)).status,201);
   assert.equal(records.entries.length,2);
   assert.equal(records.items.length,1);
+  assert.equal(records.entry_splits.length,2);
   const rejected=await post({...expense,offline_sync:{account:'1',id:randomUUID()}});
   assert.equal(rejected.status,400);
   assert.match((await rejected.json()).error,/Insufficient spending balance/);
@@ -48,5 +53,8 @@ test('offline transaction retries are idempotent and tied to the intended accoun
   const data=await snapshot.json();
   assert.equal(data.entries.length,2);
   assert.ok(data.entries.every(entry=>!Object.hasOwn(entry,'offline_sync_id')));
+  assert.deepEqual(data.entries.find(entry=>entry.type==='expense').splits,expense.splits);
+  const other=await fetch(url+'/data',{headers:{cookie:'daywell_session='+'b'.repeat(64)}});
+  assert.deepEqual((await other.json()).entries,[]);
   assert.ok([...data.tasks,...data.inbox].every(record=>!Object.hasOwn(record,'offline_sync_id')));
 });

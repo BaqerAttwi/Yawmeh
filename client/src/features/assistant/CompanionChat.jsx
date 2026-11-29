@@ -16,6 +16,7 @@ import {CompanionVoice} from './CompanionVoice.jsx';
 import {ReceiptScan} from './ReceiptScan.jsx';
 import {RecordStatus} from './RecordStatus.jsx';
 import {companionHelp} from '../../../../shared/companion-help.js';
+import {itemCategoryKey,maxReceiptLines} from '../../../../shared/expense-splits.js';
 import './companion.css';
 import './companion-chat.css';
 
@@ -163,7 +164,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
   ['Weekly report','تقرير الأسبوع'],
  ];
  const catalog=currencyCatalog(data.settings);
- function reviewReceipt({merchant,amount,currency}){
+ function reviewReceipt({merchant,amount,currency,items=[]}){
   let entryCurrency='';
   if(currency){
    const name=new Intl.DisplayNames('en',{type:'currency',fallback:'none'}).of(currency);
@@ -171,8 +172,13 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
    entryCurrency=(catalog.find(item=>item.code.toUpperCase()===currency)||
     catalog.find(item=>(item.name&&item.name.toLowerCase()===name?.toLowerCase())||(symbol!==currency&&item.symbol===symbol)))?.code||'';
   }
+  const remembered=new Map();
+  for(const entry of data.entries.filter(record=>!record.voided_on&&record.splits?.length).sort((a,b)=>a.id-b.id)){
+   for(const line of entry.splits)remembered.set(itemCategoryKey(line.title),line.category);
+  }
+  const lines=items.slice(0,maxReceiptLines).map(item=>({...item,category:remembered.get(itemCategoryKey(item.title))||item.category||''}));
   close();
-  onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency}},language);
+  onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency,items:lines}},language);
  }
  const pageCount=Math.ceil(prompts.length/3),visiblePrompts=prompts.slice((promptPage%pageCount)*3,(promptPage%pageCount)*3+3);
  return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px'}}>

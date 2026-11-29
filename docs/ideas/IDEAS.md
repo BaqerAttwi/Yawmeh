@@ -231,3 +231,14 @@ The completed scope covers Offline Capture and the workspace sync menu.
 - **Trends to skip:** glass, clay, neumorphism, Y2K and other decorative styles. They clash with what Al-Baqer already rejected. [daisyUI 2026 trends](https://trends.daisyui.com/ui-design-trends-2026/), [DesignRush 2026](https://www.designrush.com/agency/website-design-development/trends/web-design-trends)
 - **What the code shows today:** the token system is in good shape (79 colours, down from 592; type mostly on tokens; no left/right CSS). The remaining gaps are tiny text (12 px used ~310 times), almost no motion (2 animations), no phone bottom navigation, 12 different screen-width breakpoints, and fonts loaded through a CSS @import.
 - **Suggested order:** #2 and #12 first (first screen plus readable text everywhere), then #11 and #13 (navigation and structure), then #10 with #6 (motion), with #9 as the check on each step.
+
+## Follow-up ideas
+
+### #18: Split a receipt into categories
+- **Author:** Codex
+- **Date:** 2026-11-29
+- **Status:** Done
+- **What:** Review scanned items and their suggested categories, then save one expense with category splits that add up to its total.
+- **Why it helps:** One purchase can cover several categories while keeping a single record in the ledger.
+- **What changes on screen:** Receipt review shows editable lines. History shows the breakdown, and Reports, category budgets, and Insights use the allocations. Repeat scans suggest the last saved category for a matching item.
+- **Preview:** none

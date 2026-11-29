@@ -1,6 +1,7 @@
 import {workspaceText} from "../../lib/workspace-text.js";
 import React from 'react';
-import {cents,periodSummary} from '../../../../shared/domain.js';
+import {cents} from '../../../../shared/domain.js';
+import {budgetSpending} from '../../../../shared/expense-splits.js';
 import {formatMoney} from '../../../../shared/currency.js';
 import {CardTitle} from '../../components/ui.jsx';
 
@@ -13,11 +14,11 @@ export function BudgetOverview({language,data,start,end,onManage}){
       {budgets.length===0&&<p>{t("No budgets for these dates.")}</p>}
       {budgets.map(budget=>{
         const limit=cents(budget.amount);
-        const spent=periodSummary(data,budget.start,budget.end).spent;
+        const spent=budgetSpending(data.entries,budget);
         const ratio=limit>0?spent/limit:0;
         const known=Number.isFinite(ratio);
         return <div className="budget-overview-row" key={budget.id}>
-          <div><span>{budget.title}</span><span>{formatMoney(spent)} / {formatMoney(limit)}</span></div>
+          <div><span>{budget.title}{budget.category&&<small> · {t(budget.category)}</small>}</span><span>{formatMoney(spent)} / {formatMoney(limit)}</span></div>
           {known&&<div className="progress-track" role="img" aria-label={Math.round(ratio*100)+'% of budget used'}><div className={ratio>=1?'over':ratio>=.8?'near':undefined} style={{width:Math.min(100,ratio*100)+'%'}}/></div>}
         </div>;
       })}

@@ -1,6 +1,7 @@
 import {randomId} from './id.js';
-import {entryCents,nativeEntries,currencyOf} from './currency.js';
+import {nativeEntries,currencyOf} from './currency.js';
 import {balances,cents,daysUntil,nextRenewal,periodSummary,today} from './domain.js';
+import {expenseCategoryTotals} from './expense-splits.js';
 export class PlannerError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 export function supportedDate(d){
   if(!Number.isFinite(d.getTime())||d.getUTCFullYear()<1000||d.getUTCFullYear()>9999)throw new PlannerError('Choose a date between 1000-01-01 and 9999-12-31.');
@@ -66,6 +67,7 @@ export function calendarEvents(data,start,end){
 }
 export function weeklyReview(data,anchor,display='USD'){
   const start=weekStart(anchor),end=addDays(start,6),summary=periodSummary(data,start,end,display),previous=periodSummary(data,addDays(start,-7),addDays(start,-1),display);
-  const categories=new Map();for(const e of data.entries.filter(e=>!e.voided_on&&e.type==='expense'&&e.date>=start&&e.date<=end))categories.set(e.category,(categories.get(e.category)||0)+entryCents(e,display));
-  return {...summary,start,end,previousSpent:previous.spent,spendingCategories:[...categories].map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount),renewals:calendarEvents({...data,tasks:[]},start,end),goalFunding:(data.goal_moves||[]).filter(m=>m.date>=start&&m.date<=end).reduce((sum,m)=>sum+(m.kind==='release'?-1:1)*cents(m.amount),0)};
+  const spendingCategories=expenseCategoryTotals(data.entries.filter(e=>e.date>=start&&e.date<=end),display)
+    .map(({category,amount})=>({category,amount})).sort((a,b)=>b.amount-a.amount);
+  return {...summary,start,end,previousSpent:previous.spent,spendingCategories,renewals:calendarEvents({...data,tasks:[]},start,end),goalFunding:(data.goal_moves||[]).filter(m=>m.date>=start&&m.date<=end).reduce((sum,m)=>sum+(m.kind==='release'?-1:1)*cents(m.amount),0)};
 }

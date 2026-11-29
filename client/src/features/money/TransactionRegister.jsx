@@ -5,6 +5,7 @@ import {currencyOf,formatMoney,rateLabel,savedRates} from '../../../../shared/cu
 import {workspaceText} from '../../lib/workspace-text.js';
 import {Empty,CardTitle} from '../../components/ui.jsx';
 import './transaction-register.css';
+import {entryCategories} from '../../../../shared/expense-splits.js';
 
 const types=[['','All transactions'],['income','Income'],['expense','Expense'],['opening','Existing savings'],['withdrawal','Savings → spending']];
 const columns=['Transaction','Category','Date','Actions','Amount'];
@@ -41,7 +42,7 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
         {entry.note&&<span dir="auto">{entry.note}</span>}<span>{rateLabel(entry)}</span>
        </small>
       </td>
-      <td role="cell" className="register-category"><span className="category" dir="auto">{t(entry.category)}</span></td>
+      <td role="cell" className="register-category"><span className="category" dir="auto">{entryCategories(entry).map(category=>t(category)).join(' · ')}</span></td>
       <td role="cell" className="register-date"><time dateTime={entry.date}>{dateFormat.format(new Date(entry.date+'T00:00:00Z'))}</time></td>
       <td role="cell" className="register-edit">{!entry.voided_on&&<button type="button" className="text-button" aria-label={t('Edit {name}',{name:entry.title})} disabled={busy} onClick={()=>onEdit(entry)}>{t('Edit')}</button>}</td>
       <td role="cell" className={`amount register-amount ${['income','opening'].includes(entry.type)?'positive':''}`}><bdi>{directionMark}{amount}</bdi></td>
