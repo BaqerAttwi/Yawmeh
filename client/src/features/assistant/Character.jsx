@@ -9,6 +9,12 @@ export const assistantLooks=[
  {id:'pip',label:'Pip',ar:'بيب'},
 ];
 
+export function companionName(look,language){
+ if(look==='logo')return language==='ar'?'يومِه':'Yawmeh';
+ const option=assistantLooks.find(option=>option.id===look);
+ return option?.[language==='ar'?'ar':'label']||(language==='ar'?'يومِه':'Yawmeh');
+}
+
 export function Character({state='idle',className='',look='logo',portrait=false}) {
  const artwork=look!=='logo'&&assistantLooks.some(option=>option.id===look)?look:null;
  const Badge=state==='speaking'?Volume2:state==='guide'?Compass:['thinking','preparing'].includes(state)?Ellipsis:null;

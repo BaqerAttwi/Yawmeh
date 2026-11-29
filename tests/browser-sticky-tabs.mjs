@@ -9,6 +9,7 @@ import {memoryDatabase} from './helpers/memory-db.js';
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium,webkit}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
 const engine=process.env.LAYOUT_BROWSER||'chrome';
+const widths=[320,360,390,1280].filter(width=>!process.env.LAYOUT_WIDTHS||process.env.LAYOUT_WIDTHS.split(',').includes(String(width)));
 const user={id:1,name:'Sticky tabs tester',email:'sticky@test.local',active:true,role:'user',permissions:['money','tasks','assistant']};
 const records=Object.fromEntries(Object.entries(demoData()).filter(([,value])=>Array.isArray(value))
  .map(([key,rows])=>[key,rows.map(row=>({...row,user_id:1}))]));
@@ -16,7 +17,7 @@ let browser,server;
 
 try{
  browser=await (engine==='webkit'?webkit.launch():chromium.launch({channel:engine}));
- for(const width of [320,360,390,1280])for(const language of ['en','ar'])for(const colorScheme of ['light','dark']){
+ for(const width of widths)for(const language of ['en','ar'])for(const colorScheme of ['light','dark']){
   server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
   await once(server,'listening');
   const url=`http://127.0.0.1:${server.address().port}`;
@@ -51,11 +52,21 @@ try{
   }
   await launcher.click();
   await learn.waitFor();
+  assert.equal(await panel.getAttribute('aria-label'),ar?'محادثة مع يومِه':'Yawmeh companion chat');
+  assert.equal(await panel.locator('.companion-header-title strong').textContent(),ar?'يومِه':'Yawmeh');
+  await learn.getByRole('heading',{name:ar?'أهلا، أنا يومِه. شو بدك تتعلّم؟':'Hi, I’m Yawmeh. What would you like to learn?'}).waitFor();
   await panel.locator('.companion-header-avatar .assistant-icon-logo').waitFor();
   assert.equal((await panel.locator('.companion-header-avatar').boundingBox()).width,44);
   assert.equal(await learn.getByRole('button').count(),6);
   await learn.getByRole('button',{name:ar?'اسألني مباشرةً':'Just ask me'}).click();
   await learn.waitFor({state:'hidden'});
+  await panel.getByRole('heading',{name:ar?'أهلا، أنا يومِه.':'Hi, I’m Yawmeh.'}).waitFor();
+  await panel.locator('#companion-question').fill(ar?'شو فيني اسأل؟':'What can I ask?');
+  await panel.getByRole('button',{name:ar?'إرسال الرسالة':'Send message'}).click();
+  const author=panel.locator('.companion-message-author').first();
+  await author.waitFor();
+  const authorName=node=>Array.from(node.childNodes).find(child=>child.nodeType===Node.TEXT_NODE)?.textContent.trim();
+  assert.equal(await author.evaluate(authorName),ar?'يومِه':'Yawmeh');
   async function closeChat(){
    await panel.locator('.companion-panel-header button').last().click();
    await panel.waitFor({state:'hidden'});
@@ -68,15 +79,15 @@ try{
   const coach=page.locator('.companion-coach');
   await coach.waitFor();
   await page.locator('[data-tour="add-task"].tour-target').waitFor();
-  await coach.getByRole('button',{name:ar?'جرّب الآن':'Do it now'}).click();
+  await coach.getByRole('button',{name:ar?'جرّب هلّق':'Do it now'}).click();
   await page.locator('dialog[open]').waitFor();
   await page.keyboard.press('Escape');
-  await coach.getByRole('button',{name:ar?'إنهاء':'Finish'}).click();
+  await coach.getByRole('button',{name:ar?'خلّص':'Finish'}).click();
   const video=coach.locator('video');
   assert.equal(await video.locator('source').getAttribute('src'),`/guides/create-task.${language}.mp4`);
   assert.equal(await video.locator('track').getAttribute('srclang'),language);
   assert.equal(await video.getAttribute('poster'),`/guides/create-task.${language}.webp`);
-  await coach.getByRole('button',{name:ar?'إغلاق':'Close',exact:true}).click();
+  await coach.getByRole('button',{name:ar?'سكّر':'Close',exact:true}).click();
   await launcher.click();
   await panel.locator('.companion-guide-chip').click();
   await learn.getByRole('button',{name:ar?'مكتمل المهام':'Completed Tasks'}).waitFor();
@@ -87,28 +98,29 @@ try{
    await learn.getByRole('button',{name:ar?arabic:en,exact:true}).click();
    await coach.waitFor();
   }
-  const next=coach.getByRole('button',{name:ar?'التالي':'Next',exact:true});
-  const doIt=coach.getByRole('button',{name:ar?'جرّب الآن':'Do it now',exact:true});
-  const skip=coach.getByRole('button',{name:ar?'تخطَّ':'Skip',exact:true});
+  const next=coach.getByRole('button',{name:ar?'كمّل':'Next',exact:true});
+  const doIt=coach.getByRole('button',{name:ar?'جرّب هلّق':'Do it now',exact:true});
+  const skip=coach.getByRole('button',{name:ar?'تخطّى':'Skip',exact:true});
   await chooseTopic('Full tour','جولة كاملة');
   await page.locator('[data-tour="today-add"].tour-target').waitFor();
   await next.click();
   await page.locator('[data-tour="add-expense"].tour-target').waitFor();
-  await coach.getByRole('button',{name:ar?'رجوع':'Back',exact:true}).click();
+  await coach.getByRole('button',{name:ar?'ارجع':'Back',exact:true}).click();
   await page.locator('[data-tour="today-add"].tour-target').waitFor();
-  await skip.click();
-  await chooseTopic('Money','المال');
-  await next.click();
-  await page.locator('[data-tour="add-budget"].tour-target').waitFor();
-  await skip.click();
-  await chooseTopic('Scan a receipt','امسح إيصالًا');
+  for(const target of ['add-expense','add-budget','add-task','companion-launcher']){
+   await next.click();
+   await page.locator(`[data-tour="${target}"].tour-target`).waitFor();
+  }
   await doIt.click();
   await panel.locator('input[type=file]').last().waitFor({state:'attached'});
   await closeChat();
+  const missingStart=Date.now();
   await next.click();
-  await page.locator('[data-tour="history-search"].tour-target').waitFor();
-  await skip.click();
-  await chooseTopic('Reports','التقارير');
+  await coach.getByRole('status').filter({hasText:ar?'سجّل إيصال مقسّم بالأوّل لتجرّب هالخطوة.':'Add a split receipt first to try this.'}).waitFor();
+  assert.ok(Date.now()-missingStart>=1450);
+  assert.equal(await doIt.isDisabled(),true);
+  await next.click();
+  await page.locator('[data-tour="report-details"].tour-target').waitFor();
   await doIt.click();
   await page.locator('.report-details[open]').waitFor();
   await skip.click();
@@ -225,6 +237,16 @@ try{
   assert.equal(await looks.first().getAttribute('aria-pressed'),'true');
   await looks.nth(2).click();
   assert.equal(await looks.nth(2).getAttribute('aria-pressed'),'true');
+  await launcher.click();
+  assert.equal(await panel.locator('.companion-header-title strong').textContent(),ar?'نوفا':'Nova');
+  assert.equal(await author.evaluate(authorName),ar?'نوفا':'Nova');
+  await panel.locator('.companion-panel-header button').first().click();
+  const lookPicker=panel.locator('.companion-tools select');
+  for(const [id,en,arabic] of [['sage','Sage','سيج'],['pip','Pip','بيب'],['nova','Nova','نوفا']]){
+   await lookPicker.selectOption(id);
+   assert.equal(await panel.getAttribute('aria-label'),ar?`محادثة مع ${arabic}`:`${en} companion chat`);
+  }
+  await closeChat();
   await page.reload();
   await launcher.waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('daywell-companion:live:1:look')),'nova');
@@ -236,6 +258,16 @@ try{
    assert.equal(await bar.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
    await cdp.detach();
   }
+  await page.locator('[data-tour="nav-money"]').evaluate(button=>button.click());
+  await page.locator('[data-tour="add-expense"]').click();
+  const expense=page.locator('dialog[open]');
+  await expense.getByRole('checkbox',{name:ar?'احفظه كعنصر كمان':'Also save as an item'}).check();
+  const tip=expense.locator('.info-note.form-guide-steps');
+  assert.ok((await tip.textContent()).startsWith(ar?'أنا نوفا.':'I’m Nova.'));
+  assert.match(await tip.locator('.guide-avatar .assistant-icon-artwork').evaluate(el=>getComputedStyle(el).backgroundImage),/nova-wave/);
+  await expense.locator('.creation-guide button').click();
+  assert.match(await expense.locator('.creation-guide .guide-avatar .assistant-icon-artwork').evaluate(el=>getComputedStyle(el).backgroundImage),/nova-wave/);
+  await page.keyboard.press('Escape');
   assert.deepEqual(errors,[]);
   await context.close();
   server.closeAllConnections();

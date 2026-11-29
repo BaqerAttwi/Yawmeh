@@ -1,12 +1,16 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight,Check,ChevronLeft,Compass,Play,X} from 'lucide-react';
 import {GuideAvatar} from './GuideAvatar.jsx';
+import {companionName} from '../assistant/Character.jsx';
+import {useCompanionLook} from '../assistant/CompanionLook.jsx';
 import './creation-guide.css';
 import {DemoGuides} from './DemoGuides.jsx';
 import {gettingStartedSteps,guideStepReached,guideTopics} from '../../../../shared/getting-started.js';
 import './getting-started.css';
 
 export function GettingStarted({language,user,page,tab,overviewTab,can,open,onClose,onOpen,onNavigate,onTourChange,onStartRecord,firstTask,firstIncome,onTutorials,onTrailer}) {
+ const [look]=useCompanionLook();
+ const name=companionName(look,language);
  const [view,setView]=useState('choices'),[index,setIndex]=useState(null),[completed,setCompleted]=useState(false);
  const [focus,setFocus]=useState('all');
  const [topic,setTopic]=useState('');
@@ -33,7 +37,7 @@ export function GettingStarted({language,user,page,tab,overviewTab,can,open,onCl
  return <>
   {showDialog&&<dialog ref={dialog} className="start-here-dialog" aria-label="Start here" onCancel={e=>{e.preventDefault();dismissGuide();}}>
    <header><span className="eyebrow">YOUR FIRST SMALL STEPS</span><button type="button" className="icon-button" aria-label="Close getting started" onClick={dismissGuide}><X size={20}/></button></header>
-   <div className="start-here-intro"><GuideAvatar/><div><h2>{completed?'You know your way around.':'Let’s find your starting point.'}</h2><p>{completed?'Come back any time for a refresher.':'I’m Sage. Start with the guided tour, or watch the steps before trying them yourself.'}</p></div></div>
+   <div className="start-here-intro"><GuideAvatar/><div><h2>{completed?'You know your way around.':'Let’s find your starting point.'}</h2><p>{completed?'Come back any time for a refresher.':language==='ar'?`أنا ${name}. بلّش بالجولة أو شوف الفيديوهات قبل ما تجرّب الخطوات.`:`I’m ${name}. Start with the guided tour, or watch the steps before trying them yourself.`}</p></div></div>
    {(firstTask||firstIncome)&&<div className="start-topic-buttons">
     {firstTask&&<button type="button" className="primary" onClick={()=>{dismissGuide();onStartRecord('task');}}>Start with Tasks <ArrowRight size={15}/></button>}
     {firstIncome&&<button type="button" className="primary" onClick={()=>{dismissGuide();onStartRecord('income');}}>Start with Money <ArrowRight size={15}/></button>}

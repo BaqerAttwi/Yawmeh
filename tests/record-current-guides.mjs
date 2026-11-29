@@ -76,47 +76,47 @@ async function record(id,language){
   await page.locator('.workspace-tab-bar').waitFor();
   await page.addStyleTag({content:'.record-focus{outline:3px solid var(--focus)!important;outline-offset:-3px!important}'});
   if(id==='getting-started'){
-   await beat('Today shows your spending room and next task.','تعرض صفحة اليوم المبلغ المتاح للصرف والمهمة التالية.',page.locator('.today-lead'),3600);
+   await beat('Today shows your spending room and next task.','من «اليوم» بتشوف قديش فيك تصرف وشو مهمّتك الجايي.',page.locator('.today-lead'),3600);
    await page.evaluate(()=>window.scrollTo(0,250));
-   await beat('The page tabs stay visible as you scroll.','تبقى تبويبات الصفحة ظاهرة أثناء التمرير.',page.locator('.workspace-tab-bar'));
+   await beat('The page tabs stay visible as you scroll.','التبويبات بتضلّ مبَيّنة فوق وإنت عم تنزّل بالصفحة.',page.locator('.workspace-tab-bar'));
    await nav('Money');
-   await beat('Use the bottom bar to switch between Money, Tasks, and Reports.','استخدم الشريط السفلي للتنقّل بين المال والمهام والتقارير.',page.locator('.phone-navigation'),3900);
+   await beat('Use the bottom bar to switch between Money, Tasks, and Reports.','من الشريط تحت، فيك تتنقّل بين «المال» و«المهام» و«التقارير».',page.locator('.phone-navigation'),3900);
    await page.locator('.companion-launcher').click();
-   await beat('Open the Companion to ask a question or choose Help me learn.','افتح المساعد لطرح سؤال أو اختر ساعدني على التعلّم.',page.locator('.companion-guide-chip'),3800);
+   await beat('Open the Companion to ask a question or choose Help me learn.','افتح المساعد واسأله سؤال، أو اختار «ساعدني على التعلّم».',page.locator('.companion-guide-chip'),3800);
    await page.goto(url+'/offline.html',{waitUntil:'domcontentloaded'});
    await page.locator('#entry input[name=title]').fill(say('Bus fare','أجرة الحافلة'));
    await page.locator('#entry input[name=amount]').fill('3');
    await context.setOffline(true);
-   await beat('Offline Capture saves entries on this device for later sync.','يحفظ التسجيل دون اتصال السجلات على جهازك للمزامنة لاحقًا.',page.locator('#entry > button'),3900);
+   await beat('Offline Capture saves entries on this device for later sync.','فيك تسجّل بلا إنترنت، والسجل بينحفظ عَ جهازك للمزامنة بعدين.',page.locator('#entry > button'),3900);
    await page.locator('#entry > button').click();
-   await beat('The status shows when the entry is waiting to sync.','توضح الحالة أن السجل ينتظر المزامنة.',page.locator('#entry offline-status-row'),3500);
+   await beat('The status shows when the entry is waiting to sync.','الحالة بتفرجيك إنّو السجل ناطر المزامنة.',page.locator('#entry offline-status-row'),3500);
   }else if(id==='record-money'){
    await nav('Money');
-   await beat('In Money, tap Expense to record a purchase.','من المال، اضغط مصروف لتسجيل عملية شراء.',page.locator('[data-tour="add-expense"]'));
+   await beat('In Money, tap Expense to record a purchase.','من «المال»، كبس «مصروف» لتسجّل اللي اشتريته.',page.locator('[data-tour="add-expense"]'));
    await page.locator('[data-tour="add-expense"]').click();
    await form.locator('[name=title]').fill(say('Lunch','غداء'));
    await form.locator('[name=amount]').fill('15');
    await form.locator('select[name=category]').selectOption('Food & drinks');
-   await beat('Check the amount, currency, and category before saving.','تحقّق من المبلغ والعملة والفئة قبل الحفظ.',form.locator('select[name=category]'),3700);
+   await beat('Check the amount, currency, and category before saving.','تأكّد من المبلغ والعملة والفئة قبل ما تحفظ.',form.locator('select[name=category]'),3700);
    await form.locator('.modal-footer .primary').click();
    await form.waitFor({state:'hidden'});
    await tab('Budgets');
-   await beat('Open Budgets to compare spending with your limits.','افتح الميزانيات لمقارنة إنفاقك بالحدود.',page.locator('[data-tour="add-budget"]'));
+   await beat('Open Budgets to compare spending with your limits.','افتح «الميزانيات» لتشوف قديش صرفت وقديش ضلّ من الحدّ.',page.locator('[data-tour="add-budget"]'));
    await page.locator('[data-tour="add-budget"]').click();
-   await beat('Choose a date range and a limit for the budget.','حدّد نطاقًا زمنيًا وحدًا للميزانية.',form.locator('[name=amount]'));
+   await beat('Choose a date range and a limit for the budget.','اختار فترة للميزانية وحدّد قديش بدّك تصرف.',form.locator('[name=amount]'));
   }else if(id==='create-task'){
    await nav('Tasks');
-   await beat('Open Tasks, then choose Add task.','افتح المهام ثم اختر إضافة مهمة.',page.locator('[data-tour="add-task"]'));
+   await beat('Open Tasks, then choose Add task.','افتح «المهام» وكبس «أضف مهمة».',page.locator('[data-tour="add-task"]'));
    await page.locator('[data-tour="add-task"]').click();
    const title=say('Call the library','اتصل بالمكتبة');
    await form.locator('[name=title]').fill(title);
-   await beat('Give the task a name and check the due date.','اكتب اسم المهمة وتحقّق من موعدها.',form.locator('[name=due]'));
+   await beat('Give the task a name and check the due date.','سمّي المهمّة وتأكّد من موعدها.',form.locator('[name=due]'));
    await form.locator('.modal-footer .primary').click();
    await form.waitFor({state:'hidden'});
-   await beat('The new task is ready in your list.','تظهر المهمة الجديدة في قائمتك.',page.getByText(title,{exact:true}).first());
+   await beat('The new task is ready in your list.','هلّق بتلاقي المهمّة الجديدة بقائمتك.',page.getByText(title,{exact:true}).first());
   }else if(id==='receipt'){
    await openReceipt();
-   await beat('From Companion Quick Add, choose a receipt photo.','من الإضافة السريعة في المساعد، اختر صورة إيصال.',page.locator('.companion-tools input[type=file]').last().locator('..').getByRole('button').last(),3800);
+   await beat('From Companion Quick Add, choose a receipt photo.','من «إضافة» بالمساعد، كبس «اختار صورة».',page.locator('.companion-tools input[type=file]').last().locator('..').getByRole('button').last(),3800);
    const jpeg=await page.evaluate(()=>{
     const canvas=document.createElement('canvas');canvas.width=640;canvas.height=380;
     const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,640,380);c.fillStyle='#202020';c.font='28px sans-serif';
@@ -126,12 +126,12 @@ async function record(id,language){
    await page.locator('.companion-tools input[type=file]').last().setInputFiles({name:'sample-receipt.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpeg,'base64')});
    const groups=form.locator('.receipt-split-group');
    await groups.first().waitFor();
-   await beat('Check the VAT, service charge, discount, and category subtotals.','راجع الضريبة ورسوم الخدمة والخصم ومجموع كل فئة.',form.locator('.receipt-adjustments'),4200);
+   await beat('Check the VAT, service charge, discount, and category subtotals.','راجع الضريبة ورسوم الخدمة والحسم، وشوف مجموع كل فئة.',form.locator('.receipt-adjustments'),4200);
    await groups.first().locator('summary').click();
-   await beat('Open a group to check its items after tax was shared automatically.','افتح الفئة لمراجعة بنودها بعد توزيع الضريبة تلقائيًا.',groups.first().locator('fieldset').first(),4200);
+   await beat('Open a group to check its items after tax was shared automatically.','افتح الفئة وشوف البنود بعد ما تتوزّع الضريبة لحالها.',groups.first().locator('fieldset').first(),4200);
    await groups.first().locator('input[type=number]').first().fill('6.20');
    const share=form.getByRole('button',{name:t('Share the difference across items')});
-   await beat('Share any remaining difference proportionally across items.','وزّع الفرق المتبقي على البنود بحسب قيمة كل بند.',share,4000);
+   await beat('Share any remaining difference proportionally across items.','وزّع الفرق اللي ضلّ عالبنود بحسب سعر كل بند.',share,4000);
    await share.click();
    await form.locator('.modal-footer .primary').click();
    await form.waitFor({state:'hidden'});
@@ -141,16 +141,16 @@ async function record(id,language){
    await form.getByText(t('Edit receipt items'),{exact:true}).click();
    const line=form.locator('.receipt-edit-items fieldset').first();
    await line.locator('select').selectOption('Food & drinks');
-   await beat('In History, rename an item or change its category. Its amount stays locked.','من السجل، عدّل اسم البند أو فئته. يبقى مبلغه ثابتًا.',line,4700);
+   await beat('In History, rename an item or change its category. Its amount stays locked.','من «السجل»، عدّل اسم البند أو فئته. المبلغ بيضلّ متل ما هو.',line,4700);
    await form.locator('.modal-footer .primary').click();
    await form.waitFor({state:'hidden'});
   }else{
    await nav('Reports');
    await page.locator('.report-overview').waitFor();
-   await beat('In Reports, choose Money or Tasks.','من التقارير، اختر المال أو المهام.',page.locator('.workspace-tab-bar'));
-   await beat('Choose a period for the overview.','اختر فترة للملخّص.',page.getByLabel(t('Overview period')));
+   await beat('In Reports, choose Money or Tasks.','من «التقارير»، اختار «المال» أو «المهام».',page.locator('.workspace-tab-bar'));
+   await beat('Choose a period for the overview.','اختار الفترة اللي بدّك تشوف ملخّصها.',page.getByLabel(t('Overview period')));
    await page.locator('[data-tour="report-details"]').click();
-   await beat('Open detailed reports to choose a report and export it.','افتح التقارير التفصيلية لاختيار تقرير وتصديره.',page.locator('.report-details select').first(),3800);
+   await beat('Open detailed reports to choose a report and export it.','افتح «التقارير التفصيلية»، اختار التقرير وصدّره.',page.locator('.report-details select').first(),3800);
   }
   const end=Date.now()-recordingStart;
   assert.ok(end-trimStart<59000,`${id} exceeds the runtime limit`);

@@ -1,29 +1,25 @@
-import React,{useEffect,useState} from 'react';
+import React,{createContext,useContext,useState} from 'react';
 import {assistantLooks,Character} from './Character.jsx';
 import './companion-look.css';
 
-export function useCompanionLook(account){
+const LookContext=createContext(['logo',()=>{}]);
+
+export function CompanionLookProvider({account,children}){
  const key=account+':look';
  const [look,setLook]=useState(()=>{
   try{return assistantLooks.find(option=>option.id===localStorage.getItem(key))?.id||'logo';}catch{return 'logo';}
  });
- useEffect(()=>{
-  const update=event=>{
-   const {key:changed,look}=event.detail;
-   if(changed===key)setLook(look);
-  };
-  window.addEventListener('yawmeh:companion-look',update);
-  return()=>window.removeEventListener('yawmeh:companion-look',update);
- },[key]);
- return [look,value=>{
+ function choose(value){
   setLook(value);
   try{localStorage.setItem(key,value);}catch{}
-  window.dispatchEvent(new CustomEvent('yawmeh:companion-look',{detail:{key,look:value}}));
- }];
+ }
+ return <LookContext.Provider value={[look,choose]}>{children}</LookContext.Provider>;
 }
 
-export function CompanionLook({account,language}){
- const [look,choose]=useCompanionLook(account);
+export function useCompanionLook(){return useContext(LookContext);}
+
+export function CompanionLook({language}){
+ const [look,choose]=useCompanionLook();
  const ar=language==='ar';
  return <section className="card companion-look" aria-labelledby="companion-look-heading">
   <h3 id="companion-look-heading">{ar?'شكل المساعد':'Companion look'}</h3>

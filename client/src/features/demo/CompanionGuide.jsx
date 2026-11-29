@@ -8,17 +8,18 @@ export const learningTopics=[
  ['all','Full tour','جولة كاملة','getting-started'],
  ['money','Money','المال','record-money'],
  ['tasks','Tasks','المهام','create-task'],
- ['receipt','Scan a receipt','امسح إيصالًا','receipt'],
+ ['receipt','Scan a receipt','صوّر إيصال','receipt'],
  ['reports','Reports','التقارير','reports'],
 ];
 const steps={
- today:{page:'overview',overviewTab:'checkin',target:'today-add',fallback:'today-tab',copy:['Start on Today to see your available spending and next task.','ابدأ من اليوم لمعرفة المبلغ المتاح للصرف ومهمتك التالية.']},
- expense:{page:'money',tab:'transactions',target:'add-expense',copy:['Open Expense to record a purchase with its amount and category.','افتح المصروف لتسجيل عملية شراء مع مبلغها وفئتها.']},
- budget:{page:'money',tab:'budgets',target:'add-budget',copy:['Set a budget to track spending against a limit.','حدّد ميزانية لمتابعة الإنفاق مقارنةً بالحد.']},
- task:{page:'tasks',target:'add-task',copy:['Open Add task to give your task a name and due date.','افتح إضافة مهمة لتحديد اسمها وتاريخ استحقاقها.']},
- scan:{page:'overview',overviewTab:'checkin',target:'companion-launcher',scan:true,copy:['Open the receipt scanner to photograph a receipt and review its suggested categories.','افتح ماسح الإيصالات لتصوير إيصال ومراجعة الفئات المقترحة.']},
- history:{page:'overview',overviewTab:'history',target:'edit-split',fallback:'history-search',copy:['Open History to find a saved receipt and edit its item names or categories.','افتح السجل للعثور على إيصال محفوظ وتعديل أسماء البنود أو فئاتها.']},
- reports:{page:'reports',target:'report-details',copy:['Open detailed reports to choose a report and a date range.','افتح التقارير التفصيلية لاختيار تقرير ونطاق زمني.']},
+ today:{page:'overview',overviewTab:'checkin',target:'today-add',fallback:'today-tab',copy:['Start on Today to see your available spending and next task.','بلّش من «اليوم» لتشوف قديش فيك تصرف وشو مهمّتك الجايي.']},
+ expense:{page:'money',tab:'transactions',target:'add-expense',copy:['Open Expense to record a purchase with its amount and category.','افتح «مصروف» وسجّل شو اشتريت، قديش دفعت، وبأي فئة.']},
+ budget:{page:'money',tab:'budgets',target:'add-budget',copy:['Set a budget to track spending against a limit.','حطّ حدّ للميزانية لتتابع قديش عم تصرف وقديش ضلّ معك.']},
+ task:{page:'tasks',target:'add-task',copy:['Open Add task to give your task a name and due date.','كبس «أضف مهمة»، سمّيها وحدّد إمتى لازم تخلّص.']},
+ scan:{page:'overview',overviewTab:'checkin',target:'companion-launcher',scan:true,copy:['Open the receipt scanner to photograph a receipt and review its suggested categories.','افتح ماسح الإيصالات، صوّر الإيصال وراجع الفئات اللي بيقترحها المساعد.']},
+ history:{page:'overview',overviewTab:'history',target:'edit-split',copy:['Open History to find a saved receipt and edit its item names or categories.','افتح «السجل» لتلاقي إيصال محفوظ وتعدّل أسماء البنود أو فئاتها.'],
+  unavailable:['Add a split receipt first to try this.','سجّل إيصال مقسّم بالأوّل لتجرّب هالخطوة.']},
+ reports:{page:'reports',target:'report-details',copy:['Open detailed reports to choose a report and a date range.','افتح «التقارير التفصيلية» واختار التقرير والفترة اللي بدّك ياها.']},
 };
 export function availableLearningTopics(user,mode){
  const money=hasAccess(user,'money'),tasks=hasAccess(user,'tasks');
@@ -29,7 +30,7 @@ export function availableLearningTopics(user,mode){
 export function CompanionGuide({topic,user,mode,language,paused,onNavigate,onScan,onFinish,onClose}){
  const ar=language==='ar',t=(en,arText)=>ar?arText:en;
  const [index,setIndex]=useState(0);
- const [ready,setReady]=useState(false);
+ const [targetStatus,setTargetStatus]=useState('looking');
  const [finished,setFinished]=useState(false);
  const heading=useRef(null),target=useRef(null),navigate=useRef(onNavigate);
  navigate.current=onNavigate;
@@ -48,46 +49,50 @@ export function CompanionGuide({topic,user,mode,language,paused,onNavigate,onSca
  },[step,finished]);
  useEffect(()=>{
   if(paused||finished)return;
-  setReady(false);
+  setTargetStatus('looking');
   let frame;
   const find=()=>{
-   const next=document.querySelector(`[data-tour="${step.target}"]`)||
-    (step.fallback&&document.querySelector(`[data-tour="${step.fallback}"]`));
-   if(!next?.getClientRects().length)return;
+   const visible=key=>[...document.querySelectorAll(`[data-tour="${key}"]`)].find(element=>element.getClientRects().length);
+   const next=visible(step.target)||(step.fallback&&visible(step.fallback));
+   if(!next)return;
    observer.disconnect();
+   clearTimeout(timeout);
    target.current=next;
    next.classList.add('tour-target');
    frame=requestAnimationFrame(()=>{
     next.scrollIntoView({block:next.closest('.workspace-tab-bar,.companion-dock')?'nearest':'start',inline:'nearest',behavior:'instant'});
-    setReady(true);
+    setTargetStatus('ready');
     heading.current?.focus({preventScroll:true});
    });
   };
   const observer=new MutationObserver(find);
+  const timeout=setTimeout(()=>setTargetStatus('missing'),1500);
   observer.observe(document.querySelector('.app-shell'),{childList:true,subtree:true});
   find();
-  return()=>{observer.disconnect();cancelAnimationFrame(frame);target.current?.classList.remove('tour-target');target.current=null;};
+  return()=>{observer.disconnect();clearTimeout(timeout);cancelAnimationFrame(frame);target.current?.classList.remove('tour-target');target.current=null;};
  },[step,paused,finished]);
  useEffect(()=>{if(finished)heading.current?.focus({preventScroll:true});},[finished]);
  if(paused)return null;
  return <section className="getting-started-coach companion-coach" aria-labelledby="companion-guide-title" dir={ar?'rtl':'ltr'}
   onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onClose();}}}>
-  <div className="tour-top"><span>{t(`Step ${index+1} of ${list.length}`,`الخطوة ${index+1} من ${list.length}`)}</span>
-   <button type="button" className="text-button" onClick={onClose}>{finished?t('Close','إغلاق'):t('Skip','تخطَّ')}</button>
+  <div className="tour-top"><span>{t(`Step ${index+1} of ${list.length}`,`خطوة ${index+1} من ${list.length}`)}</span>
+   <button type="button" className="text-button" onClick={onClose}>{finished?t('Close','سكّر'):t('Skip','تخطّى')}</button>
   </div>
   <div className="tour-body">
    <h2 id="companion-guide-title" tabIndex={-1} ref={heading}>{ar?arabic:en}</h2>
-   {finished?<><p role="status"><Check size={16} aria-hidden="true"/> {t('Topic completed','اكتمل الموضوع')}</p><GuideVideo id={video} language={language}/></>:
-    <p aria-live="polite">{step.copy[ar?1:0]}</p>}
+   {finished?<><p role="status"><Check size={16} aria-hidden="true"/> {t('Topic completed','خلّصت هالموضوع')}</p><GuideVideo id={video} language={language}/></>:
+    <><p aria-live="polite">{step.copy[ar?1:0]}</p>
+     {targetStatus==='missing'&&<p role="status">{t(...(step.unavailable||['This control isn’t available yet.','هالخيار بعده مش متاح.']))}</p>}
+    </>}
   </div>
   {!finished&&<footer className="button-row">
-   <button type="button" className="text-button" disabled={!index} onClick={()=>setIndex(index-1)}>{t('Back','رجوع')}</button>
-   <button type="button" className="secondary" disabled={!ready} onClick={()=>{
+   <button type="button" className="text-button" disabled={!index} onClick={()=>setIndex(index-1)}>{t('Back','ارجع')}</button>
+   <button type="button" className="secondary" disabled={targetStatus!=='ready'} onClick={()=>{
     if(step.scan)onScan();
     else if(target.current instanceof HTMLInputElement)target.current.focus();
     else target.current?.click();
-   }}>{t('Do it now','جرّب الآن')}</button>
-   <button type="button" className="primary" onClick={()=>{if(index+1<list.length)setIndex(index+1);else{onFinish(topic);setFinished(true);}}}>{index+1<list.length?t('Next','التالي'):t('Finish','إنهاء')}</button>
+   }}>{t('Do it now','جرّب هلّق')}</button>
+   <button type="button" className="primary" onClick={()=>{if(index+1<list.length)setIndex(index+1);else{onFinish(topic);setFinished(true);}}}>{index+1<list.length?t('Next','كمّل'):t('Finish','خلّص')}</button>
   </footer>}
  </section>;
 }

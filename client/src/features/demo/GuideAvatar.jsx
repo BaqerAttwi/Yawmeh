@@ -1,6 +1,8 @@
 import React from 'react';
 import {Character} from '../assistant/Character.jsx';
+import {useCompanionLook} from '../assistant/CompanionLook.jsx';
 
 export function GuideAvatar() {
- return <Character state="guide" className="guide-avatar"/>;
+ const [look]=useCompanionLook();
+ return <Character state="guide" className="guide-avatar" look={look}/>;
 }

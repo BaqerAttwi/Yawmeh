@@ -33,8 +33,14 @@ def render(executable, timeline_path, dest):
     ffmpeg(executable, "-y", "-ss", start / 1000, "-i", timeline["raw"], "-t", (end - start) / 1000,
            "-an", "-vf", "fps=15", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "fast",
            "-crf", "24", "-movflags", "+faststart", video)
-    ffmpeg(executable, "-y", "-i", timeline_path.with_suffix(".png"), "-c:v", "libwebp",
-           "-quality", "76", Path(str(stem) + ".webp"))
+    if stem.name.startswith("receipt."):
+        # The second caption covers the split review with both category groups visible.
+        review = timeline["cues"][1]
+        review_frame = (review["start"] + 0.4 * (review["end"] - review["start"]) - start) / 1000
+        poster_source = ["-ss", review_frame, "-i", video, "-frames:v", "1"]
+    else:
+        poster_source = ["-i", timeline_path.with_suffix(".png")]
+    ffmpeg(executable, "-y", *poster_source, "-c:v", "libwebp", "-quality", "76", Path(str(stem) + ".webp"))
     cues = [
         f"{stamp(cue['start'] - start)} --> {stamp(cue['end'] - start)}\n{cue['text']}\n"
         for cue in timeline["cues"]

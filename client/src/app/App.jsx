@@ -31,7 +31,8 @@ import {WorkspaceControls} from '../features/settings/WorkspaceControls.jsx';
 import {PasswordForm} from '../features/auth/PasswordForm.jsx';
 import {WorkspaceSkeleton} from '../features/auth/WorkspaceLoading.jsx';
 import {CompanionChat} from '../features/assistant/CompanionChat.jsx';
-import {CompanionLook} from '../features/assistant/CompanionLook.jsx';
+import {CompanionLook,CompanionLookProvider,useCompanionLook} from '../features/assistant/CompanionLook.jsx';
+import {companionName} from '../features/assistant/Character.jsx';
 import {CompanionGuide} from '../features/demo/CompanionGuide.jsx';
 import {SavedItems} from '../features/money/SavedItems.jsx';
 import {CompanionChangeReview} from '../features/assistant/CompanionChangeReview.jsx';
@@ -89,6 +90,11 @@ function pageDateLabel(language,start,end=start){
 const categories=moneyCategories;
 const pages={overview:{name:'Overview',icon:LayoutDashboard},money:{name:'Money',icon:Wallet},tasks:{name:'Tasks',icon:CheckSquare},reports:{name:'Reports',icon:FileChartColumn},users:{name:'Users & access',icon:Users},settings:{name:'Settings',icon:Settings}};
 export default function App({session}){
+ const account=`daywell-companion:${session.mode}:${session.user.id}`;
+ return <CompanionLookProvider key={account} account={account}><Workspace session={session}/></CompanionLookProvider>;
+}
+
+function Workspace({session}){
  const {mode,onLogout,onExpired,onPreview}=session,user=session.user;
  const can=app=>hasAccess(user,app);
  const allowed=page=>page!=='assistant'&&(page==='overview'||page==='settings'||(page==='users'?user.role==='admin':page==='reports'?(can('money')||can('tasks')):can(page)));
@@ -731,7 +737,7 @@ export default function App({session}){
      <section className="settings-group" aria-labelledby="settings-device">
        <h2 id="settings-device"><Compass size={18} aria-hidden="true"/>Workspace</h2>
        <ThemePreference language={language||document.documentElement.lang}/>
-       <CompanionLook account={`daywell-companion:${mode}:${user.id}`} language={language||document.documentElement.lang}/>
+       <CompanionLook language={language||document.documentElement.lang}/>
        <InstallApp/>
        {user.role==='admin'&&<SetupStatus mode={mode} api={api}/>}
      </section>
@@ -772,6 +778,7 @@ function TransactionChoice({language,withTask,review,onChoose,onClose}){
 }
 
 function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,balance,settings,taskCategories,recategorize}){
+ const [look]=useCompanionLook();
  const [language,setLanguage]=useState(modal.language||'en');const t=text=>formText(text,language);
  const {type,initial,review}=modal;
  const viewport=useRecordReviewViewport();
@@ -819,7 +826,9 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
  {type==='income'?<IncomeAllocation initialAmount={initial.amount} showExample={initial.firstIncome} currency={entryCurrency} language={language} catalog={currencyCatalog(settings)}/>:type==='withdrawal'?<WithdrawalAmount initialAmount={initial.amount} currency={entryCurrency} language={language} data={data} current={current}/>:!['task','expense'].includes(type)&&<Field label={t(type==='budget'?'Spending limit (USD)':financial?`Amount (${entryCurrency})`:'Amount (USD)')} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={initial.amount||''} required/>}
  {type==='expense'&&!splitReceipt&&<section>
   <label className="companion-motion-option"><input type="checkbox" checked={saveItem} onChange={event=>setSaveItem(event.target.checked)}/>{language==='ar'?'احفظه كعنصر كمان':'Also save as an item'}</label>
-  {saveItem&&<div className="info-note form-guide-steps"><GuideAvatar/><p>{language==='ar'?'أنا Sage. العنصر بيحفظ الاسم والفئة والسعر المعتاد. المرّة الجاية اضغط سجّل الشراء من Today أو Money → Items.':'I’m Sage. An item remembers the name, category, and usual price. Next time, log it with one tap from Today or Money → Items.'}</p></div>}
+  {saveItem&&<div className="info-note form-guide-steps"><GuideAvatar/><p>{language==='ar'?
+   `أنا ${companionName(look,language)}. العنصر بيحفظ الاسم والفئة والسعر المعتاد. المرّة الجاية كبس «سجّل الشراء» من «اليوم» أو «المال ← العناصر».`:
+   `I’m ${companionName(look,language)}. An item remembers the name, category, and usual price. Next time, log it with one tap from Today or Money → Items.`}</p></div>}
   {saveItem&&entryCurrency!=='USD'&&<Field name="item_price_usd" label={language==='ar'?'سعر العنصر المعتاد (USD)':'Usual item price (USD)'} type="number" min="0.01" max="999999999" step="0.01" required/>}
  </section>}
  {financial&&<Field label={t("Date")} name="date" type="date" defaultValue={initial.date||current} max={current} required/>}

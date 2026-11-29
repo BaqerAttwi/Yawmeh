@@ -126,7 +126,7 @@ try {
   }
   assert.equal(writes.length,0);
   await live.locator('.companion-launcher').click();
-  const chat=live.getByRole('dialog',{name:'Sage companion chat'});
+  const chat=live.getByRole('dialog',{name:'Yawmeh companion chat'});
   const framedLogo=chat.locator('.assistant-icon[data-look="logo"]');
   await framedLogo.locator('.assistant-icon-logo').evaluate(image=>image.decode());
   assert.equal(await framedLogo.evaluate(icon=>getComputedStyle(icon).borderRadius),'50%');
