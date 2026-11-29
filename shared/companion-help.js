@@ -17,14 +17,14 @@ const topics=[
  {
   id:'receipt',access:'money',
   match:/\b(?:how|where|can i|can you|help|recover|resume|find|scan|snap|upload)\b.*\breceipt\b|\breceipt (?:drafts?|scan|photo)\b|(?:كيف|وين|فيني|امسح|صور|ارفع).*ايصال|(?:kif|wein|bade).*\breceipt\b/u,
-  en:'In Companion, open Quick add → Scan a receipt and take or choose a photo. When the AI connection is available, Yawmeh reads the shop, amount, and currency. Check the fields and category before saving. If you close the form, reopen the draft from Money → Transactions → Needs review on this browser. Yawmeh keeps the extracted draft fields, and no copy of the photo.',
-  ar:'من المساعد افتح إضافة ← مسح إيصال وصوّر الإيصال أو اختَر صورة. إذا الاتصال بالذكاء الاصطناعي متاح، يومِه بيقرأ اسم المحل والمبلغ والعملة. راجع التفاصيل والفئة قبل الحفظ. إذا سكّرت النموذج، بتلاقي المسودة تحت المال ← المعاملات ← بحاجة إلى مراجعة بهالمتصفح. الصورة ما بتنحفظ؛ بس تفاصيل المسودة.',
+  en:'In Companion, open Quick add → Scan a receipt and take or choose a photo. When the AI connection is available, Yawmeh can read the shop, total, currency, and item lines. Check the suggested categories and verify any tax, service charge, or discount before saving. Reopen an unfinished draft under Money → Transactions → Needs review on this browser. Yawmeh keeps the extracted draft fields. It does not store the photo.',
+  ar:'من المساعد افتح «إضافة» ← «مسح إيصال» وصوّر الإيصال أو اختار صورة. إذا اتصال الذكاء الاصطناعي متاح، يومِه بيقرا المحل والمجموع والعملة والبنود. راجع الفئات والضريبة والخدمة والحسم قبل الحفظ. إذا سكّرت النموذج، بتلاقي المسودّة تحت «المال» ← «المعاملات» ← «بحاجة إلى مراجعة» بهالمتصفّح. يومِه بيحتفظ بتفاصيل المسودّة، والصورة ما بتنحفظ.',
  },
  {
   id:'ledger',access:'money',
   match:/\b(?:amount|currency|date|total)\b.*\b(?:wrong|mistake)\b.*\b(?:saved|transaction|expense|payment)\b|\b(?:wrong|correct|edit|fix|change|mistake)\b.*\b(?:amount|currency|date|total)\b.*\b(?:saved|transaction|expense|payment)\b|\b(?:saved|transaction|expense|payment)\b.*\b(?:wrong|correct|edit|fix|change|mistake)\b.*\b(?:amount|currency|date|total)\b|(?:مبلغ|عملة|تاريخ).*(?:معاملة|عملية|مصروف).*(?:غلط|خطا)|(?:صحح|عدل).*(?:مبلغ|عملة|تاريخ).*(?:معاملة|عملية|مصروف)/u,
-  en:'For a saved transaction with the wrong amount, currency, or date, go to Overview → More views → History. Find it, use Correct / undo transaction, and enter a reason. Then record the corrected transaction. History keeps the original and its reversal reason.',
-  ar:'إذا المبلغ أو العملة أو التاريخ غلط بمعاملة محفوظة، روح على نظرة عامة ← المزيد من العروض ← السجل. لقّي المعاملة واضغط Correct / undo transaction واكتب السبب. بعدين سجّل المعاملة الصحيحة. السجل بيحتفظ بالعملية الأصلية وسبب العكس.',
+  en:'For a saved transaction with the wrong amount, currency, or date, go to Overview → History. Find it, use Correct / undo transaction, and enter a reason. Then record the corrected transaction. History keeps the original and its reversal reason.',
+  ar:'إذا المبلغ أو العملة أو التاريخ غلط بمعاملة محفوظة، روح على نظرة عامة ← السجل. لقّي المعاملة واضغط Correct / undo transaction واكتب السبب. بعدين سجّل المعاملة الصحيحة. السجل بيحتفظ بالعملية الأصلية وسبب العكس.',
  },
  {
   id:'categories',access:'money',
@@ -35,8 +35,8 @@ const topics=[
  {
   id:'edit',access:'money',
   match:/^(?:edit|correct) transactions?$|\b(?:how|where|can i|can you|help me)\b.*\b(?:edit|rename|correct|change|fix)\b.*\b(?:transaction|expense|purchase|merchant|payee|payment)\b|\b(?:transaction|expense|purchase) (?:name|note|details)\b.*\bwrong\b|\bwrong (?:name|category|note)\b.*\b(?:expense|transaction|purchase)\b|(?:كيف|وين|فيني).*(?:عدل|غير|صحح|سمي).*(?:معاملة|عملية|مصروف|عملية شراء)|\b(?:kif|wein).*(?:edit|rename|ghayyer).*(?:transaction|expense|masrouf)\b/u,
-  en:'Open Money → Transactions, find the row, and choose Edit transaction. You can fix the name, category, or note, then select Save changes. The same action is available in Overview → More views → History. For the wrong amount, currency, or date, use Correct / undo transaction in History, then enter the corrected record.',
-  ar:'افتح المال ← المعاملات واضغط عدّل المعاملة على السطر المطلوب. فيك تصلّح الاسم أو الفئة أو الملاحظة، وبعدين تضغط احفظ التعديلات. نفس الخيار موجود بـ نظرة عامة ← المزيد من العروض ← السجل. إذا الغلط بالمبلغ أو العملة أو التاريخ، اعكس المعاملة بالسجل وسجّلها من جديد.',
+  en:'Open Money → Transactions, find the row, and choose Edit transaction. You can fix the name, category, or note, then select Save changes. The same action is available in Overview → History. For the wrong amount, currency, or date, use Correct / undo transaction in History, then enter the corrected record.',
+  ar:'افتح المال ← المعاملات واضغط عدّل المعاملة على السطر المطلوب. فيك تصلّح الاسم أو الفئة أو الملاحظة، وبعدين تضغط احفظ التعديلات. نفس الخيار موجود بـ نظرة عامة ← السجل. إذا الغلط بالمبلغ أو العملة أو التاريخ، اعكس المعاملة بالسجل وسجّلها من جديد.',
  },
  {
   id:'monthly',access:'money',
@@ -77,8 +77,8 @@ const topics=[
  {
   id:'navigation',
   match:/\bmore views\b|\b(?:where|find|open|navigate)\b.*\b(?:calendar|history|weekly review|dashboard|daily tools)\b|\b(?:where|find)\b.*\b(?:overview|today)\b|المزيد من العروض|(?:وين|كيف).*(?:التقويم|السجل|لوحة المعلومات|المراجعة الاسبوعية|ادوات اليوم)/u,
-  en:'Overview opens on Today. Your main balances, quick actions, and priorities are there. Expand Schedule, spending and daily tools for more. Dashboard has the summaries, and More views opens Calendar, Weekly review, and History.',
-  ar:'نظرة عامة بتفتح على اليوم. فيها الأرصدة والإجراءات السريعة والأولويات. افتح المواعيد والإنفاق والأدوات اليومية للتفاصيل. لوحة المعلومات فيها الملخّصات، والمزيد من العروض فيه التقويم والمراجعة الأسبوعية والسجل.',
+  en:'Overview opens on Today, where you can find balances, quick actions, and priorities. Use the tabs to switch to Dashboard, Calendar, Weekly review, or History. On a phone, scroll the tab row sideways to see every view.',
+  ar:'«نظرة عامة» بتفتح على «اليوم»، وفيها الأرصدة والإضافة السريعة والأولويات. استعمل التبويبات لتروح علوحة المعلومات أو التقويم أو المراجعة الأسبوعية أو السجل. عالتلفون، مرّق عالجنب بشريط التبويبات لتشوف كلّ العروض.',
  },
 ];
 

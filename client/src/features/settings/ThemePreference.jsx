@@ -23,7 +23,7 @@ export function ThemePreference({language}){
   return <section className="card appearance-card" aria-labelledby="appearance-title">
     <h3 id="appearance-title">Appearance</h3>
     <label className="field" htmlFor="workspace-theme">Color theme</label>
-    <select id="workspace-theme" value={theme} onChange={event=>{
+    <select id="workspace-theme" data-tour="appearance" value={theme} onChange={event=>{
       const next=event.target.value;
       setSelection(next);setTheme(next);
     }}>

@@ -14,6 +14,8 @@ import {readCompanionHistory,writeCompanionHistory,rememberConversation,historyK
 import {Character,assistantLooks,companionName} from './Character.jsx';
 import {useCompanionLook} from './CompanionLook.jsx';
 import {availableLearningTopics} from '../demo/CompanionGuide.jsx';
+import {WorkspaceGuideCatalog} from '../demo/WorkspaceGuideCatalog.jsx';
+import {canUseWorkspaceGuide,matchWorkspaceGuide,requestsWorkspaceGuides} from '../demo/workspace-guides.js';
 import {CompanionVoice} from './CompanionVoice.jsx';
 import {ReceiptScan} from './ReceiptScan.jsx';
 import {RecordStatus} from './RecordStatus.jsx';
@@ -31,14 +33,21 @@ function BidiText({text}) {
  return text.split(/(\d{4}-\d{2}-\d{2}|\d{2}:\d{2}|[-−]?[\$€£][\d,]+\.\d{2})/g).map((part,i)=>i%2?<bdi key={i}>{part}</bdi>:part);
 }
 
-function Reply({message,look,t,onReview,onDismiss,onChoose,user,busy,catalog,mode}) {
+function Reply({message,look,t,onReview,onDismiss,onChoose,user,busy,catalog,mode,onLearn,onBrowse}) {
  const {action,answer,language}=message;
+ const guide=matchWorkspaceGuide(message.question);
  const savedState=message.recordState||(message.saved?(mode==='live'?'workspace':'device'):null);
  const lines=answer.split('\n'),long=lines.length>5,visibleAnswer=long?lines.slice(0,3).join('\n'):answer;
  return <article className="companion-reply" dir={language==='ar'?'rtl':'ltr'}>
   <div className="companion-message-author"><span style={{background:avatar.color}}/>{companionName(look,language)}<small>{message.engine==='gemini'?t('AI-assisted','بمساعدة AI'):t('Local helper · drafts & records','مساعد محلي · مسودات وسجلات')}</small></div>
   {message.hasEnglishDetails&&<small className="companion-language-note">بعض التفاصيل المفصّلة بعدها بالإنكليزي.</small>}
   <div className="companion-reply-sections">{visibleAnswer.split(/\n\n+/).filter(Boolean).map((part,i)=>{const metrics=replyMetrics(part,language);return metrics?<section className="companion-metrics" key={i}><small><BidiText text={metrics.caption}/></small><dl>{metrics.items.map(([label,value])=><div key={label}><dt>{label}</dt><dd dir="auto">{value}</dd></div>)}</dl></section>:<p dir="auto" key={i}><BidiText text={part}/></p>;})}{long&&<details className="companion-full-reply"><summary>{language==='ar'?'شوف باقي الجواب والملاحظات':'Show the rest and notes'}</summary>{lines.slice(3).join('\n').split(/\n\n+/).filter(Boolean).map((part,i)=><p dir="auto" key={i}><BidiText text={part}/></p>)}</details>}</div>
+  {guide&&canUseWorkspaceGuide(guide,user)&&<div className="companion-guide-reply">
+   <details><summary>{t('Read the steps','اقرأ الخطوات')}</summary><ol>{guide.steps.map((step,index)=><li key={index}>{step[language==='ar'?1:0]}</li>)}</ol></details>
+   <button type="button" className="secondary" onClick={()=>onLearn(guide.id)}>{t('Start step-by-step guide','بلّش الدليل خطوة بخطوة')}</button>
+  </div>}
+  {(requestsWorkspaceGuides(message.question)||message.context?.goal==='choose_topic')&&
+   <button type="button" className="secondary" onClick={onBrowse}>{t('Browse all guides','شوف كلّ الأدلة')}</button>}
   {message.recommendation&&<section className="companion-recommendation"><strong>{t('AI recommendation','اقتراح من الذكاء الاصطناعي')}</strong><p dir="auto">{message.recommendation}</p></section>}
   {message.context?.goal&&onChoose&&<div className="companion-guidance-choices">{guidanceChoices(message.context.goal,user,language).map(choice=><button type="button" key={choice.question} onClick={()=>onChoose(choice.question,choice.label)}>{choice.label}</button>)}</div>}
   {message.context?.transaction&&onChoose&&hasAccess(user,'money')&&<div className="companion-guidance-choices">{[['Income','دخل'],['Expense','مصروف'],['Existing savings','مدخرات'],['Withdrawal','سحب']].map(([question,ar])=><button type="button" key={question} onClick={()=>onChoose(question,t(question,ar))}>{t(question,ar)}</button>)}</div>}
@@ -99,7 +108,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
  const state=voiceState!=='idle'?voiceState:thinking?'thinking':'idle';
  const stateLabel={idle:t('Here to help','جاهز ساعدك'),thinking:t('Thinking…','عم حضّر الجواب…'),preparing:t('Preparing voice…','عم حضّر الصوت…'),speaking:t('Speaking…','عم احكي…')}[state];
  useEffect(()=>{if(open&&!tools&&window.matchMedia('(pointer:fine)').matches)input.current?.focus();},[open]);
- useEffect(()=>{if(open&&tools!=='learn')bottom.current?.scrollIntoView({block:'nearest'});},[messages,open,thinking,viewport.height]);
+ useEffect(()=>{if(open&&tools!=='learn'&&tools!=='guides')bottom.current?.scrollIntoView({block:'nearest'});},[messages,open,thinking,viewport.height]);
  useEffect(()=>()=>{clearTimeout(pending.current);remote.current?.abort();requestGeneration.current++;},[]);
  useEffect(()=>{
   const view=window.visualViewport;if(!view)return;
@@ -120,14 +129,18 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
  function clearDrafts(){conversation.current=null;setMessages(old=>old.map(m=>({...m,action:undefined,change:undefined})));}
  function ask(question,displayQuestion=question,forceLocal=false){
   if(!question.trim()||thinking||inFlight.current)return;
-  if(tools==='learn')setTools(null);
+  if(tools==='learn'||tools==='guides')setTools(null);
   inFlight.current=true;const generation=++requestGeneration.current;
   const nextLanguage=companionLanguage(preference,displayQuestion,lastLanguage);
   setLastLanguage(nextLanguage);save(key+':last-language',nextLanguage);setThinking(true);setText('');
   // Yield once so the activity indicator paints while preparing a local reply.
   pending.current=setTimeout(async()=>{
    try{
-    const help=companionHelp(user,question,nextLanguage);
+    const guide=matchWorkspaceGuide(question);
+    const help=companionHelp(user,question,nextLanguage)||(guide&&{help:true,answer:canUseWorkspaceGuide(guide,user)
+     ?guide.title[nextLanguage==='ar'?1:0]
+     :nextLanguage==='ar'?'هالدليل مرتبط بقسم ما عندك صلاحية تستعمله.':'This guide is for an area your account cannot access.'})||
+     (requestsWorkspaceGuides(question)&&{help:true,answer:nextLanguage==='ar'?'اختار شو بدّك تتعلّم من قائمة الأدلة.':'Choose what you’d like to learn from the guide library.'});
     const changeRequest=!help&&parseCompanionChange(question);
     const report=!help&&!changeRequest&&companionReportRequest(question,user);
     const prepared=help?{...help,context:conversation.current}:changeRequest?proposeCompanionChange(user,changeRequest,nextLanguage):localCompanion(data,user,report?.command||question,date,{start,end},report?null:conversation.current);
@@ -214,20 +227,22 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
      <button className="secondary" type="button" onClick={()=>{setTools(null);input.current?.focus();}}>{t('Just ask me','اسألني مباشرةً')}</button>
     </div>
    </section>}
-   <div className="companion-chat-log" hidden={tools==='history'||tools==='examples'||tools==='learn'} role="log" aria-label={t('Conversation','المحادثة')} aria-live="polite" aria-busy={thinking}>
+   {tools==='guides'&&<WorkspaceGuideCatalog user={user} language={language} learned={learned} onSelect={id=>{close();onLearn('guide:'+id);}}/>}
+   <div className="companion-chat-log" hidden={tools==='history'||tools==='examples'||tools==='learn'||tools==='guides'} role="log" aria-label={t('Conversation','المحادثة')} aria-live="polite" aria-busy={thinking}>
     {restored&&<p className="companion-restored-note">{t('Reopened chat · Previous answers show saved snapshots. New questions use your current records. Review dates before saving an unfinished draft.','محادثة سابقة · الأجوبة القديمة بتعكس وقت السؤال. الأسئلة الجديدة بتستعمل سجلاتك الحالية. راجع التواريخ قبل حفظ أي مسودة.')}</p>}
     {!messages.length&&<div className="companion-welcome"><span className="companion-eyebrow">{t('A LITTLE CLARITY, EVERY DAY','شوي وضوح، كل يوم')}</span><h2>{t(`Hi, I’m ${name}.`,`أهلا، أنا ${name}.`)}</h2><small>{t('Plan your day, check your money, or prepare something to add.','رتّب نهارك، راجع مصاريك، أو حضّر عملية جديدة.')}</small></div>}
-    {messages.map((message,i)=><React.Fragment key={i}><div className="companion-question" dir="auto"><span className="sr-only">{t('You','أنت')}: </span>{message.question}</div><Reply message={message} look={look} catalog={catalog} t={t} user={user} busy={thinking} onChoose={i===messages.length-1&&!thinking?(question,label)=>ask(question,label,true):undefined} mode={mode} onReview={()=>reviewMessage(message)} onDismiss={()=>{if(inFlight.current)return;conversation.current=null;setMessages(old=>old.map((m,index)=>index===i?{...m,action:undefined,change:undefined,dismissed:true}:m));input.current?.focus();}}/></React.Fragment>)}
+    {messages.map((message,i)=><React.Fragment key={i}><div className="companion-question" dir="auto"><span className="sr-only">{t('You','أنت')}: </span>{message.question}</div><Reply message={message} look={look} catalog={catalog} t={t} user={user} busy={thinking} onChoose={i===messages.length-1&&!thinking?(question,label)=>ask(question,label,true):undefined} mode={mode} onLearn={id=>{close();onLearn('guide:'+id);}} onBrowse={()=>setTools('guides')} onReview={()=>reviewMessage(message)} onDismiss={()=>{if(inFlight.current)return;conversation.current=null;setMessages(old=>old.map((m,index)=>index===i?{...m,action:undefined,change:undefined,dismissed:true}:m));input.current?.focus();}}/></React.Fragment>)}
     {thinking&&<div className="companion-thinking"><span/><span/><span/><small>{stateLabel}</small></div>}
     <span ref={bottom}/>
    </div>
-   {tools!=='learn'&&<><div className="companion-prompts">{visiblePrompts.map(([question,label])=><button type="button" key={question} disabled={thinking} onClick={()=>ask(question,ar?label:question)}>{ar?label:question}</button>)}{pageCount>1&&<button type="button" className="companion-more-prompts" aria-label={t('More suggestions','اقتراحات إضافية')} onClick={()=>setPromptPage(p=>p+1)}><RotateCw size={14}/></button>}</div>
+   {tools!=='learn'&&tools!=='guides'&&<><div className="companion-prompts">{visiblePrompts.map(([question,label])=><button type="button" key={question} disabled={thinking} onClick={()=>ask(question,ar?label:question)}>{ar?label:question}</button>)}{pageCount>1&&<button type="button" className="companion-more-prompts" aria-label={t('More suggestions','اقتراحات إضافية')} onClick={()=>setPromptPage(p=>p+1)}><RotateCw size={14}/></button>}</div>
    <button type="button" className="text-button companion-guide-chip" onClick={()=>setTools('learn')}>{t('Help me learn','ساعدني على التعلّم')}</button></>}
+   <button type="button" className="text-button companion-guide-chip" aria-expanded={tools==='guides'} onClick={()=>setTools(tools==='guides'?null:'guides')}>{t('Browse all guides','شوف كلّ الأدلة')}</button>
    <div className="companion-bottom-tools"><button type="button" aria-expanded={tools==='examples'} onClick={()=>setTools(tools==='examples'?null:'examples')}><FileText size={15}/>{t('Examples','أمثلة')}</button><button type="button" aria-expanded={tools==='history'} onClick={()=>setTools(tools==='history'?null:'history')}><History size={15}/>{t('Recent chats','آخر المحادثات')}</button><button type="button" aria-expanded={tools==='add'} onClick={()=>setTools(tools==='add'?null:'add')}><Plus size={15}/>{t('Quick add','إضافة')}</button><button type="button" aria-expanded={tools==='dates'} onClick={()=>setTools(tools==='dates'?null:'dates')}><CalendarDays size={15}/>{t('Date range','فترة التقرير')}</button></div>
    {tools==='add'&&<section className="companion-tools companion-add-grid" aria-label={t('Quick add','إضافة سريعة')}>{Object.entries(actionNames).filter(([type])=>hasAccess(user,type==='task'?'tasks':'money')).map(([type,names])=><button type="button" key={type} onClick={()=>startDraft(type)}><Plus size={14}/>{names[ar?1:0]}</button>)}</section>}
    {tools==='add'&&mode==='live'&&hasAccess(user,'money')&&<ReceiptScan available={aiAvailable} busy={thinking} language={language} categories={workspaceMoneyCategories(data)} onReview={reviewReceipt}/>}
    {tools==='dates'&&<form className="companion-date-form" onSubmit={e=>{e.preventDefault();setTools(null);ask('Report for selected dates',t('Report for selected dates','تقرير للفترة المختارة'));}}><label>{t('From','من')}<input type="date" required value={start} max={end} onChange={e=>setStart(e.target.value)}/></label><label>{t('Through','إلى')}<input type="date" required value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label><button type="submit" disabled={thinking}>{t('Report','تقرير')}</button></form>}
-   <div className="companion-composer">
+   <div className="companion-composer" hidden={tools==='guides'}>
     <CompanionVoice key={sessionId} storageKey={key} mode={mode} avatar={avatar.id} conversationId={sessionId} onStateChange={setVoiceState} response={messages.at(-1)} language={language} busy={thinking}/>
     <form className="companion-chat-input" onSubmit={e=>{e.preventDefault();ask(text);}}><label className="sr-only" htmlFor="companion-question">{t('Ask your companion','اسأل مساعدك')}</label><input id="companion-question" dir="auto" ref={input} value={text} maxLength={1000} onChange={e=>setText(e.target.value)} placeholder={t('What’s on your mind?','شو ببالك؟')}/><button disabled={!text.trim()||thinking} type="submit" aria-label={t('Send message','إرسال الرسالة')}><ArrowUp size={19}/></button></form>
    </div>

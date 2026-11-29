@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Check} from 'lucide-react';
 import {hasAccess} from '../../../../shared/access.js';
 import {GuideVideo} from './GuideVideo.jsx';
+import {workspaceGuides,canUseWorkspaceGuide} from './workspace-guides.js';
 import './companion-guide.css';
 
 export const learningTopics=[
@@ -21,6 +22,9 @@ const steps={
   unavailable:['Add a split receipt first to try this.','سجّل إيصال مقسّم بالأوّل لتجرّب هالخطوة.']},
  reports:{page:'reports',target:'report-details',copy:['Open detailed reports to choose a report and a date range.','افتح «التقارير التفصيلية» واختار التقرير والفترة اللي بدّك ياها.']},
 };
+const catalogTopics=Object.fromEntries(workspaceGuides.map(guide=>[guide.id,guide.steps.map((copy,index)=>({
+ ...(index===0?guide.where:undefined),copy,unavailable:guide.unavailable,
+}))]));
 export function availableLearningTopics(user,mode){
  const money=hasAccess(user,'money'),tasks=hasAccess(user,'tasks');
  return learningTopics.filter(([id])=>id==='all'||(id==='money'&&money)||(id==='tasks'&&tasks)||
@@ -40,15 +44,19 @@ export function CompanionGuide({topic,user,mode,language,paused,onNavigate,onSca
    ...(available.includes('receipt')?['scan','history']:[]),...(available.includes('reports')?['reports']:[])],
   money:['expense','budget'],tasks:['task'],receipt:['scan','history'],reports:['reports'],
  }[topic];
- const step=steps[list[index]];
- const [,en,arabic,video]=learningTopics.find(([id])=>id===topic);
+ const guideId=topic.startsWith('guide:')?topic.slice(6):null;
+ const guide=guideId&&workspaceGuides.find(item=>item.id===guideId&&canUseWorkspaceGuide(item,user));
+ const path=guide?catalogTopics[guide.id]:list?.map(id=>steps[id]);
+ const step=path?.[index];
+ const [,en,arabic,video]=guide?[guide.id,...guide.title,guide.video]:learningTopics.find(([id])=>id===topic)||[];
  useEffect(()=>{
-  if(finished)return;
+  if(finished||!step?.page)return;
   const frame=requestAnimationFrame(()=>navigate.current(step));
   return()=>cancelAnimationFrame(frame);
  },[step,finished]);
  useEffect(()=>{
-  if(paused||finished)return;
+  if(paused||finished||!step)return;
+  if(!step.target){heading.current?.focus({preventScroll:true});return;}
   setTargetStatus('looking');
   let frame;
   const find=()=>{
@@ -72,27 +80,27 @@ export function CompanionGuide({topic,user,mode,language,paused,onNavigate,onSca
   return()=>{observer.disconnect();clearTimeout(timeout);cancelAnimationFrame(frame);target.current?.classList.remove('tour-target');target.current=null;};
  },[step,paused,finished]);
  useEffect(()=>{if(finished)heading.current?.focus({preventScroll:true});},[finished]);
- if(paused)return null;
+ if(paused||!step)return null;
  return <section className="getting-started-coach companion-coach" aria-labelledby="companion-guide-title" dir={ar?'rtl':'ltr'}
   onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onClose();}}}>
-  <div className="tour-top"><span>{t(`Step ${index+1} of ${list.length}`,`خطوة ${index+1} من ${list.length}`)}</span>
+  <div className="tour-top"><span>{t(`Step ${index+1} of ${path.length}`,`خطوة ${index+1} من ${path.length}`)}</span>
    <button type="button" className="text-button" onClick={onClose}>{finished?t('Close','سكّر'):t('Skip','تخطّى')}</button>
   </div>
   <div className="tour-body">
    <h2 id="companion-guide-title" tabIndex={-1} ref={heading}>{ar?arabic:en}</h2>
-   {finished?<><p role="status"><Check size={16} aria-hidden="true"/> {t('Topic completed','خلّصت هالموضوع')}</p><GuideVideo id={video} language={language}/></>:
+   {finished?<><p role="status"><Check size={16} aria-hidden="true"/> {t('Topic completed','خلّصت هالموضوع')}</p>{video&&<GuideVideo id={video} language={language}/>}</>:
     <><p aria-live="polite">{step.copy[ar?1:0]}</p>
-     {targetStatus==='missing'&&<p role="status">{t(...(step.unavailable||['This control isn’t available yet.','هالخيار بعده مش متاح.']))}</p>}
+     {step.target&&targetStatus==='missing'&&<p role="status">{t(...(step.unavailable||['This control isn’t available yet.','هالخيار بعده مش متاح.']))}</p>}
     </>}
   </div>
   {!finished&&<footer className="button-row">
    <button type="button" className="text-button" disabled={!index} onClick={()=>setIndex(index-1)}>{t('Back','ارجع')}</button>
-   <button type="button" className="secondary" disabled={targetStatus!=='ready'} onClick={()=>{
-    if(step.scan)onScan();
-    else if(target.current instanceof HTMLInputElement)target.current.focus();
+   {step.target&&(!step.scan||mode==='live')&&<button type="button" className="secondary" disabled={targetStatus!=='ready'} onClick={()=>{
+    if(step.scan&&mode==='live')onScan();
+    else if(target.current?.matches('input,select'))target.current.focus();
     else target.current?.click();
-   }}>{t('Do it now','جرّب هلّق')}</button>
-   <button type="button" className="primary" onClick={()=>{if(index+1<list.length)setIndex(index+1);else{onFinish(topic);setFinished(true);}}}>{index+1<list.length?t('Next','كمّل'):t('Finish','خلّص')}</button>
+   }}>{t('Do it now','جرّب هلّق')}</button>}
+   <button type="button" className="primary" onClick={()=>{if(index+1<path.length)setIndex(index+1);else{onFinish(topic);setFinished(true);}}}>{index+1<path.length?t('Next','كمّل'):t('Finish','خلّص')}</button>
   </footer>}
  </section>;
 }

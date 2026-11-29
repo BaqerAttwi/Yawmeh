@@ -1,4 +1,11 @@
 .companion-learn {max-block-size:45dvh;overflow:auto}
+.companion-guides-catalog {flex:1 1 0;min-block-size:80px;overflow:auto;overscroll-behavior:contain;align-content:start}
+.companion-guides-catalog .field {margin:0}
+.companion-guides-catalog ul {list-style:none;margin:0;padding:0}
+.companion-guides-catalog li>button {justify-content:flex-start;text-align:start;inline-size:100%;min-block-size:44px}
+.app-shell .companion-chat-panel.companion-keyboard-open .companion-guides-catalog {display:grid}
+.companion-redesign .companion-composer[hidden] {display:none}
+.companion-guide-reply {display:grid;gap:var(--space-2);justify-items:start}
 .companion-learn-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1)}
 .companion-learn-options button {min-block-size:44px;white-space:normal;overflow-wrap:anywhere}
 .companion-guide-chip {align-self:start;margin-inline:var(--space-3);font-size:var(--fs-sm);min-block-size:32px}
