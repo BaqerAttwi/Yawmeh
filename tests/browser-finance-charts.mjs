@@ -198,7 +198,7 @@ try{
 
     await go('Reports');
     await page.locator('.report-review-chart .recharts-surface').first().waitFor();
-    await page.getByText('View detailed reports and export',{exact:true}).click();
+    await page.getByText(t('View detailed reports and export'),{exact:true}).click();
     await page.locator('.report-details select').first().selectOption('cash-flow');
     await page.locator('.report-details .recharts-surface').waitFor();
     await page.getByText(t('Income and expenses · Latest 12 recorded months'),{exact:true}).waitFor();

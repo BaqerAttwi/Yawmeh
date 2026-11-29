@@ -12,6 +12,8 @@ import {hasAccess} from '../../../../shared/access.js';
 import {companionLanguage,draftFields,presentReply,replyMetrics} from '../../../../shared/companion-presentation.js';
 import {readCompanionHistory,writeCompanionHistory,rememberConversation,historyKey,historyScope} from '../../../../shared/companion-history.js';
 import {Character,assistantLooks} from './Character.jsx';
+import {useCompanionLook} from './CompanionLook.jsx';
+import {availableLearningTopics} from '../demo/CompanionGuide.jsx';
 import {CompanionVoice} from './CompanionVoice.jsx';
 import {ReceiptScan} from './ReceiptScan.jsx';
 import {RecordStatus} from './RecordStatus.jsx';
@@ -63,9 +65,9 @@ function Reply({message,avatar,t,onReview,onDismiss,onChoose,user,busy,catalog,m
 export function CompanionChat(props) {
  return <CompanionSession key={`${props.mode}:${props.user.id}:${historyScope(props.user)}`} {...props}/>;
 }
-function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview}) {
+function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,onLearn,learned=[],guideScan,onGuideScanClose}) {
  const key=`daywell-companion:${mode}:${user.id}`;
- const [look,setLook]=useState(()=>read(key+':look','logo'));
+ const [look,setLook]=useCompanionLook(key);
  const [history,setHistory]=useState(()=>readCompanionHistory(read(historyKey(key),''),user));
  const historyRef=useRef(history);
  const [sessionId,setSessionId]=useState(()=>randomId()),[storageError,setStorageError]=useState(false),[restored,setRestored]=useState(false);
@@ -78,6 +80,10 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
  },[key]);
  const [lastLanguage,setLastLanguage]=useState(()=>read(key+':last-language',navigator.language?.startsWith('ar')?'ar':'en'));
  const [open,setOpen]=useState(false),[voiceState,setVoiceState]=useState('idle'),[thinking,setThinking]=useState(false),[tools,setTools]=useState(null);
+ const [seenHelp,setSeenHelp]=useState(()=>read(key+':help-seen','')==='yes');
+ const learnHeading=useRef(null);
+ useEffect(()=>{if(guideScan){setOpen(true);setTools('add');}},[guideScan]);
+ useEffect(()=>{if(open&&tools==='learn')learnHeading.current?.focus({preventScroll:true});},[open,tools]);
  const [useAI,setUseAI]=useState(()=>read(key+':ai','on')==='on'),[aiAvailable,setAIAvailable]=useState(false),[aiReason,setAIReason]=useState(null),[aiNotice,setAINotice]=useState('');
  const remote=useRef(),requestGeneration=useRef(0),inFlight=useRef(false);
  useEffect(()=>{
@@ -91,8 +97,8 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
  const language=companionLanguage(preference,text,lastLanguage),ar=language==='ar',t=(en,arabic)=>ar?arabic:en;
  const state=voiceState!=='idle'?voiceState:thinking?'thinking':'idle';
  const stateLabel={idle:t('Here to help','جاهز ساعدك'),thinking:t('Thinking…','عم حضّر الجواب…'),preparing:t('Preparing voice…','عم حضّر الصوت…'),speaking:t('Speaking…','عم احكي…')}[state];
- useEffect(()=>{if(open&&window.matchMedia('(pointer:fine)').matches)input.current?.focus();},[open]);
- useEffect(()=>{if(open)bottom.current?.scrollIntoView({block:'nearest'});},[messages,open,thinking,viewport.height]);
+ useEffect(()=>{if(open&&!tools&&window.matchMedia('(pointer:fine)').matches)input.current?.focus();},[open]);
+ useEffect(()=>{if(open&&tools!=='learn')bottom.current?.scrollIntoView({block:'nearest'});},[messages,open,thinking,viewport.height]);
  useEffect(()=>()=>{clearTimeout(pending.current);remote.current?.abort();requestGeneration.current++;},[]);
  useEffect(()=>{
   const view=window.visualViewport;if(!view)return;
@@ -113,6 +119,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
  function clearDrafts(){conversation.current=null;setMessages(old=>old.map(m=>({...m,action:undefined,change:undefined})));}
  function ask(question,displayQuestion=question,forceLocal=false){
   if(!question.trim()||thinking||inFlight.current)return;
+  if(tools==='learn')setTools(null);
   inFlight.current=true;const generation=++requestGeneration.current;
   const nextLanguage=companionLanguage(preference,displayQuestion,lastLanguage);
   setLastLanguage(nextLanguage);save(key+':last-language',nextLanguage);setThinking(true);setText('');
@@ -143,7 +150,11 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
    }finally{if(generation===requestGeneration.current){inFlight.current=false;setThinking(false);pending.current=null;}}
   },80);
  }
- function close(){cancelPending();pending.current=null;setOpen(false);setTools(null);launcher.current?.focus();}
+ function close(){cancelPending();pending.current=null;setOpen(false);setTools(null);if(guideScan)onGuideScanClose();launcher.current?.focus({preventScroll:true});}
+ function openChat(){
+  setOpen(true);
+  if(!seenHelp){setSeenHelp(true);save(key+':help-seen','yes');setTools('learn');}
+ }
  function startDraft(type){clearDrafts();close();onAction(type,{},language);}
  function reviewMessage(message){
   if(inFlight.current)return;
@@ -194,14 +205,23 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
    {aiNotice&&<small className="companion-chat-note" role="status">{aiNotice}</small>}
    {tools==='history'&&<section className="companion-tools companion-history" aria-label={t('Recent chats','المحادثات الأخيرة')}><div className="companion-history-heading"><strong>{t('Recent chats','المحادثات الأخيرة')}</strong>{history.length>0&&<button type="button" onClick={newChat}><MessageSquarePlus size={15}/>{t('New chat','محادثة جديدة')}</button>}</div><small>{t('Saved on this browser for 30 days. Previous answers are snapshots.','محفوظة بهالمتصفح لـ٣٠ يوم. الأجوبة السابقة بتعكس وقت السؤال.')}</small>{history.length?history.map(saved=><div className="companion-history-row" key={saved.id}><button type="button" onClick={()=>restoreChat(saved)}><strong dir="auto">{saved.messages[0]?.question||saved.text||t('Unfinished chat','محادثة غير مكتملة')}</strong><small>{new Date(saved.updated).toLocaleDateString(ar?'ar-LB':'en-GB')} · {saved.context?.draft?t('Unfinished draft','مسودة غير محفوظة'):t('Conversation','محادثة')}</small></button><button type="button" aria-label={t('Delete chat','حذف المحادثة')} onClick={()=>deleteChat(saved.id)}><Trash2 size={14}/></button></div>):<div className="empty actionable-empty"><Character look={look==='logo'?'sage':look} className="empty-character"/><p>{t('No saved chats yet.','ما في محادثات محفوظة بعد.')}</p><button type="button" className="secondary" onClick={()=>{newChat();input.current?.focus();}}>{t('New chat','محادثة جديدة')}</button></div>}</section>}
    {tools==='examples'&&<CompanionExamples user={user} language={language} text={text} onChoose={example=>{setText(example);setTools(null);input.current?.focus();}}/>}
-   <div className="companion-chat-log" hidden={tools==='history'||tools==='examples'} role="log" aria-label={t('Conversation','المحادثة')} aria-live="polite" aria-busy={thinking}>
+   {tools==='learn'&&<section className="companion-tools companion-learn" aria-labelledby="companion-learn-title">
+    <h2 id="companion-learn-title" tabIndex={-1} ref={learnHeading}>{t('Hi, I’m Sage. What would you like to learn?','مرحبًا، أنا سيج. ماذا تريد أن تتعلّم؟')}</h2>
+    <div className="companion-learn-options">
+     {availableLearningTopics(user,mode).map(([id,en,arabic])=><button className="secondary" type="button" key={id}
+      onClick={()=>{close();onLearn?.(id);}}>{learned.includes(id)&&<><Check size={16} aria-hidden="true"/><span className="sr-only">{t('Completed','مكتمل')} </span></>}{ar?arabic:en}</button>)}
+     <button className="secondary" type="button" onClick={()=>{setTools(null);input.current?.focus();}}>{t('Just ask me','اسألني مباشرةً')}</button>
+    </div>
+   </section>}
+   <div className="companion-chat-log" hidden={tools==='history'||tools==='examples'||tools==='learn'} role="log" aria-label={t('Conversation','المحادثة')} aria-live="polite" aria-busy={thinking}>
     {restored&&<p className="companion-restored-note">{t('Reopened chat · Previous answers show saved snapshots. New questions use your current records. Review dates before saving an unfinished draft.','محادثة سابقة · الأجوبة القديمة بتعكس وقت السؤال. الأسئلة الجديدة بتستعمل سجلاتك الحالية. راجع التواريخ قبل حفظ أي مسودة.')}</p>}
     {!messages.length&&<div className="companion-welcome"><span className="companion-eyebrow">{t('A LITTLE CLARITY, EVERY DAY','شوي وضوح، كل يوم')}</span><h2>{t(`Hi, I’m ${avatar.name}.`,`أهلا، أنا ${avatar.name}.`)}</h2><small>{t('Plan your day, check your money, or prepare something to add.','رتّب نهارك، راجع مصاريك، أو حضّر عملية جديدة.')}</small></div>}
     {messages.map((message,i)=><React.Fragment key={i}><div className="companion-question" dir="auto"><span className="sr-only">{t('You','أنت')}: </span>{message.question}</div><Reply message={message} avatar={avatar} catalog={catalog} t={t} user={user} busy={thinking} onChoose={i===messages.length-1&&!thinking?(question,label)=>ask(question,label,true):undefined} mode={mode} onReview={()=>reviewMessage(message)} onDismiss={()=>{if(inFlight.current)return;conversation.current=null;setMessages(old=>old.map((m,index)=>index===i?{...m,action:undefined,change:undefined,dismissed:true}:m));input.current?.focus();}}/></React.Fragment>)}
     {thinking&&<div className="companion-thinking"><span/><span/><span/><small>{stateLabel}</small></div>}
     <span ref={bottom}/>
    </div>
-   <div className="companion-prompts">{visiblePrompts.map(([question,label])=><button type="button" key={question} disabled={thinking} onClick={()=>ask(question,ar?label:question)}>{ar?label:question}</button>)}{pageCount>1&&<button type="button" className="companion-more-prompts" aria-label={t('More suggestions','اقتراحات إضافية')} onClick={()=>setPromptPage(p=>p+1)}><RotateCw size={14}/></button>}</div>
+   {tools!=='learn'&&<><div className="companion-prompts">{visiblePrompts.map(([question,label])=><button type="button" key={question} disabled={thinking} onClick={()=>ask(question,ar?label:question)}>{ar?label:question}</button>)}{pageCount>1&&<button type="button" className="companion-more-prompts" aria-label={t('More suggestions','اقتراحات إضافية')} onClick={()=>setPromptPage(p=>p+1)}><RotateCw size={14}/></button>}</div>
+   <button type="button" className="text-button companion-guide-chip" onClick={()=>setTools('learn')}>{t('Help me learn','ساعدني على التعلّم')}</button></>}
    <div className="companion-bottom-tools"><button type="button" aria-expanded={tools==='examples'} onClick={()=>setTools(tools==='examples'?null:'examples')}><FileText size={15}/>{t('Examples','أمثلة')}</button><button type="button" aria-expanded={tools==='history'} onClick={()=>setTools(tools==='history'?null:'history')}><History size={15}/>{t('Recent chats','آخر المحادثات')}</button><button type="button" aria-expanded={tools==='add'} onClick={()=>setTools(tools==='add'?null:'add')}><Plus size={15}/>{t('Quick add','إضافة')}</button><button type="button" aria-expanded={tools==='dates'} onClick={()=>setTools(tools==='dates'?null:'dates')}><CalendarDays size={15}/>{t('Date range','فترة التقرير')}</button></div>
    {tools==='add'&&<section className="companion-tools companion-add-grid" aria-label={t('Quick add','إضافة سريعة')}>{Object.entries(actionNames).filter(([type])=>hasAccess(user,type==='task'?'tasks':'money')).map(([type,names])=><button type="button" key={type} onClick={()=>startDraft(type)}><Plus size={14}/>{names[ar?1:0]}</button>)}</section>}
    {tools==='add'&&mode==='live'&&hasAccess(user,'money')&&<ReceiptScan available={aiAvailable} busy={thinking} language={language} categories={workspaceMoneyCategories(data)} onReview={reviewReceipt}/>}
@@ -212,6 +232,6 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
    </div>
    <small className="companion-chat-note">{storageError?t('Chat could not be saved in this browser.','ما قدرنا نحفظ المحادثة بهالمتصفح.'):t('Based on your records · You review every draft','حسب سجلاتك · بتراجع كل مسودة قبل الحفظ')}</small>
   </section>}
-  <button ref={launcher} className={`companion-launcher${state==='speaking'?' is-speaking':''}`} aria-label={open?t('Close companion chat','إغلاق المحادثة'):t('Open Companion','افتح المساعد')} aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Character state={state} look={look} portrait={isPhone}/><span className="companion-launcher-label">{state==='idle'?(open?t('Close','إغلاق'):t('Ask '+avatar.name,'اسأل '+avatar.name)):stateLabel}</span></button>
+  <button ref={launcher} data-tour="companion-launcher" className={`companion-launcher${state==='speaking'?' is-speaking':''}`} aria-label={open?t('Close companion chat','إغلاق المحادثة'):t('Open Companion','افتح المساعد')} aria-expanded={open} onClick={()=>open?close():openChat()}><Character state={state} look={look} portrait={isPhone}/><span className="companion-launcher-label">{state==='idle'?(open?t('Close','إغلاق'):t('Ask '+avatar.name,'اسأل '+avatar.name)):stateLabel}</span></button>
  </div>;
 }

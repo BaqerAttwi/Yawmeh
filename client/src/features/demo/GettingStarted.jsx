@@ -6,7 +6,7 @@ import {DemoGuides} from './DemoGuides.jsx';
 import {gettingStartedSteps,guideStepReached,guideTopics} from '../../../../shared/getting-started.js';
 import './getting-started.css';
 
-export function GettingStarted({user,page,tab,overviewTab,can,open,onClose,onOpen,onNavigate,onTourChange,onStartRecord,firstTask,firstIncome,onTutorials,onTrailer}) {
+export function GettingStarted({language,user,page,tab,overviewTab,can,open,onClose,onOpen,onNavigate,onTourChange,onStartRecord,firstTask,firstIncome,onTutorials,onTrailer}) {
  const [view,setView]=useState('choices'),[index,setIndex]=useState(null),[completed,setCompleted]=useState(false);
  const [focus,setFocus]=useState('all');
  const [topic,setTopic]=useState('');
@@ -51,7 +51,7 @@ export function GettingStarted({user,page,tab,overviewTab,can,open,onClose,onOpe
    </div>
    <div className="start-here-choices"><button onClick={()=>begin('all')}><Compass size={24}/><strong>Guide me step by step</strong><small>{can('tasks')&&can('money')?'Cover Money and Tasks, then finish on Today.':'Cover your available features, then finish on Today.'}</small><span>Start full tour <ArrowRight size={15}/></span></button><button onClick={()=>setView(view==='videos'?'choices':'videos')} aria-expanded={view==='videos'}><Play size={24}/><strong>Watch, then try</strong><small>A first-day walkthrough, followed by short task and money tutorials. English / عربي captions.</small><span>{view==='videos'?'Hide videos':'Show videos'} <ArrowRight size={15}/></span></button></div>
    <div className="button-row">{onTutorials&&<button className="secondary" onClick={onTutorials}>Video tutorials</button>}{onTrailer&&<button className="secondary" onClick={onTrailer}>Watch demo</button>}</div>
-   {view==='videos'&&<section className="start-here-videos"><h3>Your first day, step by step</h3><p>Start in Settings, add your first record, then return to Today. Recorded in a demo workspace.</p><video controls playsInline preload="none" aria-label="Getting started walkthrough"><source src="/guides/getting-started.webm" type="video/webm"/><track kind="captions" src="/guides/getting-started.en.vtt" srcLang="en" label="English" default/><track kind="captions" src="/guides/getting-started.ar.vtt" srcLang="ar" label="العربية"/></video><DemoGuides can={can}/></section>}
+   {view==='videos'&&<section className="start-here-videos"><h3>Your first day, step by step</h3><p>Start in Settings, add your first record, then return to Today. Recorded in a demo workspace.</p><DemoGuides can={can} language={language}/></section>}
    <footer><button className="text-button" onClick={dismissGuide}>I’ll explore on my own</button><small>Look for the G Guide button in the sidebar or top bar.</small></footer>
   </dialog>}
   {step&&<section className="getting-started-coach" aria-label="Guided tour">

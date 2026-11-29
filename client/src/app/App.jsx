@@ -31,6 +31,8 @@ import {WorkspaceControls} from '../features/settings/WorkspaceControls.jsx';
 import {PasswordForm} from '../features/auth/PasswordForm.jsx';
 import {WorkspaceSkeleton} from '../features/auth/WorkspaceLoading.jsx';
 import {CompanionChat} from '../features/assistant/CompanionChat.jsx';
+import {CompanionLook} from '../features/assistant/CompanionLook.jsx';
+import {CompanionGuide} from '../features/demo/CompanionGuide.jsx';
 import {SavedItems} from '../features/money/SavedItems.jsx';
 import {CompanionChangeReview} from '../features/assistant/CompanionChangeReview.jsx';
 import {RecordStatus} from '../features/assistant/RecordStatus.jsx';
@@ -142,6 +144,12 @@ export default function App({session}){
  const [tutorials,setTutorials]=useState(false),[trailer,setTrailer]=useState(false),[overviewTab,setOverviewTab]=useState('checkin');
  const [transactionType,setTransactionType]=useState('');
  const [reportArea,setReportArea]=useState(null);
+ const learningKey=`daywell-companion:${mode}:${user.id}:learned`;
+ const [learning,setLearning]=useState(null),[guideScan,setGuideScan]=useState(false);
+ const [learned,setLearned]=useState(()=>{try{
+  const saved=JSON.parse(localStorage.getItem(learningKey));
+  return Array.isArray(saved)?saved:[];
+ }catch{return [];}});
  async function signOut(){try{await onLogout();}catch(e){setError(e.message);}}
  const [page,setPage]=useState('overview'),[data,setData]=useState(()=>{if(mode==='live')return visibleData(session.data,user);let saved;try{saved=JSON.parse(localStorage.getItem(demoKey));}catch{}return visibleData(saved||{...demoData(),settings:{name:user.name,email:''}},user);}),[launcher,setLauncher]=useState(false),[modal,setModal]=useState(null),[lastSaved,setLastSaved]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState(can('money')?(can('tasks')?'all':'money'):'tasks'),[tab,setTab]=useState('transactions'),[query,setQuery]=useState(''),[taskFilter,setTaskFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('');
  const mutationBusy=useRef(false),refreshLock=useRef(false);const [needsRefresh,setNeedsRefresh]=useState(false),[,tickClock]=useState(0);
@@ -228,7 +236,6 @@ export default function App({session}){
   }).sort((a,b)=>a.completed-b.completed||a.due.localeCompare(b.due));
  },[page,data.tasks,categoryFilter,taskFilter,current,query]);
  useEffect(()=>{if(mode==='demo'){try{localStorage.setItem(demoKey,JSON.stringify(data));}catch{setError('This browser could not save the demo records. Export your data before closing the page.');}}},[data,mode]);
- useEffect(()=>{window.scrollTo(0,0);},[page]);
  useEffect(()=>{if(categoryFilter&&!taskCategories.includes(categoryFilter))setCategoryFilter('');},[data.tasks,categoryFilter]);
  useEffect(()=>{
    if(!toast||busy)return;
@@ -479,11 +486,17 @@ export default function App({session}){
      if(nextPage==='reports'&&nextPage!==page)setReportArea(null);
      afterNavigate?.();
    };
-   if(nextPage===page)update();
-   else animateView(update);
+   if(nextPage===page&&!afterNavigate)update();
+   else animateView(update,true);
  }
- function animateView(update){
-   if(isPhone||!document.startViewTransition||document.querySelector('.workspace-tab-bar[data-stuck]')||
+ function animateView(update,resetScroll=false){
+   if(resetScroll&&window.scrollY!==0){
+     viewTransition.current?.skipTransition();
+     flushSync(update);
+     window.scrollTo({top:0,behavior:'instant'});
+     return;
+   }
+   if(isPhone||!document.startViewTransition||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches){
      update();
      return;
@@ -513,7 +526,6 @@ export default function App({session}){
        setOverviewTab('checkin');
        if(type==='task')setFirstTaskId(receipt?.id??null);
        else setShowFirstBalance(true);
-       window.scrollTo(0,0);
      });
    });
  }
@@ -531,8 +543,8 @@ export default function App({session}){
  const todayActions=isToday&&(can('money')||can('tasks'))&&<>
  <section className="today-actions" aria-label={t("Today's quick actions")}>
    <div className="button-row">
-     {can('money')&&<button type="button" className="primary" disabled={busy||needsRefresh} onClick={()=>open('transactionChoice')}><Plus size={17}/>{t("Add transaction")}</button>}
-     {can('tasks')&&<button type="button" className={can('money')?'secondary':'primary'} disabled={busy||needsRefresh} onClick={()=>open('task',{due:current})}><Plus size={17}/>{t("Add task")}</button>}
+     {can('money')&&<button type="button" data-tour="today-add" className="primary" disabled={busy||needsRefresh} onClick={()=>open('transactionChoice')}><Plus size={17}/>{t("Add transaction")}</button>}
+     {can('tasks')&&<button type="button" data-tour={can('money')?undefined:'today-add'} className={can('money')?'secondary':'primary'} disabled={busy||needsRefresh} onClick={()=>open('task',{due:current})}><Plus size={17}/>{t("Add task")}</button>}
      {can('money')&&<button type="button" className="secondary" disabled={busy||needsRefresh} onClick={()=>open('expense')}>{t("Log expense")}</button>}
    </div>
    {can('money')&&quickPurchases}
@@ -576,9 +588,10 @@ export default function App({session}){
  )}</nav>
  <div className="nav-label help-label">Help</div>
  <nav className="help-nav"><button type="button" aria-label="Guide" onClick={showGuide}><Compass size={16}/>Guide &amp; tutorials</button></nav>
- {!guideActive&&<CompanionChat data={data} user={user} date={current} mode={mode} isPhone={isPhone} onAction={openCompanionAction} onChangeReview={openChangeReview}/>}
+ {!guideActive&&<CompanionChat data={data} user={user} date={current} mode={mode} isPhone={isPhone} onAction={openCompanionAction} onChangeReview={openChangeReview}
+  onLearn={setLearning} learned={learned} guideScan={guideScan} onGuideScanClose={()=>setGuideScan(false)}/>}
  <div className="sidebar-bottom"><button data-tour="nav-settings" className={'settings-nav '+(page==='settings'?'active':'')} onClick={()=>go('settings')}><Settings size={18}/>Settings</button><div className="profile"><span className="avatar">{data.settings.name.slice(0,2).toUpperCase()}</span><div><strong>{data.settings.name}</strong><small>Personal account</small></div><button className="icon-button" aria-label="Account settings" onClick={()=>go('settings')}><MoreHorizontal size={19}/></button></div></div></aside>{isPhone&&sidebarOpen&&<button type="button" className="sidebar-scrim" aria-label="Close navigation backdrop" onClick={closeNavigation}/>}
- <div className="main-shell" inert={isPhone&&sidebarOpen?true:undefined}><header className="topbar"><div className="topbar-leading">{!isPhone&&<button ref={navigationToggle} type="button" className="sidebar-toggle" aria-label={sidebarOpen?'Close navigation':'Open navigation'} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}>{sidebarOpen?<X size={20}/>:<Menu size={20}/>}</button>}<div className="breadcrumb">Workspace <ChevronRight size={13}/><span>{pages[page].name}</span></div></div> <div className="topbar-actions">
+ <div className="main-shell" inert={isPhone&&sidebarOpen?true:undefined}><header className="topbar"><div className="topbar-leading">{!isPhone&&<button ref={navigationToggle} type="button" className="sidebar-toggle" aria-label={sidebarOpen?'Close navigation':'Open navigation'} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}>{sidebarOpen?<X size={20}/>:<Menu size={20}/>}</button>}<div className="breadcrumb">{t('Workspace')} <ChevronRight size={13}/><span>{t(pages[page].name)}</span></div></div> <div className="topbar-actions">
    <details className="topbar-menu sync-menu">
      <summary className="sync-status" title={lastSaved?'Last saved '+lastSaved.toLocaleTimeString():undefined}>
        {offline?<WifiOff size={17} aria-hidden="true"/>:needsRefresh||queued.some(record=>record.error)?<CircleAlert size={17} aria-hidden="true"/>:busy||queued.length?<RefreshCw size={17} aria-hidden="true"/>:<CheckCircle2 size={17} aria-hidden="true"/>}
@@ -617,8 +630,8 @@ export default function App({session}){
  </header>
  {page==='overview'&&<WorkspaceTabs as="nav" className="overview-tabs" label={t('Overview views')} selected={overviewTab} language={language}>
    {[['checkin','Today'],['dashboard','Dashboard'],['calendar','Calendar'],['review','Weekly review'],['history','History']].map(([key,title])=>
-     <button type="button" key={key} data-tour={key==='checkin'?'today-tab':undefined} className={overviewTab===key?'selected':''}
-       aria-current={overviewTab===key?'page':undefined} onClick={()=>{if(overviewTab!==key)animateView(()=>setOverviewTab(key));}}>{t(title)}</button>)}
+     <button type="button" key={key} data-tour={key==='checkin'?'today-tab':key==='history'?'history-tab':undefined} className={overviewTab===key?'selected':''}
+       aria-current={overviewTab===key?'page':undefined} onClick={()=>{if(overviewTab!==key)animateView(()=>setOverviewTab(key),true);}}>{t(title)}</button>)}
  </WorkspaceTabs>}
  {page==='overview'&&overviewTab==='dashboard'&&<div className="filterbar">
   <div className="dashboard-filters" role="group" aria-label={t('Dashboard filters')}>
@@ -633,19 +646,26 @@ export default function App({session}){
    {['Transactions','Savings','Goals','Items','Budgets','Subscriptions'].map(label=>{
     const key=label.toLowerCase();
     return <button type="button" key={key} aria-pressed={tab===key} className={tab===key?'selected':''}
-     onClick={()=>{if(tab!==key)animateView(()=>setTab(key));}}>{t(label)}</button>;
+     onClick={()=>{if(tab!==key)animateView(()=>setTab(key),true);}}>{t(label)}</button>;
    })}
  </WorkspaceTabs>}
  {page==='money'&&tab!=='transactions'&&<div className="filterbar">{transactionDates}</div>}
  {page==='tasks'&&<WorkspaceTabs className="segmented" label={t('Task filters')} selected={taskFilter} language={language}>
   {['all','today','pending','completed'].map(key=><button type="button" key={key} aria-pressed={taskFilter===key}
-   className={taskFilter===key?'selected':''} onClick={()=>setTaskFilter(key)}>{t(key[0].toUpperCase()+key.slice(1))}</button>)}
+   className={taskFilter===key?'selected':''} onClick={()=>{if(taskFilter!==key)animateView(()=>setTaskFilter(key),true);}}>{t(key[0].toUpperCase()+key.slice(1))}</button>)}
  </WorkspaceTabs>}
  {page==='reports'&&can('money')&&can('tasks')&&<WorkspaceTabs className="segmented" label={t('Report area')} selected={reportArea||'money'} language={language}>
   {[['money','Money'],['tasks','Tasks']].map(([key,label])=><button type="button" key={key} aria-pressed={(reportArea||'money')===key}
-   className={(reportArea||'money')===key?'selected':''} onClick={()=>setReportArea(key)}>{t(label)}</button>)}
+   className={(reportArea||'money')===key?'selected':''} onClick={()=>{if((reportArea||'money')!==key)animateView(()=>setReportArea(key),true);}}>{t(label)}</button>)}
  </WorkspaceTabs>}
- <GettingStarted firstTask={firstTask} firstIncome={firstIncome} onStartRecord={startFirstRecord} user={user} page={page} tab={tab} overviewTab={overviewTab} can={can} open={gettingStarted} onClose={()=>setGettingStarted(false)} onOpen={showGuide} onTutorials={()=>{setGettingStarted(false);showTutorials();}} onTrailer={()=>{setGettingStarted(false);showTrailer();}} onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})} onTourChange={setGuideActive}/>
+ <GettingStarted language={language||document.documentElement.lang} firstTask={firstTask} firstIncome={firstIncome} onStartRecord={startFirstRecord} user={user} page={page} tab={tab} overviewTab={overviewTab} can={can} open={gettingStarted} onClose={()=>setGettingStarted(false)} onOpen={showGuide} onTutorials={()=>{setGettingStarted(false);showTutorials();}} onTrailer={()=>{setGettingStarted(false);showTrailer();}} onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})} onTourChange={setGuideActive}/>
+ {learning&&<CompanionGuide key={learning} topic={learning} user={user} mode={mode} language={language||document.documentElement.lang} paused={guideScan||!!modal}
+  onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})}
+  onScan={()=>setGuideScan(true)} onFinish={topic=>{
+   const next=[...new Set([...learned,topic])];setLearned(next);
+   try{localStorage.setItem(learningKey,JSON.stringify(next));}catch{}
+  }}
+  onClose={()=>{setLearning(null);document.querySelector('[data-tour="companion-launcher"]')?.focus({preventScroll:true});}}/>}
  <div className="workspace-page-content">
  {offlineEnabled&&showOfflinePanel&&<OfflineQueue language={language||document.documentElement.lang} records={queued} ready={offlineReady} offline={offline} busy={busy} syncing={syncingOffline} onRetry={()=>void retrySync.current()}/>}
  {needsRefresh&&<div className="info-note" role="status">Refresh the latest records before making more changes.<button className="secondary" disabled={busy} onClick={refreshRecords}>Refresh records</button></div>}
@@ -693,9 +713,11 @@ export default function App({session}){
  </CurrencyReport>
  {tab==='transactions'&&<div className="money-overview-grid"><MonthlyMoney language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div>}
  </>}
- {page==='tasks'&&<><div className="stat-grid three"><Stat icon={CheckSquare} label="Completed" value={data.tasks.filter(t=>t.completed).length} foot="Completed tasks" color="green"/><Stat icon={CalendarDays} label="Due today" value={data.tasks.filter(t=>t.due===current&&!t.completed).length} foot="A little focus for today" color="blue"/><Stat icon={Target} label="Still to do" value={data.tasks.filter(t=>!t.completed).length} foot="One step at a time" color="purple"/></div><section className="card"><CardTitle title="Task list" subtitle="Filter and manage your tasks."/><div className="task-toolbar"><label className="category-filter"><span>Category</span><select aria-label="Filter tasks by category" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">All categories</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div><div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(firstTask?'Start with one task.':'No tasks match this view.')}>
+ {page==='tasks'&&<><div className="stat-grid three"><Stat icon={CheckSquare} label={t("Completed")} value={data.tasks.filter(t=>t.completed).length} foot={t("Completed tasks")} color="green"/><Stat icon={CalendarDays} label={t("Due today")} value={data.tasks.filter(t=>t.due===current&&!t.completed).length} foot={t("A little focus for today")} color="blue"/><Stat icon={Target} label={t("Still to do")} value={data.tasks.filter(t=>!t.completed).length} foot={t("One step at a time")} color="purple"/></div><section className="card"><CardTitle title={t("Task list")} subtitle={t("Filter and manage your tasks.")}/><div className="task-toolbar"><label className="category-filter"><span>{t("Category")}</span><select aria-label={t("Filter tasks by category")} value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">{t("All categories")}</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div><div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(firstTask?'Start with one task.':'No tasks match this view.')}>
    {firstTask?<><button type="button" className="secondary" onClick={()=>startFirstRecord('task')}>{t('Add my first task')}</button><button type="button" className="text-button" onClick={showGuide}>{t('Guide')}</button></>:
-    <button type="button" className="secondary" onClick={()=>{setQuery('');setTaskFilter('all');setCategoryFilter('');}}>{t('Clear filters')}</button>}
+    <button type="button" className="secondary" onClick={()=>animateView(()=>{
+     setQuery('');setTaskFilter('all');setCategoryFilter('');
+    },taskFilter!=='all')}>{t('Clear filters')}</button>}
   </Empty>}</div><button className="add-inline" onClick={()=>open('task')}><Plus size={15}/>Add a task</button></section><TaskCategoryBreakdown tasks={data.tasks} subtitle="All your tasks, grouped by category. Use Overview for a date-filtered summary."/></>}
 
  {page==='settings'&&<div className="settings-workspace">
@@ -709,6 +731,7 @@ export default function App({session}){
      <section className="settings-group" aria-labelledby="settings-device">
        <h2 id="settings-device"><Compass size={18} aria-hidden="true"/>Workspace</h2>
        <ThemePreference language={language||document.documentElement.lang}/>
+       <CompanionLook account={`daywell-companion:${mode}:${user.id}`} language={language||document.documentElement.lang}/>
        <InstallApp/>
        {user.role==='admin'&&<SetupStatus mode={mode} api={api}/>}
      </section>
@@ -720,9 +743,9 @@ export default function App({session}){
    </div>
  </div>}
 
- {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager mode={mode} api={api} onPreview={onPreview}/></Suspense>}
+ {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides language={language||document.documentElement.lang} can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
 function TransactionChoice({language,withTask,review,onChoose,onClose}){
  const t=workspaceText(language);

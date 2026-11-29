@@ -20,6 +20,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>assets.push(r.url()));
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'Try admin demo'}).click();
   await page.locator('.main-shell').waitFor();await page.waitForFunction(()=>localStorage.getItem('daywell-demo'));
+  assert.equal(assets.filter(url=>url.includes('/characters/')).length,0,'Default launcher uses the watch');
   const before=await page.evaluate(()=>localStorage.getItem('daywell-demo'));
   if(width<700)await page.getByRole('button',{name:'Open navigation',exact:true}).click();
   const guide=page.getByRole('button',{name:'Guide',exact:true});
@@ -43,7 +44,10 @@ try{
     if(!element)return true;
     const rect=element.getBoundingClientRect();
     return rect.top>=0&&rect.bottom<=innerHeight&&element.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
-   },target,{timeout:5000});
+   },target,{timeout:5000}).catch(async error=>{
+    await page.screenshot({path:`test-results/getting-started/blocked-${width}-${step.id}.png`});
+    throw new Error(`Guide target ${step.id} was blocked at ${width}×${height}`,{cause:error});
+   });
    assert.ok(await coach.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}));
    if(step.id==='income'){
     await page.screenshot({path:'test-results/getting-started/income-'+width+'.png'});
@@ -57,13 +61,13 @@ try{
   }
   await menu.waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('daywell-demo')),before,'tour must not create records');
   await menu.getByRole('button',{name:/Watch, then try/}).click();
-  const video=menu.getByLabel('Getting started walkthrough');assert.equal(await video.getAttribute('preload'),'none');
-  assert.equal(assets.filter(url=>url.includes('getting-started.webm')).length,0,'video must not load before playback');
-  await video.evaluate(el=>el.load());await page.waitForFunction(()=>document.querySelector('video[aria-label="Getting started walkthrough"]').readyState>=1);
-  assert.ok(await video.evaluate(el=>el.duration>50));
+  await menu.locator('.demo-guides summary').filter({hasText:'Full tour'}).click();
+  const video=menu.getByLabel('Full tour',{exact:true});assert.equal(await video.getAttribute('preload'),'none');
+  assert.equal(assets.filter(url=>url.includes('getting-started.en.mp4')).length,0,'video must not load before playback');
+  await video.evaluate(el=>el.load());await page.waitForFunction(()=>document.querySelector('video[aria-label="Full tour"]').readyState>=1);
+  assert.ok(await video.evaluate(el=>el.duration>1&&el.duration<60));
   await menu.getByRole('button',{name:'Close getting started',exact:true}).click();
   await page.reload();await page.getByRole('button',{name:'Try admin demo'}).click();await page.locator('.main-shell').waitFor();if(width<700){await page.locator('.sidebar-toggle').click();await page.locator('.sidebar').getByRole('button',{name:'Overview',exact:true}).click();}assert.equal(await page.locator('.start-here-banner').count(),0);
-  assert.equal(assets.filter(url=>url.includes('/characters/')).length,0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.close();console.log(`Getting started passed at ${width}px`);
  }

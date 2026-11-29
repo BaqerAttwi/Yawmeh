@@ -1,0 +1,7 @@
+.companion-learn {max-block-size:45dvh;overflow:auto}
+.companion-learn-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1)}
+.companion-learn-options button {min-block-size:44px;white-space:normal;overflow-wrap:anywhere}
+.companion-guide-chip {align-self:start;margin-inline:var(--space-3);font-size:var(--fs-sm);min-block-size:32px}
+.companion-coach {max-block-size:75dvh;overflow:auto}
+.companion-coach video,.demo-guides video {display:block;inline-size:100%;max-block-size:42dvh;background:var(--surface-2);border-radius:var(--radius-sm)}
+.companion-coach footer {flex-wrap:wrap}

@@ -18,6 +18,7 @@ const overviewPresets=[['today','Today'],['week','This week'],['month','This mon
 const convertedReports=['comparison','cash-flow','income','expenses','transactions'];
 const pageSize=25;
 const reportDates=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const arabicReportDates=new Intl.DateTimeFormat('ar',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const reportCounts=new Intl.NumberFormat('en-US');
 const reportPercent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
 
@@ -96,6 +97,7 @@ function BudgetReportSummary({report,language,catalog}){
  </MoneyPeriodSummary></div>;
 }
 function ReportDetails({data,user,current,reports,initialRange,initialPreset,onAddItem,onAddRecord,language,busy}){
+ const t=workspaceText(language);
  const [selected,setSelected]=useState(reports[0]?.id);
  const [preset,setPreset]=useState(initialPreset);
  const [range,setRange]=useState(initialRange);
@@ -122,22 +124,22 @@ function ReportDetails({data,user,current,reports,initialRange,initialPreset,onA
   if(id==='renewals'&&range.end<=current)changePreset('next-30');
  }
  return <div className="report-detail-body">
-   <label className="field"><span>Detailed report</span><select aria-label="Detailed report" value={definition.id} onChange={event=>chooseReport(event.target.value)}>
-    {reports.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
+   <label className="field"><span>{t('Detailed report')}</span><select aria-label={t('Detailed report')} value={definition.id} onChange={event=>chooseReport(event.target.value)}>
+    {reports.map(item=><option key={item.id} value={item.id}>{t(item.title)}</option>)}
    </select></label>
    <section className="card report-card" aria-labelledby="report-title">
     <header className="report-heading">
-     <div><h2 id="report-title">{definition.title}</h2><p>{definition.description}</p></div>
+     <div><h2 id="report-title">{t(definition.title)}</h2><p>{t(definition.description)}</p></div>
      <button type="button" className="secondary" disabled={!report?.rows.length}
-      onClick={()=>exportReport(report,definition.id,allDates?'all':start,allDates?'dates':end)}><Download size={16}/>Export CSV</button>
+      onClick={()=>exportReport(report,definition.id,allDates?'all':start,allDates?'dates':end)}><Download size={16}/>{t('Export CSV')}</button>
     </header>
     {!allDates&&<div className="report-filters">
-     <label className="field"><span>Period</span><select aria-label="Period" value={preset} onChange={event=>changePreset(event.target.value)}>
-      {presets.map(([id,label])=><option value={id} key={id}>{label}</option>)}
+     <label className="field"><span>{t('Period')}</span><select aria-label={t('Period')} value={preset} onChange={event=>changePreset(event.target.value)}>
+      {presets.map(([id,label])=><option value={id} key={id}>{t(label)}</option>)}
      </select></label>
-     <label className="field"><span>Start date</span><input type="date" value={start} max={end} onChange={event=>changeDate('start',event.target.value)}/></label>
-     <label className="field"><span>End date</span><input type="date" value={end} min={start} onChange={event=>changeDate('end',event.target.value)}/></label>
-     {convertedReports.includes(definition.id)&&<label className="field"><span>Report currency</span><select aria-label="Report currency" value={currency} onChange={event=>setCurrency(event.target.value)}>
+     <label className="field"><span>{t('Start date')}</span><input type="date" value={start} max={end} onChange={event=>changeDate('start',event.target.value)}/></label>
+     <label className="field"><span>{t('End date')}</span><input type="date" value={end} min={start} onChange={event=>changeDate('end',event.target.value)}/></label>
+     {convertedReports.includes(definition.id)&&<label className="field"><span>{t('Report currency')}</span><select aria-label={t('Report currency')} value={currency} onChange={event=>setCurrency(event.target.value)}>
       {catalog.map(item=><option key={item.code} value={item.code}>{currencyLabel(item)}</option>)}
      </select></label>}
     </div>}
@@ -152,14 +154,20 @@ function ReportDetails({data,user,current,reports,initialRange,initialPreset,onA
  </div>;
 }
 
-function summarizeReport(area,overview,display,topCategory){
+function summarizeReport(area,overview,display,topCategory,t){
  if(area==='tasks')return {
-  summary:`Completed in this period: ${reportCounts.format(overview.completed)}. Still open and due in this period: ${reportCounts.format(overview.open)}, including ${reportCounts.format(overview.overdue)} overdue.`,
+  summary:t('Completed in this period: {completed}. Still open and due in this period: {open}, including {overdue} overdue.',{
+   completed:reportCounts.format(overview.completed),open:reportCounts.format(overview.open),overdue:reportCounts.format(overview.overdue),
+  }),
   recommendation:overview.overdue?'Review one overdue task and decide whether to finish it or move it to a realistic date.':overview.open?'Pick one open task to tackle next and give it a realistic time estimate.':'Review what helped you finish your tasks and repeat it in your next plan.',
  };
  const {expenses,net}=overview;
- const difference=!Number.isFinite(net)?'A missing saved exchange rate keeps the app from calculating the difference.':net>0?`Income was ${display(net)} higher than spending.`:net<0?`Spending was ${display(-net)} higher than income.`:'Income and spending were equal.';
- const largest=topCategory?` ${topCategory[0]} was your largest spending category at ${display(topCategory[2])} (${reportPercent.format(topCategory[2]/expenses)} of spending).`:'';
+ const difference=!Number.isFinite(net)?t('A missing saved exchange rate keeps the app from calculating the difference.'):
+  net>0?t('Income was {amount} higher than spending.',{amount:display(net)}):
+  net<0?t('Spending was {amount} higher than income.',{amount:display(-net)}):t('Income and spending were equal.');
+ const largest=topCategory?' '+t('{category} was your largest spending category at {amount} ({share} of spending).',{
+  category:t(topCategory[0]),amount:display(topCategory[2]),share:reportPercent.format(topCategory[2]/expenses),
+ }):'';
  return {summary:difference+largest,recommendation:topCategory?`Review your ${topCategory[0]} purchases and pick one optional cost to reduce next period.`:
   !Number.isFinite(net)?'Check the original amounts in Balances by currency before setting a spending target.':'Keep recording expenses as they happen so your next report shows where your money went.'};
 }
@@ -214,17 +222,19 @@ function ReportExplanation({api,area,start,end,period}){
  </section>;
 }
 
-function ReportSummary({area,overview,display,expenseCategories,children}){
- const {summary,recommendation}=summarizeReport(area,overview,display,expenseCategories[0]);
+function ReportSummary({area,overview,display,expenseCategories,language,children}){
+ const t=workspaceText(language);
+ const {summary,recommendation}=summarizeReport(area,overview,display,expenseCategories[0],t);
  const money=area==='money';
  const series=money
   ?[['Income',overview.income,'income'],['Spending',overview.expenses,'expense']]
   :[['Completed',overview.completed,'success'],['Open and on schedule',overview.open-overview.overdue,'chart-2'],['Overdue',overview.overdue,'danger']];
  return <div className="report-summary">
   <p className="report-summary-facts">{summary}</p>
-  <ReportReviewChart title={money?'Income and spending':'Task status'} series={series} display={money?display:reportCounts.format} money={money}/>
+  <ReportReviewChart title={t(money?'Income and spending':'Task status')} series={series.map(([name,value,tone])=>[t(name),value,tone])}
+   display={money?display:reportCounts.format} money={money}/>
   <details className="report-breakdown">
-   <summary>Step-by-step review</summary>
+   <summary>{t('Step-by-step review')}</summary>
    <div className="report-breakdown-body">
     <ol className="report-review-steps">{money?<>
      <li><strong>Add recorded income and expenses separately.</strong> The totals use transactions in the selected dates through today. Currency conversions use the rates saved with each transaction.</li>
@@ -256,7 +266,8 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  const catalog=currencyCatalog(data.settings);
  const currency=data.settings?.home_currency||'USD';
  const overview=workspaceOverview(area,data,user,{start,end,current,currency});
- const period=overview?reportDates.formatRange(new Date(start),new Date(end)):'';
+ const dates=language==='ar'?arabicReportDates:reportDates;
+ const period=overview?dates.formatRange(new Date(start),new Date(end)):'';
  const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
   ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0).slice(0,5):[];
  const display=value=>formatMoney(value,currency,catalog);
@@ -266,16 +277,16 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  return <div className="reports-workspace">
   <section className="card report-overview" aria-labelledby="report-overview-title">
    <div className="report-overview-header">
-    <div><h2 id="report-overview-title">{area==='money'?'Money at a glance':'Tasks at a glance'}</h2>
+    <div><h2 id="report-overview-title">{t(area==='money'?'Money at a glance':'Tasks at a glance')}</h2>
      {overview&&<p>{period}</p>}
     </div>
-    <label className="field"><span>Period</span><select aria-label="Overview period" value={preset} onChange={event=>{
+    <label className="field"><span>{t('Period')}</span><select aria-label={t('Overview period')} value={preset} onChange={event=>{
      const next=event.target.value;
      setPreset(next);
      if(next==='date')setRange(reportPreset('today',current));
      if(next==='custom'&&overview)setRange(selectedRange);
     }}>
-     {overviewPresets.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+     {overviewPresets.map(([id,label])=><option key={id} value={id}>{t(label)}</option>)}
     </select></label>
    </div>
    {preset==='date'&&<div className="report-filters">
@@ -285,8 +296,8 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     <label className="field"><span>Start date</span><input type="date" value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
     <label className="field"><span>End date</span><input type="date" value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
    </div>}
-   {overview?<><dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories}>
+   {overview?<><dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
       {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end].join('|')} api={reportAPI} area={area} start={start} end={end} period={period}/>}
      </ReportSummary>
      :<Empty text={t(area==='money'?'No income or expenses recorded for this period.':'No task activity recorded for this period.')}>
@@ -295,7 +306,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
    </>:<p className="report-note" role="alert">Choose an ordered date range of up to 3,660 days.</p>}
   </section>
   <details className="card report-details" onToggle={event=>{if(event.currentTarget.open)setDetailsOpened(true);}}>
-   <summary>View detailed reports and export</summary>
+   <summary data-tour="report-details">{t('View detailed reports and export')}</summary>
    {detailsOpened&&<ReportDetails key={[area,preset,start,end].join('|')} data={data} user={user} current={current}
     reports={reports.filter(report=>report.area===area)} initialRange={overview?selectedRange:reportPreset('month',current)}
     initialPreset={overview?(preset==='date'?'custom':preset):'month'}

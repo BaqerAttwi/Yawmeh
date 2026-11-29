@@ -3,17 +3,18 @@ import {Ellipsis,Volume2,Compass} from 'lucide-react';
 import './assistant-icon.css';
 
 export const assistantLooks=[
- {id:'logo',label:'Framed Yawmeh logo',ar:'شعار يومي بإطار'},
- {id:'sage',label:'Classic Sage',ar:'Sage الكلاسيكي'},
- {id:'nova',label:'Classic Nova artwork',ar:'رسمة Nova الكلاسيكية'},
- {id:'pip',label:'Classic Pip artwork',ar:'رسمة Pip الكلاسيكية'},
+ {id:'logo',label:'Yawmeh logo',ar:'شعار يومِه'},
+ {id:'sage',label:'Sage',ar:'سيج'},
+ {id:'nova',label:'Nova',ar:'نوفا'},
+ {id:'pip',label:'Pip',ar:'بيب'},
 ];
 
 export function Character({state='idle',className='',look='logo',portrait=false}) {
  const artwork=look!=='logo'&&assistantLooks.some(option=>option.id===look)?look:null;
  const Badge=state==='speaking'?Volume2:state==='guide'?Compass:['thinking','preparing'].includes(state)?Ellipsis:null;
- if(portrait)return <i aria-hidden="true" className="companion-portrait" data-state={state}
-  style={{backgroundImage:`url(/characters/${artwork||'sage'}-wave.webp)`}}>
+ if(portrait)return <i aria-hidden="true" className="companion-portrait" data-state={state} data-look={artwork?'classic':'logo'}
+  style={artwork?{backgroundImage:`url(/characters/${artwork}-wave.webp)`}:undefined}>
+  {!artwork&&<img className="assistant-icon-logo" src="/branding/yawmeh-logo-192.webp" alt="" decoding="async"/>}
   {Badge&&<Badge className="assistant-icon-badge" strokeWidth={2}/>}
  </i>;
  return <i aria-hidden="true" className={`assistant-icon ${className}`} data-state={state} data-look={artwork?'classic':'logo'}>
