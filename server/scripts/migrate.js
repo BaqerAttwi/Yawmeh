@@ -8,7 +8,9 @@ import {hashPassword} from '../src/modules/auth/passwords.js';
 import {z} from 'zod';
 import {APP_ACCESS} from '../../shared/access.js';
 import {receiptSplitsSQL} from '../src/database/receipt-splits.js';
+import {launchSettingsSQL} from '../src/modules/system/launch-settings.js';
 export async function migrate() {
+  await pool.query(launchSettingsSQL);
   await pool.query(companionUsageSQL);
   const statements=[
     `CREATE TABLE IF NOT EXISTS settings (id INT PRIMARY KEY, name VARCHAR(100) NOT NULL DEFAULT 'Alex', email VARCHAR(254) NOT NULL DEFAULT '')`,

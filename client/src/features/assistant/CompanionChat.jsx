@@ -87,7 +87,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
   window.addEventListener('yawmeh:workspace-language',select);
   return()=>window.removeEventListener('yawmeh:workspace-language',select);
  },[key]);
- const [lastLanguage,setLastLanguage]=useState(()=>read(key+':last-language',navigator.language?.startsWith('ar')?'ar':'en'));
+ const [lastLanguage,setLastLanguage]=useState(()=>read(key+':last-language',document.documentElement.lang==='ar'?'ar':'en'));
  const [open,setOpen]=useState(false),[voiceState,setVoiceState]=useState('idle'),[thinking,setThinking]=useState(false),[tools,setTools]=useState(null);
  const [seenHelp,setSeenHelp]=useState(()=>read(key+':help-seen','')==='yes');
  const learnHeading=useRef(null);

@@ -1,5 +1,6 @@
 import {newPasswordSchema} from '../../../../shared/password-policy.js';
 import nodemailer from 'nodemailer';
+import {bilingualMail,deliverLaunchMail} from '../reminders/launch-mail.js';
 import {randomBytes} from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {z} from 'zod';
@@ -40,9 +41,14 @@ export async function sendWelcome(email,token,name){
  if(!result.accepted?.length)throw new Error('Invitation not accepted');
 }
 export async function sendReset(email,token){
- const url=new URL(process.env.APP_ORIGIN);url.pathname='/';url.search='';url.hash='reset='+token;
- const transport=nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),secure:process.env.SMTP_SECURE==='true',auth:process.env.SMTP_USER?{user:process.env.SMTP_USER,pass:process.env.SMTP_PASSWORD}:undefined,connectionTimeout:15000,socketTimeout:20000});
- await transport.sendMail({from:process.env.SMTP_FROM,to:email,subject:'Reset your yawmeh.me password',text:`Open this link to choose a new password:\n${url}\n\nThis link expires in 30 minutes and works once. If you did not request this, ignore this email.`});
+ const url=new URL('/sign-in',process.env.APP_ORIGIN);url.hash='reset='+token;
+ const delivered=await deliverLaunchMail(email,bilingualMail({
+  subject:'Reset your Yawmeh password / غيّر كلمة السرّ',
+  en:'Choose a new password within 30 minutes using this single-use link. Ignore this email if you didn’t request it.',
+  ar:'اختار كلمة سرّ جديدة خلال ٣٠ دقيقة بهالرابط اللي بيشتغل مرّة وحدة. إذا ما طلبت التغيير، تجاهل هالإيميل.',
+  link:url.href,
+ }));
+ if(!delivered)throw new Error('Reset email was not accepted.');
 }
 export function mountRecovery(router,{store,recovery,authenticate,clearCookie,send=sendReset,configured=recoveryConfigured}){
  const password=newPasswordSchema;

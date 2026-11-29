@@ -1,0 +1,19 @@
+[Unit]
+Description=Daily Yawmeh database backup
+After=network-online.target mariadb.service mysql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=daywell
+Group=daywell
+WorkingDirectory=/opt/daywell
+EnvironmentFile=/etc/daywell/daywell.env
+ExecStart=/usr/bin/node /opt/daywell/server/scripts/backup.js --daily
+UMask=0077
+TimeoutStartSec=20min
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/daywell/backups

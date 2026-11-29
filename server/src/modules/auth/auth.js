@@ -11,6 +11,11 @@ import {APP_ACCESS, hasAccess} from '../../../../shared/access.js';
 import {accountEnabled,accessExpiry,inactiveAccount} from '../../../../shared/account-access.js';
 import {mountSignup,sendSignupGreeting} from './signup.js';
 import {mountGoogle,googleConfigured} from './google.js';
+import {emailLimiter} from './email-limit.js';
+import {notifySignupOwner,sendApproval} from '../reminders/launch-mail.js';
+import {readLaunchSettings,writeLaunchSettings,launchSettingsSchema} from '../system/launch-settings.js';
+import {companionAILimits} from '../ai/companion.js';
+import {launchAIStatus} from '../ai/companion-usage.js';
 
 const email = z.string().trim().email().max(254).transform(v => v.toLowerCase());
 const access = z.array(z.enum(APP_ACCESS)).min(1, 'Select at least one app.').max(3).transform(v => [...new Set(v)]);
@@ -21,7 +26,7 @@ export const userSchema = z.object({
 const permissionsSchema = z.object({permissions: access, active: z.boolean(),payment_status:z.enum(['unpaid','paid']).optional(),access_expires_at:z.string().datetime().nullable().optional(), password:newPasswordSchema.optional()}).strict();
 const cookieName = 'daywell_session';
 const cookieOptions = () => ({httpOnly: true, sameSite: 'strict', secure: process.env.COOKIE_SECURE === 'true', path: '/'});
-const publicUser = u => ({id:u.id, name:u.name, email:u.email, role:u.role, active:accountEnabled(u),payment_status:u.payment_status||'unpaid',access_expires_at:accessExpiry(u.access_expires_at),email_verified:u.email_verified!==false&&u.email_verified!==0, permissions:u.role === 'admin' ? [...APP_ACCESS] : (typeof u.permissions === 'string' ? JSON.parse(u.permissions) : u.permissions)});
+const publicUser = u => ({id:u.id, name:u.name, email:u.email, role:u.role, active:accountEnabled(u),has_google:!!u.google_sub,payment_status:u.payment_status||'unpaid',access_expires_at:accessExpiry(u.access_expires_at),email_verified:u.email_verified!==false&&u.email_verified!==0, permissions:u.role === 'admin' ? [...APP_ACCESS] : (typeof u.permissions === 'string' ? JSON.parse(u.permissions) : u.permissions)});
 function readToken(req) {
   const raw = (req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
   return /^[a-f0-9]{64}$/.test(raw || '') ? raw : null;
@@ -29,14 +34,18 @@ function readToken(req) {
 
 export function mysqlAuthStore(db = pool) {
   return {
+    launchSettings:async()=>{const settings=await readLaunchSettings(db);const {daily}=companionAILimits(process.env);return {...settings,chat_daily:settings.chat_daily??daily,receipt_daily:settings.receipt_daily??daily,global_daily:settings.global_daily??100};},
+    saveLaunchSettings:value=>writeLaunchSettings(db,value),
+    launchAIStatus:()=>launchAIStatus(db),
     async findByEmail(value) {const [[user]] = await db.query('SELECT * FROM users WHERE email=?', [value]); return user;},
     async findById(id){const [[user]]=await db.query('SELECT * FROM users WHERE id=?',[id]);return user;},
-    async issueVerification(userId,hash){await db.query('INSERT INTO signup_verifications(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE)) ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at)',[hash,userId]);},
-    async verifyEmail(hash){const cx=await db.getConnection();try{await cx.beginTransaction();const [[token]]=await cx.query('SELECT user_id FROM signup_verifications WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',[hash]);if(!token){await cx.rollback();return false;}await cx.query('UPDATE users SET email_verified=1 WHERE id=?',[token.user_id]);await cx.query('DELETE FROM signup_verifications WHERE user_id=?',[token.user_id]);await cx.commit();return true;}catch(error){await cx.rollback();throw error;}finally{cx.release();}},
+    async ownerEmail(){const [[owner]]=await db.query("SELECT email FROM users WHERE role='admin' ORDER BY id LIMIT 1");return owner?.email;},
+    async issueVerification(userId,hash){await db.query('INSERT INTO signup_verifications(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 24 HOUR)) ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at)',[hash,userId]);},
+    async verifyEmail(hash){const cx=await db.getConnection();try{await cx.beginTransaction();const [[token]]=await cx.query('SELECT user_id FROM signup_verifications WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',[hash]);if(!token){await cx.rollback();return false;}await cx.query('UPDATE users SET email_verified=1 WHERE id=?',[token.user_id]);const [[user]]=await cx.query('SELECT active,email_verified,access_expires_at FROM users WHERE id=?',[token.user_id]);await cx.query('DELETE FROM signup_verifications WHERE user_id=?',[token.user_id]);await cx.commit();return {active:accountEnabled(user)};}catch(error){await cx.rollback();throw error;}finally{cx.release();}},
     async session(hash) {const [[user]] = await db.query('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [hash]); return user;},
     async findByGoogle(sub){const [[user]]=await db.query('SELECT * FROM users WHERE google_sub=?',[sub]);return user;},
-    async issueOAuthState(hash,verifier,nonce){await db.query('DELETE FROM oauth_states WHERE expires_at<=UTC_TIMESTAMP()');await db.query('INSERT INTO oauth_states(state_hash,code_verifier,nonce,expires_at) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 10 MINUTE))',[hash,verifier,nonce]);},
-    async consumeOAuthState(hash){const cx=await db.getConnection();try{await cx.beginTransaction();const [[row]]=await cx.query('SELECT code_verifier,nonce FROM oauth_states WHERE state_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',[hash]);await cx.query('DELETE FROM oauth_states WHERE state_hash=?',[hash]);await cx.commit();return row;}catch(error){await cx.rollback();throw error;}finally{cx.release();}},
+    async issueOAuthState(hash,verifier,nonce,sessionHash=null){await db.query('DELETE FROM oauth_states WHERE expires_at<=UTC_TIMESTAMP()');await db.query('INSERT INTO oauth_states(state_hash,code_verifier,nonce,delete_session,expires_at) VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 10 MINUTE))',[hash,verifier,nonce,sessionHash]);},
+    async consumeOAuthState(hash){const cx=await db.getConnection();try{await cx.beginTransaction();const [[row]]=await cx.query('SELECT code_verifier,nonce,delete_session FROM oauth_states WHERE state_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',[hash]);await cx.query('DELETE FROM oauth_states WHERE state_hash=?',[hash]);await cx.commit();return row;}catch(error){await cx.rollback();throw error;}finally{cx.release();}},
     async createSession(hash, userId, hours=8, passwordHash) {
       await db.query('DELETE FROM sessions WHERE expires_at<=UTC_TIMESTAMP()');
       // Serialize with password changes and administrator updates, even when
@@ -58,12 +67,14 @@ export function mysqlAuthStore(db = pool) {
     async revokeSession(userId,id){const [result]=await db.query('DELETE FROM sessions WHERE user_id=? AND token_hash=?',[userId,id]);return !!result.affectedRows;},
     async list() {const [rows] = await db.query('SELECT id,name,email,role,permissions,active,payment_status,access_expires_at,email_verified FROM users ORDER BY id'); return rows;},
     async create(value) {const [result] = await db.query('INSERT INTO users SET ?', {active:false,payment_status:'unpaid',access_expires_at:null,...value, permissions:JSON.stringify(value.permissions), role:'user'}); return result.insertId;},
-    async remove(id, email) {
+    async remove(id, email, verification) {
       const cx=await db.getConnection();
       try{
         await cx.beginTransaction();
-        const [[member]]=await cx.query('SELECT id,email,role FROM users WHERE id=? FOR UPDATE',[id]);
+        const [[member]]=await cx.query('SELECT id,email,role,password_hash,google_sub FROM users WHERE id=? FOR UPDATE',[id]);
         if(!member||member.role!=='user'||member.email!==email){await cx.rollback();return false;}
+        if(verification&&Object.entries(verification).some(([field,value])=>member[field]!==value)){await cx.rollback();return false;}
+        await cx.query('DELETE state FROM oauth_states state JOIN sessions s ON s.token_hash=state.delete_session WHERE s.user_id=?',[id]);
         for(const [table,prefix] of [['tasks','task:'],['subscriptions','subscription:']]){
           await cx.query(`DELETE log FROM reminder_log AS log JOIN ${table} AS record ON log.reminder_key LIKE CONCAT(?,record.id,':%') WHERE record.user_id=?`,[prefix,id]);
         }
@@ -71,6 +82,7 @@ export function mysqlAuthStore(db = pool) {
           await cx.query(`DELETE FROM ${table} WHERE user_id=?`,[id]);
         }
         await cx.query('DELETE FROM companion_usage WHERE scope LIKE ?',[`user:${id}:%`]);
+        await cx.query('DELETE FROM reminder_log WHERE reminder_key LIKE CONCAT(?, ?, ?)',['report:',id,':%']);
         const [result]=await cx.query("DELETE FROM users WHERE id=? AND role='user'",[id]);
         if(!result.affectedRows){await cx.rollback();return false;}
         await cx.commit();return true;
@@ -80,13 +92,16 @@ export function mysqlAuthStore(db = pool) {
       const dbx = await db.getConnection();
       try {
         await dbx.beginTransaction();
+        const [[previous]]=await dbx.query("SELECT name,email,active,email_verified FROM users WHERE id=? AND role='user' FOR UPDATE",[id]);
+        if(value.active&&previous&&!previous.email_verified){await dbx.rollback();return false;}
         const [result] = await dbx.query("UPDATE users SET permissions=?,active=? WHERE id=? AND role='user'", [JSON.stringify(value.permissions),value.active,id]);
         if(result.affectedRows&&value.payment_status!==undefined)await dbx.query("UPDATE users SET payment_status=? WHERE id=? AND role='user'",[value.payment_status,id]);
         if(result.affectedRows&&value.access_expires_at!==undefined)await dbx.query("UPDATE users SET access_expires_at=? WHERE id=? AND role='user'",[value.access_expires_at?new Date(value.access_expires_at).toISOString().slice(0,19).replace('T',' '):null,id]);
         if(result.affectedRows && value.password_hash) await dbx.query("UPDATE users SET password_hash=? WHERE id=? AND role='user'",[value.password_hash,id]);
         if(result.affectedRows) await dbx.query('DELETE FROM sessions WHERE user_id=?', [id]);
         if(result.affectedRows) await dbx.query('DELETE FROM password_resets WHERE user_id=?', [id]);
-        await dbx.commit(); return !!result.affectedRows;
+        await dbx.commit();
+        return result.affectedRows?{approval:value.active&&!previous?.active&&previous?.email_verified?previous:null}:false;
       } catch(error) {await dbx.rollback();throw error;} finally {dbx.release();}
     },
   };
@@ -137,9 +152,13 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions,signupOptio
   }
   const publicOptions=()=>({signup:true,google:googleConfigured(signupOptions.google?.env),ownerEmail:inactiveAccount.ownerEmail});
   router.get('/options',(req,res)=>res.json(publicOptions()));
-  mountSignup(router,{store,...signupOptions});
-  mountGoogle(router,{store,issueSession,sendGreeting:signupOptions.sendGreeting,...signupOptions.google});
-  router.post('/login',rateLimit({windowMs:15*60000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many login attempts. Try again in 15 minutes.'}}),async(req,res)=>{
+  const notifyOwner=signupOptions.notifyOwner||(async name=>notifySignupOwner(name,await store.ownerEmail?.()));
+  mountSignup(router,{store,...signupOptions,notifyOwner});
+  const clearSession=res=>res.clearCookie(cookieName,cookieOptions());
+  mountGoogle(router,{store,issueSession,authenticate,clearSession,sessionHash:req=>tokenHash(readToken(req)),sendGreeting:signupOptions.sendGreeting,notifyOwner,...signupOptions.google});
+  const loginLimitMessage='Too many login attempts. Try again in 15 minutes.';
+  router.post('/login',rateLimit({windowMs:15*60000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:loginLimitMessage}}),
+   emailLimiter({windowMs:15*60000,limit:8,error:loginLimitMessage}),async(req,res)=>{
     const input = z.object({email,password:z.string().min(1).max(128),remember:z.boolean().default(false)}).strict().parse(req.body);
     const user = await store.findByEmail(input.email);
     const valid = await verifyPassword(input.password,user?.password_hash || await dummyHash);
@@ -151,12 +170,25 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions,signupOptio
   });
   if(recoveryOptions)mountRecovery(router,{...recoveryOptions,store,authenticate,clearCookie:res=>res.clearCookie(cookieName,cookieOptions())});
   router.get('/me',authenticate,(req,res)=>res.json({user:req.user}));
+  router.delete('/account',authenticate,rateLimit({windowMs:15*60000,limit:5,standardHeaders:'draft-7',legacyHeaders:false}),async(req,res)=>{
+    if(req.user.role==='admin')return res.status(403).json({error:'The owner account cannot be deleted here.'});
+    const {password}=z.object({password:z.string().min(1).max(128)}).strict().parse(req.body);
+    const member=await store.findByEmail(req.user.email);
+    if(!member||!await verifyPassword(password,member.password_hash))return res.status(400).json({error:'Current password is incorrect.'});
+    if(!await store.remove(member.id,member.email,{password_hash:member.password_hash}))return res.status(409).json({error:'Account changed. Sign in and try again.'});
+    clearSession(res);res.json({ok:true});
+  });
   router.get('/sessions',authenticate,async(req,res)=>{const current=tokenHash(readToken(req));res.json({sessions:(await store.listSessions(req.user.id)).map(s=>({...s,current:s.id===current}))});});
   router.delete('/sessions/:id',authenticate,async(req,res)=>{const id=z.string().regex(/^[a-f0-9]{64}$/).parse(req.params.id);if(!await store.revokeSession(req.user.id,id))return res.status(404).json({error:'Session not found.'});if(id===tokenHash(readToken(req)))res.clearCookie(cookieName,cookieOptions());res.json({ok:true});});
   router.post('/logout',async(req,res)=>{const token=readToken(req);if(token) await store.deleteSession(tokenHash(token));res.clearCookie(cookieName,cookieOptions());res.json({ok:true});});
   const admin = express.Router();
   admin.use(requireAdmin);
   admin.get('/usage',async(req,res)=>res.json(await store.usage()));
+  admin.get('/launch-settings',async(req,res)=>res.json({settings:await store.launchSettings(),ai:await store.launchAIStatus()}));
+  admin.put('/launch-settings',async(req,res)=>{
+    await store.saveLaunchSettings(launchSettingsSchema.parse(req.body));
+    res.json({settings:await store.launchSettings(),ai:await store.launchAIStatus()});
+  });
   admin.get('/users',async(req,res)=>res.json({users:(await store.list()).map(publicUser)}));
   admin.post('/users',async(req,res)=>{
     const input=userSchema.parse(req.body);
@@ -180,8 +212,14 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions,signupOptio
     if(value.active&&value.access_expires_at&&new Date(value.access_expires_at).getTime()<=Date.now())return res.status(400).json({error:'Choose an access expiry in the future, or select ongoing access.'});
     const {password,...update}=value;
     if(password)update.password_hash=await hashPassword(password);
-    if(!await store.update(id,update))return res.status(404).json({error:'Member account not found. Administrator access cannot be changed here.'});
-    res.json({ok:true});
+    const result=await store.update(id,update);
+    if(!result)return res.status(404).json({error:'Member account not found. Administrator access cannot be changed here.'});
+    let approval;
+    if(result.approval){
+      try{approval=await (signupOptions.sendApproval||sendApproval)(result.approval.email,result.approval.name)?'sent':'not_configured';}
+      catch{approval='failed';console.error('Account approval email failed.');}
+    }
+    res.json({ok:true,approval});
   });
   admin.delete('/users/:id',async(req,res)=>{
     if(!/^[1-9]\d*$/.test(req.params.id)||!Number.isSafeInteger(Number(req.params.id)))return res.status(400).json({error:'Choose a valid account ID.'});

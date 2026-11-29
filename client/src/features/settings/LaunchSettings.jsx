@@ -1,0 +1,32 @@
+import React,{useEffect,useState} from 'react';
+
+export function LaunchSettings({api,language}){
+ const t=(en,ar)=>language==='ar'?ar:en;
+ const [settings,setSettings]=useState(null),[usage,setUsage]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ function update(result){setSettings(result.settings);setUsage(result.ai);}
+ useEffect(()=>{
+  let active=true;
+  api('/admin/launch-settings').then(result=>{if(active)update(result);}).catch(()=>{if(active)setStatus('error');});
+  return()=>{active=false;};
+ },[]);
+ async function save(event){
+  event.preventDefault();setBusy(true);setStatus('');
+  const values=Object.fromEntries(new FormData(event.currentTarget));
+  try{update(await api('/admin/launch-settings','PUT',{signup_mode:values.signup_mode,chat_daily:Number(values.chat_daily),receipt_daily:Number(values.receipt_daily),global_daily:Number(values.global_daily)}));setStatus('saved');}
+  catch{setStatus('error');}finally{setBusy(false);}
+ }
+ return <section className="card"><header className="card-heading"><h3>{t('New accounts and AI limits','الحسابات الجديدة وحدود الذكاء الاصطناعي')}</h3></header>
+ {settings&&<form className="settings-form" onSubmit={save}>
+  <label className="field"><span>{t('New accounts','الحسابات الجديدة')}</span><select name="signup_mode" defaultValue={settings.signup_mode}><option value="approval">{t('Needs approval','بحاجة لموافقة')}</option><option value="open">{t('Open','مفتوح')}</option></select></label>
+  {[
+   ['chat_daily',t('AI chat per user per day','طلبات دردشة لكلّ حساب بالنهار'),100],
+   ['receipt_daily',t('Receipt scans per user per day','مسح إيصالات لكلّ حساب بالنهار'),100],
+   ['global_daily',t('Total AI requests per day','مجموع طلبات الذكاء الاصطناعي بالنهار'),5000],
+  ].map(([name,label,max])=><label className="field" key={name}><span>{label}</span><input type="number" name={name} min="0" max={max} step="1" defaultValue={settings[name]} required/></label>)}
+  <p>{t('Set a limit to 0 to pause it. Deployment-wide AI settings still apply.','حطّ الحدّ صفر لتوقّف هالميزة. إعدادات السيرفر بعدها بتطبّق.')}</p>
+  <button className="secondary" disabled={busy}>{t('Save limits and account access','احفظ الحدود وإعدادات الدخول')}</button>
+ </form>}
+ {usage&&<p className="settings-form">{t(`Today: ${usage.total} total · ${usage.chat} chat · ${usage.receipt} scans`,`اليوم: ${usage.total} طلب بالمجموع · ${usage.chat} دردشة · ${usage.receipt} مسح إيصال`)}</p>}
+ {status&&<p className="settings-form" role={status==='error'?'alert':'status'}>{status==='error'?t('Couldn’t load or save launch settings.','ما قدرنا نحمّل أو نحفظ الإعدادات.'):t('Settings saved.','انحفظت الإعدادات.')}</p>}
+ </section>;
+}

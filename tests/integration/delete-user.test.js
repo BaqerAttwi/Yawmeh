@@ -35,6 +35,7 @@ test('database deletion protects owners, scopes cleanup, orders children first a
   if(['owner','missing','mismatch'].includes(scenario)){assert.equal(queries.length,1);continue;}
   for(const {sql,args} of queries.slice(1)){
    if(sql.includes('companion_usage'))assert.deepEqual(args,['user:2:%']);
+   else if(sql.includes('WHERE reminder_key LIKE CONCAT'))assert.deepEqual(args,['report:',2,':%']);
    else assert.equal(args.at(-1),2,'Every delete is scoped to the member');
   }
   if(scenario==='success'){

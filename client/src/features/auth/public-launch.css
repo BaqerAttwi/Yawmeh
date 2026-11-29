@@ -1,0 +1,22 @@
+.public-launch { inline-size:min(100% - 2rem, 68rem); margin-inline:auto; padding-block:1rem 3rem; }
+.launch-header,.launch-links { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; }
+.launch-header { justify-content:space-between; padding-block:1rem; }
+.launch-header img { object-fit:contain; }
+.launch-hero { background:var(--hero); color:var(--hero-fg); border-radius:var(--radius-card); padding:clamp(1.5rem,6vw,5rem); margin-block:1rem; }
+.launch-hero h1 { font-size:clamp(2rem,6vw,3.75rem); line-height:1.15; max-inline-size:20ch; margin-block:0 1.5rem; }
+.launch-benefits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-block:1rem; }
+.launch-benefits article,.launch-demo,.launch-legal { background:var(--surface); border-radius:var(--radius-card); padding:1.25rem; }
+.launch-legal { max-inline-size:52rem; margin-inline:auto; overflow-wrap:anywhere; }
+.launch-legal section { margin-block:1.25rem; }
+.launch-demo video { display:block; inline-size:min(100%,44rem); aspect-ratio:16/9; }
+.public-launch footer { margin-block-start:1.5rem; }
+.login-public-links { display:grid; gap:.75rem; margin-block-start:1rem; }
+.login-page { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.login-page .login-panel,.login-page .login-form-wrap { min-inline-size:0; }
+.login-page .login-form-wrap { overflow-wrap:anywhere; }
+.login-page .invite-note { display:block; }
+.login-page .login-links button { white-space:normal; }
+.login-page.login-recovery { grid-template-columns:minmax(0,1fr); }
+.account-pending>details { max-inline-size:100%; }
+@media (max-width:700px) { .launch-benefits { grid-template-columns:1fr; } }
+@media (max-width:700px) { .login-page { grid-template-columns:minmax(0,1fr); } }

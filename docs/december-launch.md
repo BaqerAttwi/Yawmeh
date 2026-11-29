@@ -1,0 +1,74 @@
+# December 15 launch checklist
+
+Feature freeze starts after this release. Keep subsequent changes to launch fixes.
+
+## Deploy and start the daily backup
+
+Set `APP_ORIGIN` to the public HTTPS origin and `OWNER_EMAIL` to the address that should receive service alerts. Use the production environment file on the server. Keep credentials out of Git and process arguments.
+
+Take and verify a backup before migrating. From a root shell on the server:
+
+```sh
+sudo install -d -m 0700 -o daywell -g daywell /opt/daywell/backups
+sudo systemd-run --wait --pipe --collect \
+  --property=User=daywell \
+  --property=WorkingDirectory=/opt/daywell \
+  --property=EnvironmentFile=/etc/daywell/daywell.env \
+  /usr/bin/node /opt/daywell/server/scripts/backup.js
+```
+
+Verify the exact path printed by the job using `sudo gzip -t '/opt/daywell/backups/<backup-file>.sql.gz'`. Keep this copy until the release is confirmed. After rebuilding the app and before restarting it, run the migration:
+
+```sh
+sudo systemd-run --wait --pipe --collect \
+  --property=User=daywell \
+  --property=WorkingDirectory=/opt/daywell \
+  --property=EnvironmentFile=/etc/daywell/daywell.env \
+  /usr/bin/node /opt/daywell/server/scripts/migrate.js
+sudo systemctl restart daywell
+curl --fail --show-error https://yawmeh.me/health
+```
+
+Install and run the timer:
+
+```sh
+sudo install -m 0644 /opt/daywell/deploy/daywell-backup.service /etc/systemd/system/
+sudo install -m 0644 /opt/daywell/deploy/daywell-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start daywell-backup.service
+sudo systemctl enable --now daywell-backup.timer
+systemctl list-timers daywell-backup.timer
+sudo journalctl -u daywell-backup.service -n 30 --no-pager
+```
+
+The job uses 03:15 Beirut time plus a randomized delay of up to 10 minutes. It removes matching dumps older than 14 days after a new dump succeeds. The backup directory must remain accessible only to the service account and administrators.
+
+## Restore into a separate schema first
+
+On a server where the database admin can use the local socket, set `backup` to an actual dump filename. Keep the drill database private.
+
+```bash
+set -euo pipefail
+backup='/opt/daywell/backups/<backup-file>.sql.gz'
+restore_db="yawmeh_restore_$(date -u +%Y%m%d_%H%M%S)"
+sudo gzip -t "$backup"
+sudo mariadb -e "CREATE DATABASE \`$restore_db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+sudo gzip -dc "$backup" | sudo mariadb --default-character-set=utf8mb4 "$restore_db"
+sudo mariadb "$restore_db" -e 'SHOW TABLES; SELECT COUNT(*) AS users FROM users; SELECT COUNT(*) AS transactions FROM entries; SELECT COUNT(*) AS tasks FROM tasks;'
+```
+
+Compare counts with those recorded at the backup time before pointing any service at the restored database. Test the restored app with the web server and outbound email disabled before using it to recover production data. Do the recovery in a maintenance window.
+
+## Email authentication and alert checks
+
+The public DNS check on 30 Nov 2026 Beirut time returned `v=DMARC1; p=none;` at `_dmarc.yawmeh.me`. The apex TXT query returned no SPF record. Keep one DMARC record and publish SPF and DKIM only for the confirmed sending domain. The app hostname alone does not identify the domain used by `SMTP_FROM` or the provider's envelope sender.
+
+| Field | Where to get the value |
+|---|---|
+| SPF TXT at the envelope sender's domain | Use the SMTP provider's exact SPF value. Merge authorized senders into one record if one exists. |
+| DKIM at `<selector>._domainkey.<sending domain>` | Use the exact TXT or CNAME target provided by the SMTP dashboard after domain verification. |
+| DMARC TXT at `_dmarc.yawmeh.me` | Existing value is `v=DMARC1; p=none;`. Verify alignment with the configured `From` domain before changing policy. |
+
+For a test registration, send verification, password reset and report emails to a mailbox you control. Use **Show original** or the equivalent header view and check SPF, DKIM and DMARC all pass and that the signed or envelope sender domain aligns with the visible From domain. Confirm the owner receives one signup notification and the member receives an approval notice. Check the owner alerts with an isolated test instance and a test mailbox. The app reports sustained 5xx responses and database reachability with an hourly throttle per alert type.
+
+Privacy policy and terms are **Draft, to be reviewed**. Fill `[COMPANY NAME]` and `[CONTACT EMAIL]`, confirm third-party processing and retention terms, and review both languages before launch. The `[PRICING]` section stays hidden.

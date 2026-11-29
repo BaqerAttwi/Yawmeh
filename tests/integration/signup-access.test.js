@@ -9,9 +9,9 @@ import {migrateSignup,signupGreeting} from '../../server/src/modules/auth/signup
 async function fixture(t){
  const users=[{id:1,name:'Owner',email:'owner@test.local',role:'admin',permissions:['money','tasks'],active:true,password_hash:await hashPassword('owner password')}],sessions=new Map([[tokenHash('a'.repeat(64)),1]]),states=new Map(),verifications=new Map(),greetings=[],googleCalls=[];
  let profile={sub:'google-person-123',email:'google@gmail.com',email_verified:true,name:'Google member',iss:'https://accounts.google.com'};
- const store={findById:async id=>users.find(u=>u.id===id),issueVerification:async(id,hash)=>{for(const [key,userId] of verifications)if(userId===id)verifications.delete(key);verifications.set(hash,id);},verifyEmail:async hash=>{const id=verifications.get(hash);if(!id)return false;verifications.delete(hash);users.find(u=>u.id===id).email_verified=true;return true;},findByEmail:async email=>users.find(u=>u.email===email),findByGoogle:async sub=>users.find(u=>u.google_sub===sub),session:async token=>users.find(u=>u.id===sessions.get(token)),create:async value=>{const user={...value,id:users.length+1,role:'user'};users.push(user);return user.id;},list:async()=>users,createSession:async(hash,id,hours,passwordHash)=>{const user=users.find(u=>u.id===id);if(!accountEnabled(user)||user.password_hash!==passwordHash)return false;sessions.set(hash,id);return true;},deleteSession:async hash=>sessions.delete(hash),update:async(id,value)=>{const user=users.find(u=>u.id===id&&u.role==='user');if(!user)return false;Object.assign(user,value);for(const [key,userId] of sessions)if(userId===id)sessions.delete(key);return true;},issueOAuthState:async(hash,code_verifier,nonce)=>states.set(hash,{code_verifier,nonce}),consumeOAuthState:async hash=>{const state=states.get(hash);states.delete(hash);return state;}};
+ const store={findById:async id=>users.find(u=>u.id===id),issueVerification:async(id,hash)=>{for(const [key,userId] of verifications)if(userId===id)verifications.delete(key);verifications.set(hash,id);},verifyEmail:async hash=>{const id=verifications.get(hash);if(!id)return false;verifications.delete(hash);users.find(u=>u.id===id).email_verified=true;return true;},findByEmail:async email=>users.find(u=>u.email===email),findByGoogle:async sub=>users.find(u=>u.google_sub===sub),session:async token=>users.find(u=>u.id===sessions.get(token)),create:async value=>{const user={...value,id:users.length+1,role:'user'};users.push(user);return user.id;},list:async()=>users,createSession:async(hash,id,hours,passwordHash)=>{const user=users.find(u=>u.id===id);if(!accountEnabled(user)||user.password_hash!==passwordHash)return false;sessions.set(hash,id);return true;},deleteSession:async hash=>sessions.delete(hash),update:async(id,value)=>{const user=users.find(u=>u.id===id&&u.role==='user');if(!user)return false;Object.assign(user,value);for(const [key,userId] of sessions)if(userId===id)sessions.delete(key);return true;},remove:async(id,email,expected)=>{const index=users.findIndex(u=>u.id===id&&u.email===email&&u.google_sub===expected.google_sub);if(index<0)return false;users.splice(index,1);for(const [key,userId] of sessions)if(userId===id)sessions.delete(key);return true;},issueOAuthState:async(hash,code_verifier,nonce,delete_session)=>states.set(hash,{code_verifier,nonce,delete_session}),consumeOAuthState:async hash=>{const state=states.get(hash);states.delete(hash);return state;}};
  const env={APP_ORIGIN:'https://yawmeh.me',GOOGLE_CLIENT_ID:'client-id',GOOGLE_CLIENT_SECRET:'private-google-secret',COOKIE_SECURE:'true'};
- const server=createApp({db:{},authStore:store,recoveryOptions:null,signupOptions:{sendGreeting:async(...args)=>{greetings.push(args);return true;},google:{env,makeClient:options=>({getToken:async input=>{googleCalls.push({options,input});return {tokens:{id_token:'verified-token'}};},verifyIdToken:async input=>{assert.equal(input.audience,'client-id');return {getPayload:()=>profile};}})}}}).listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close();});
+ const server=createApp({db:{},authStore:store,recoveryOptions:null,signupOptions:{notifyOwner:async()=>true,sendGreeting:async(...args)=>{greetings.push(args);return true;},google:{env,makeClient:options=>({getToken:async input=>{googleCalls.push({options,input});return {tokens:{id_token:'verified-token'}};},verifyIdToken:async input=>{assert.equal(input.audience,'client-id');return {getPayload:()=>profile};}})}}}).listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close();});
  const base=`http://127.0.0.1:${server.address().port}`;
  const call=(path,method='GET',body,cookie)=>fetch(base+'/api'+path,{method,redirect:'manual',headers:{'content-type':'application/json',...(cookie?{cookie}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const start=async()=>{const response=await call('/auth/google');const url=new URL(response.headers.get('location'));const state=url.searchParams.get('state');profile.nonce=url.searchParams.get('nonce');return {state,url,cookie:response.headers.get('set-cookie').split(';')[0]};};
@@ -27,15 +27,15 @@ test('public signup accepts only name/email/password, stores a hash, greets once
  assert.equal((await f.call('/auth/login','POST',{email:user.email,password:input.password})).status,403);
  assert.equal((await f.call('/auth/login','POST',{email:user.email,password:'wrong'})).status,401);
  const token=f.greetings[0][2];assert.equal(f.verifications.has(tokenHash(token)),true);assert.equal(f.verifications.has(token),false);assert.equal(user.email_verified,false);
- assert.equal((await f.call('/auth/verify-email?token='+token)).headers.get('location'),'/#auth=verified');assert.equal(user.email_verified,true);assert.equal(user.active,false);
- assert.equal((await f.call('/auth/verify-email?token='+token)).headers.get('location'),'/#auth=verification_failed');
+ assert.equal((await f.call('/auth/verify-email?token='+token)).headers.get('location'),'/sign-in#verify='+token);assert.equal(user.email_verified,false);assert.deepEqual(await (await f.call('/auth/verify-email','POST',{token})).json(),{verified:true,active:false});assert.equal(user.email_verified,true);assert.equal(user.active,false);
+ assert.deepEqual(await (await f.call('/auth/verify-email','POST',{token})).json(),{verified:false,active:false});
 });
 
 test('only owner can grant unpaid members ongoing or timed access; expired sessions are denied',async t=>{
  const f=await fixture(t);await f.call('/auth/signup','POST',{name:'Member',email:'member@test.local',password:'12345678'});
  const grant={permissions:['tasks'],active:true,payment_status:'unpaid',access_expires_at:new Date(Date.now()+3600000).toISOString()};
  assert.equal((await f.call('/admin/users/2','PATCH',grant,'daywell_session='+'a'.repeat(64))).status,400,'Unverified email cannot be activated');
- await f.call('/auth/verify-email?token='+f.greetings[0][2]);
+ await f.call('/auth/verify-email','POST',{token:f.greetings[0][2]});
  assert.equal((await f.call('/admin/users/2','PATCH',grant)).status,401);
  assert.equal((await f.call('/admin/users/2','PATCH',{...grant,access_expires_at:'2020-01-01T00:00:00.000Z'},'daywell_session='+'a'.repeat(64))).status,400);
  assert.equal((await f.call('/admin/users/2','PATCH',grant,'daywell_session='+'a'.repeat(64))).status,200);
@@ -72,7 +72,7 @@ test('signup migration deactivates existing members once and preserves subsequen
  const columns=new Set(),queries=[];const db={query:async(sql,args)=>{queries.push(sql);if(sql.startsWith('SELECT COLUMN_NAME'))return [columns.has(args[1])?[{}]:[]];if(sql.startsWith('ALTER TABLE'))columns.add(sql.split(' ')[5]);return [{}];}};
  await migrateSignup(db);const first=queries.filter(sql=>sql.startsWith('UPDATE users'));assert.deepEqual(first,["UPDATE users SET active=0 WHERE role='user'"]);
  queries.length=0;await migrateSignup(db);assert.equal(queries.some(sql=>sql.startsWith('UPDATE users')),false);
- const greeting=signupGreeting('<script>','https://yawmeh.me');assert.doesNotMatch(greeting.html,/<script>/);assert.match(greeting.text,/yawmehme@gmail.com/);assert.doesNotMatch(greeting.text,/#reset=|password:/);
+ const greeting=signupGreeting('<script>','https://yawmeh.me');assert.doesNotMatch(greeting.html,/<script>/);assert.ok(greeting.text.includes('https://yawmeh.me/sign-in'));assert.doesNotMatch(greeting.text,/#reset=|password:/);
 });
 
 test('unverified and expired members are blocked; explicit ongoing grants and owners stay available',()=>{
@@ -83,4 +83,35 @@ test('unverified and expired members are blocked; explicit ongoing grants and ow
  assert.equal(accountEnabled({...member,access_expires_at:new Date(now+1000).toISOString()},now),true);
  assert.equal(accountEnabled({...member,access_expires_at:'invalid'},now),false);
  assert.equal(accountEnabled({...member,role:'admin',access_expires_at:'2020-01-01T00:00:00Z'},now),true);
+});
+
+
+test('Google deletion requires a signed-in member, matching provider identity and unused state',async t=>{
+ const f=await fixture(t);
+ const signup=await f.start();
+ await f.call('/auth/google/callback?code=signup&state='+signup.state,'GET',null,signup.cookie);
+ f.users[1].active=true;
+ const signIn=await f.start();
+ const signedIn=await f.call('/auth/google/callback?code=signin&state='+signIn.state,'GET',null,signIn.cookie);
+ const session=signedIn.headers.getSetCookie().find(value=>value.startsWith('daywell_session=')).split(';')[0];
+ const startDelete=async()=>{
+  const response=await f.call('/auth/google/delete','POST',{},session);
+  assert.equal(response.status,200);
+  const url=new URL((await response.json()).url);
+  assert.equal(url.searchParams.get('prompt'),'select_account');
+  f.setProfile({nonce:url.searchParams.get('nonce'),sub:'google-person-123'});
+  return {state:url.searchParams.get('state'),cookie:response.headers.get('set-cookie').split(';')[0]};
+ };
+ const reject=await startDelete();
+ f.setProfile({sub:'another-google-user'});
+ const rejected=await f.call('/auth/google/callback?code=wrong&state='+reject.state,'GET',null,reject.cookie);
+ assert.equal(rejected.headers.get('location'),'/sign-in#auth=delete_failed');
+ assert.equal(f.users.length,2);
+ const deletion=await startDelete();
+ const callback='/auth/google/callback?code=delete&state='+deletion.state;
+ const deleted=await f.call(callback,'GET',null,deletion.cookie);
+ assert.equal(deleted.headers.get('location'),'/sign-in#auth=deleted');
+ assert.equal(f.users.length,1);
+ assert.equal((await f.call('/auth/me','GET',null,session)).status,401);
+ assert.match((await f.call(callback,'GET',null,deletion.cookie)).headers.get('location'),/google_failed/);
 });

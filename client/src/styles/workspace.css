@@ -146,7 +146,7 @@ html:has(.app-shell) {
 }
 @supports (backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px)) {
   .workspace-tab-bar {
-    background:color-mix(in srgb,var(--surface) 75%,transparent);
+    background:color-mix(in srgb,var(--surface) 88%,transparent);
     -webkit-backdrop-filter:blur(12px) saturate(1.4);
     backdrop-filter:blur(12px) saturate(1.4);
   }

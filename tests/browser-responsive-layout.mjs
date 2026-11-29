@@ -21,7 +21,12 @@ records.budgets.push({id:998,user_id:1,title:longItemTitle,amount:100,start:data
 records.entries.push({...records.entries[3],id:997,title:longItemTitle,amount:-100,currency:'USD',exchange_rate:89000},
  {...records.entries[3],id:998,title:'معاملة كبيرة بالدولار',amount:987654321,currency:'USD',exchange_rate:89000},
  {...records.entries[3],id:999,title:'معاملة كبيرة بالليرة',amount:987654321,currency:'LBP',exchange_rate:89000});
-const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[],list:async()=>[user]},recoveryOptions:null}).listen(0,'127.0.0.1');
+const settings={signup_mode:'approval',chat_daily:10,receipt_daily:10,global_daily:100};
+const ai={total:0,chat:0,receipt:0};
+const authStore={session:async()=>user,listSessions:async()=>[],list:async()=>[user],
+ launchSettings:async()=>settings,launchAIStatus:async()=>ai,usage:async()=>({activity:[],counts:{},ai_requests_month:0}),
+};
+const server=createApp({db:memoryDatabase(records,[user]),authStore,recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port,issues=[];
 const sizes=[[320,640],[360,800],[390,844],[700,900],[1280,900]]
@@ -38,7 +43,6 @@ try {
   if(look)await context.addInitScript(look=>localStorage.setItem('daywell-companion:live:1:look',look),look);
   await context.route('https://**/*',route=>route.abort());
   await context.route('**/api/system/status',route=>route.fulfill({json:{database:{reachable:true,ready:true,missing:[]},email:{configured:false},ai:{},timezone:'Asia/Beirut'}}));
-  await context.route('**/api/admin/usage',route=>route.fulfill({json:{activity:[],counts:{},ai_requests_month:0}}));
   if(rtl)await context.addInitScript(()=>{
    localStorage.setItem('yawmeh:workspace-language:live:1','ar');
    localStorage.setItem('daywell-companion:live:1:language','ar');
@@ -101,8 +105,8 @@ try {
    },{selector,longBudgetTitle});
    if(problems.length)issues.push({width,height,rtl,colorScheme,name,problems});
   }
-  await page.goto(url);
-  await page.getByRole('heading',{name:'Welcome back.'}).waitFor();
+  await page.goto(url+'/sign-in?lang='+(rtl?'ar':'en'));
+  await page.getByRole('heading',{name:rtl?'أهلا فيك من جديد':'Welcome back.'}).waitFor();
   await checkLogo('.login-story .brand-logo','yawmeh-logo-512.webp',512);
   assert.deepEqual(await page.locator('link[rel="icon"]').evaluateAll(icons=>icons.map(icon=>[icon.getAttribute('href'),icon.type,icon.sizes.value])),[
    ['/branding/favicon-32.png','image/png','32x32'],
@@ -111,10 +115,10 @@ try {
   await check('Login');
   const links=page.locator('.login-links button');
   for(const button of await links.all())assert.ok((await button.boundingBox()).height>=44);
-  await page.getByRole('button',{name:'Create an account',exact:true}).click();
-  await page.getByRole('heading',{name:'Create your account',exact:true}).waitFor();
+  await page.getByRole('button',{name:rtl?'اعمل حساب':'Create an account',exact:true}).click();
+  await page.getByRole('heading',{name:rtl?'اعمل حسابك':'Create your account',exact:true}).waitFor();
   await check('Sign-up');
-  await page.getByRole('button',{name:'Already have an account? Sign in',exact:true}).click();
+  await page.getByRole('button',{name:rtl?'عندك حساب؟ سجّل دخول':'Already have an account? Sign in',exact:true}).click();
   await context.addCookies([{name:'daywell_session',value:'a'.repeat(64),url}]);
   await page.reload();
   await page.locator('.workspace-page-header').waitFor();
@@ -242,6 +246,10 @@ try {
    if(name==='Reports')await page.locator('.reports-workspace').waitFor();
    await check(name);
    if(name==='Settings'){
+    const signupMode=page.locator('select[name="signup_mode"]');
+    await signupMode.waitFor();
+    assert.equal(await signupMode.inputValue(),'approval');
+    await page.getByText(rtl?'اليوم: 0 طلب بالمجموع · 0 دردشة · 0 مسح إيصال':'Today: 0 total · 0 chat · 0 scans',{exact:true}).waitFor();
     const form=page.locator('.currency-home');
     const select=form.getByRole('combobox',{name:'Home currency'});
     const save=form.getByRole('button',{name:'Save home currency'});

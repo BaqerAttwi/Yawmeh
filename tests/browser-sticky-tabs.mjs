@@ -74,7 +74,7 @@ try{
   await closeChat();
   await launcher.click();
   assert.equal(await learn.count(),0);
-  await panel.locator('.companion-guide-chip').click();
+  await panel.getByRole('button',{name:ar?'ساعدني على التعلّم':'Help me learn',exact:true}).click();
   await learn.getByRole('button',{name:ar?'المهام':'Tasks',exact:true}).click();
   const coach=page.locator('.companion-coach');
   await coach.waitFor();
@@ -89,12 +89,12 @@ try{
   assert.equal(await video.getAttribute('poster'),`/guides/create-task.${language}.webp`);
   await coach.getByRole('button',{name:ar?'سكّر':'Close',exact:true}).click();
   await launcher.click();
-  await panel.locator('.companion-guide-chip').click();
+  await panel.getByRole('button',{name:ar?'ساعدني على التعلّم':'Help me learn',exact:true}).click();
   await learn.getByRole('button',{name:ar?'مكتمل المهام':'Completed Tasks'}).waitFor();
   await closeChat();
   async function chooseTopic(en,arabic){
    await launcher.click();
-   await panel.locator('.companion-guide-chip').click();
+   await panel.getByRole('button',{name:ar?'ساعدني على التعلّم':'Help me learn',exact:true}).click();
    await learn.getByRole('button',{name:ar?arabic:en,exact:true}).click();
    await coach.waitFor();
   }
@@ -183,7 +183,7 @@ try{
      selectedContrast:ratio(rgba(getComputedStyle(selected).color),rgba(getComputedStyle(selected,'::before').backgroundColor))};
    });
    assert.equal(result.border,before,section+' border while sticky');
-   assert.ok(Math.abs(result.alpha-.75)<.02);
+   assert.ok(Math.abs(result.alpha-.88)<.02);
    assert.equal(result.shadow,'none');
    assert.match(result.blur,/blur\(12px\) saturate\(1.4\)/);
    assert.ok(result.contrast>=4.5&&result.selectedContrast>=4.5,JSON.stringify(result));
@@ -261,7 +261,10 @@ try{
   await page.locator('[data-tour="nav-money"]').evaluate(button=>button.click());
   await page.locator('[data-tour="add-expense"]').click();
   const expense=page.locator('dialog[open]');
-  await expense.getByRole('checkbox',{name:ar?'احفظه كعنصر كمان':'Also save as an item'}).check();
+  await expense.getByRole('checkbox',{name:ar?'احفظه كعنصر كمان':'Also save as an item'}).check().catch(async error=>{
+   error.message+=' '+JSON.stringify(await page.locator('dialog').evaluateAll(dialogs=>dialogs.map(dialog=>({open:dialog.open,title:dialog.querySelector('h2')?.textContent}))));
+   throw error;
+  });
   const tip=expense.locator('.info-note.form-guide-steps');
   assert.ok((await tip.textContent()).startsWith(ar?'أنا نوفا.':'I’m Nova.'));
   assert.match(await tip.locator('.guide-avatar .assistant-icon-artwork').evaluate(el=>getComputedStyle(el).backgroundImage),/nova-wave/);

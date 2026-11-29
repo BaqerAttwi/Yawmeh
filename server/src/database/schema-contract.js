@@ -1,6 +1,7 @@
 // Required columns for the current Daywell application.
-export const REQUIRED_SCHEMA = { signup_verifications:["token_hash","user_id","expires_at"], oauth_states:["state_hash","code_verifier","nonce","expires_at"], password_resets: ["token_hash","user_id","expires_at"],
+export const REQUIRED_SCHEMA = { signup_verifications:["token_hash","user_id","expires_at"], oauth_states:["state_hash","code_verifier","nonce","delete_session","expires_at"], password_resets: ["token_hash","user_id","expires_at"],
   "companion_usage": ["scope","requests"],
+  "launch_settings": ["id","signup_mode","chat_daily","receipt_daily","global_daily"],
   "settings": [
     "id",
     "name",

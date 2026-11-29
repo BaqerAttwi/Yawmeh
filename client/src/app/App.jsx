@@ -41,6 +41,8 @@ import {useRecordReviewViewport} from '../features/assistant/useRecordReviewView
 import {canReviewChange,changeCandidates,changeTable,companionChangeSchema} from '../../../shared/companion-changes.js';
 
 import {Stat,CardTitle,Empty,Donut,Field} from '../components/ui.jsx';
+import {LaunchSettings} from '../features/settings/LaunchSettings.jsx';
+import {AccountTrust} from '../features/settings/AccountTrust.jsx';
 import {SetupStatus} from '../features/settings/SetupStatus.jsx';
 import {mutateAndRefresh,SaveStateError} from '../lib/mutation.js';
 import {canSyncOffline,newOfflineEntry,offlineAccount,offlineKind,pendingEntries,queueChanged,rememberOfflineAccount,retryableEntryError,storeOfflineEntry,syncOfflineEntries} from '../lib/offline-entries.js';
@@ -58,7 +60,7 @@ import '../styles/insights.css';
 import React,{lazy,Suspense,useState,useEffect,useRef,useMemo} from 'react';
 import {flushSync} from 'react-dom';
 
-import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,Coffee,ShoppingBag,Repeat,Mail,Check,LogOut,Download,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
+import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,Coffee,ShoppingBag,Repeat,Mail,Check,LogOut,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
 import {balances,cents,today,periodSummary,checkEntry,nextRenewal,daysUntil,DEFAULT_TASK_CATEGORIES,taskCategory} from '../../../shared/domain.js';
 import {demoData} from '../features/demo/data.js';
 import {entrySchema,expenseItem,schemas,taskCategorySchema} from '../../../shared/validation.js';
@@ -157,7 +159,7 @@ function Workspace({session}){
   return Array.isArray(saved)?saved:[];
  }catch{return [];}});
  async function signOut(){try{await onLogout();}catch(e){setError(e.message);}}
- const [page,setPage]=useState('overview'),[data,setData]=useState(()=>{if(mode==='live')return visibleData(session.data,user);let saved;try{saved=JSON.parse(localStorage.getItem(demoKey));}catch{}return visibleData(saved||{...demoData(),settings:{name:user.name,email:''}},user);}),[launcher,setLauncher]=useState(false),[modal,setModal]=useState(null),[lastSaved,setLastSaved]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState(can('money')?(can('tasks')?'all':'money'):'tasks'),[tab,setTab]=useState('transactions'),[query,setQuery]=useState(''),[taskFilter,setTaskFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('');
+ const [page,setPage]=useState(()=>{const view=new URLSearchParams(location.hash.slice(1)).get('view');if(view==='users'&&user.role==='admin'){history.replaceState(null,'',location.pathname+location.search);return 'users';}return 'overview';}),[data,setData]=useState(()=>{if(mode==='live')return visibleData(session.data,user);let saved;try{saved=JSON.parse(localStorage.getItem(demoKey));}catch{}return visibleData(saved||{...demoData(),settings:{name:user.name,email:''}},user);}),[launcher,setLauncher]=useState(false),[modal,setModal]=useState(null),[lastSaved,setLastSaved]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState(can('money')?(can('tasks')?'all':'money'):'tasks'),[tab,setTab]=useState('transactions'),[query,setQuery]=useState(''),[taskFilter,setTaskFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('');
  const mutationBusy=useRef(false),refreshLock=useRef(false);const [needsRefresh,setNeedsRefresh]=useState(false),[,tickClock]=useState(0);
  const offlineMoney=mode==='live'&&can('money'),offlineTasks=mode==='live'&&can('tasks');
  const offlineEnabled=offlineMoney||offlineTasks;
@@ -519,7 +521,6 @@ function Workspace({session}){
    }).catch(()=>{});
  }
  const filteredEntries=data.entries.filter(e=>e.date>=start&&e.date<=end&&(!query||[e.title,...entryCategories(e),...(e.splits||[]).map(line=>line.title),e.note].join(' ').toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
- function exportData(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`yawmeh-${current}.json`;a.click();URL.revokeObjectURL(url);notify('Data exported');}
  const taskIndex=useMemo(()=>{const parts=new Map(),parents=new Set();for(const part of data.subtasks){const rows=parts.get(part.task_id)||[];rows.push(part);parts.set(part.task_id,rows);}for(const task of data.tasks)if(task.previous_task_id)parents.add(task.previous_task_id);return {parts,parents};},[data.subtasks,data.tasks]);
  const isToday=page==='overview'&&overviewTab==='checkin';
  const firstTask=can('tasks')&&!data.tasks.length&&!data.cancelled_tasks.length;
@@ -739,11 +740,11 @@ function Workspace({session}){
        <ThemePreference language={language||document.documentElement.lang}/>
        <CompanionLook language={language||document.documentElement.lang}/>
        <InstallApp/>
-       {user.role==='admin'&&<SetupStatus mode={mode} api={api}/>}
+       {user.role==='admin'&&<SetupStatus mode={mode} api={api}/>}{user.role==='admin'&&mode==='live'&&<LaunchSettings api={api} language={language||document.documentElement.lang}/>}
      </section>
      <section className="settings-group" aria-labelledby="settings-account">
        <h2 id="settings-account"><Users size={18} aria-hidden="true"/>Account and devices</h2>
-       <section className="card"><CardTitle title="Your account & access" subtitle={mode==='demo'?'You’re using sample data in a demo workspace.':'Your records are private to your account.'}/><div className="settings-form"><div className="connection-line"><span>Signed in as</span><strong>{user.email}</strong></div><div className="connection-line"><span>Role</span><span className="badge low">{user.role==='admin'?'Owner':'Family member'}</span></div><div className="access-chips">{user.permissions.filter(p=>p!=='assistant').map(p=><span key={p}><Check size={11}/>{APP_LABELS[p]}</span>)}</div><p className="muted">{user.role==='admin'?'Manage user accounts and app permissions in Users & access.':'To change your access or reset a password, contact your administrator.'}</p><button className="secondary" onClick={signOut}><LogOut size={15}/>Sign out</button><hr/><PasswordForm kind="change" request={api} disabled={mode!=='live'} onDone={signOut}/><hr/><button className="secondary" onClick={exportData}><Download size={15}/>Export my data (JSON)</button><p className="muted">Only your records from apps you can access are included.</p></div></section>
+       <section className="card"><CardTitle title="Your account & access" subtitle={mode==='demo'?'You’re using sample data in a demo workspace.':'Your records are private to your account.'}/><div className="settings-form"><div className="connection-line"><span>Signed in as</span><strong>{user.email}</strong></div><div className="connection-line"><span>Role</span><span className="badge low">{user.role==='admin'?'Owner':'Family member'}</span></div><div className="access-chips">{user.permissions.filter(p=>p!=='assistant').map(p=><span key={p}><Check size={11}/>{APP_LABELS[p]}</span>)}</div><p className="muted">{user.role==='admin'?'Manage user accounts and app permissions in Users & access.':'To change your access or reset a password, contact your administrator.'}</p><button className="secondary" onClick={signOut}><LogOut size={15}/>Sign out</button><hr/><PasswordForm kind="change" language={language||document.documentElement.lang} request={api} disabled={mode!=='live'} onDone={signOut}/><hr/><AccountTrust api={api} user={user} data={data} current={current} mode={mode} language={language||document.documentElement.lang}/></div></section>
        <Sessions api={api} mode={mode}/>
      </section>
    </div>

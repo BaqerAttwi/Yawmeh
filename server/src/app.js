@@ -26,8 +26,9 @@ import {mountPlanner} from './modules/planning/routes.js';
 import {PlannerError,checkUnassignedWithdrawal} from '../../shared/planner.js';
 import {existingOfflineRecord,offlineSyncId} from './modules/offline-sync.js';
 import {insertReceiptSplits} from './database/receipt-splits.js';
+import {launchHealth} from './modules/system/launch-health.js';
 
-export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions={recovery:recoveryStore(db)},signupOptions,speechOptions,companionOptions,trustProxy=trustedProxies()}={}) {
+export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions={recovery:recoveryStore(db)},signupOptions,speechOptions,companionOptions,trustProxy=trustedProxies(),health=launchHealth(db)}={}) {
  const app=express();
  const indexFile=new URL('../../dist/index.html',import.meta.url);
  const index=existsSync(indexFile)?readFileSync(indexFile,'utf8'):null;
@@ -40,13 +41,14 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
  }
  app.set('trust proxy',trustProxy);
  app.disable('x-powered-by');
+ app.use(health.monitor);
  app.use(helmet({contentSecurityPolicy:{directives:{'style-src':["'self'","'unsafe-inline'",'https://fonts.googleapis.com'],'font-src':["'self'",'https://fonts.gstatic.com'],'script-src':scriptSources,'media-src':["'self'",'blob:'],'upgrade-insecure-requests':null}}}));
  app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
  app.use('/api',rateLimit({windowMs:60000,limit:120,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many requests. Wait a minute and try again.'}}));
  app.use('/api',protectMutation);
  const parseJSON=express.json({limit:'64kb'});
  app.use((req,res,next)=>req.method==='POST'&&/^\/api\/companion\/receipt\/?$/i.test(req.path)?next():parseJSON(req,res,next));
- app.get('/api/health',async(req,res)=>{try{await db.query('SELECT id FROM users LIMIT 1');res.json({database:true});}catch{res.status(503).json({database:false});}});
+ app.get(['/health','/api/health'],health.respond);
  const auth=createAuth(authStore,recoveryOptions,signupOptions);
  app.use('/api/auth',auth.router);
  app.use('/api',auth.authenticate);

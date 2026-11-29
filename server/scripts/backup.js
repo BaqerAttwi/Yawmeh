@@ -1,7 +1,8 @@
 import 'dotenv/config';
 import {spawn} from 'node:child_process';
 import {existsSync,createWriteStream} from 'node:fs';
-import {mkdir,rename,unlink,stat,writeFile} from 'node:fs/promises';
+import {mkdir,rename,unlink,stat,readdir} from 'node:fs/promises';
+import {basename,dirname} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import {createGzip} from 'node:zlib';
 import {resolve} from 'node:path';
@@ -27,4 +28,17 @@ export async function backup(){
   return target;
  }catch(error){child.kill();await unlink(temporary).catch(()=>{});throw error;}
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))backup().catch(error=>{console.error(error.message);process.exitCode=1;});
+async function dailyBackup(){
+ const target=await backup(),dir=dirname(target),database=process.env.MYSQL_DATABASE||'daywell';
+ const pattern=new RegExp('^'+database+'-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z\\.sql\\.gz$');
+ const cutoff=Date.now()-14*86400000;
+ for(const file of await readdir(dir,{withFileTypes:true})){
+  if(!file.isFile()||file.name===basename(target)||!pattern.test(file.name))continue;
+  const path=resolve(dir,file.name);
+  if((await stat(path)).mtimeMs<cutoff)await unlink(path);
+ }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const run=process.argv.includes('--daily')?dailyBackup:backup;
+ run().catch(error=>{console.error(error.message);process.exitCode=1;});
+}

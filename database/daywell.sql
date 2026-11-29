@@ -6,6 +6,14 @@ CREATE DATABASE IF NOT EXISTS `daywell` CHARACTER SET utf8mb4 COLLATE utf8mb4_un
 USE `daywell`;
 SET NAMES utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `launch_settings` (
+ `id` TINYINT UNSIGNED PRIMARY KEY,
+ `signup_mode` ENUM('approval','open') NOT NULL DEFAULT 'approval',
+ `chat_daily` SMALLINT UNSIGNED NULL,
+ `receipt_daily` SMALLINT UNSIGNED NULL,
+ `global_daily` SMALLINT UNSIGNED NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS `settings` (
  `id` INT PRIMARY KEY,
  `name` VARCHAR(100) NOT NULL DEFAULT 'Alex',
@@ -220,6 +228,7 @@ CREATE TABLE IF NOT EXISTS `oauth_states` (
  `state_hash` CHAR(64) PRIMARY KEY,
  `code_verifier` VARCHAR(128) NOT NULL,
  `nonce` VARCHAR(128) NOT NULL,
+ `delete_session` CHAR(64) NULL,
  `expires_at` DATETIME NOT NULL,
  INDEX (`expires_at`)
 ) ENGINE=InnoDB;
