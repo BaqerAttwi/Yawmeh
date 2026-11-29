@@ -71,6 +71,7 @@ const arabic={
  'More':'المزيد','Open navigation':'افتح التنقّل','Phone navigation':'التنقّل على الهاتف','Overview views':'عروض النظرة العامة',
  'Money views':'عروض المال','Dashboard filters':'مرشحات لوحة المعلومات','All overview':'النظرة العامة الكاملة',
  'Task filters':'مرشحات المهام','Report area':'مجال التقرير',
+ 'All':'الكل','Pending':'قيد الانتظار',
  'Quick add':'إضافة سريعة','Add something to your task list.':'أضف شيئًا إلى قائمة مهامك.',
  'Guide':'الدليل','Loading…':'جارٍ التحميل…','Start with one task.':'ابدأ بمهمة واحدة.',
  'Start by recording your first transaction.':'ابدأ بتسجيل معاملتك الأولى.',

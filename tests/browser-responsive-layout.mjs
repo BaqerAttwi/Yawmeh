@@ -222,7 +222,7 @@ try {
   }
   await go('Money');
   for(const tab of ['Transactions','Savings','Goals','Items','Budgets','Subscriptions']){
-   await page.locator('.filterbar').getByRole('button',{name:t(tab),exact:true}).click();
+   await page.getByRole('group',{name:t('Money views')}).getByRole('button',{name:t(tab),exact:true}).click();
    if(tab==='Transactions'){
     const negative=page.locator('.transaction-register tr').filter({hasText:longItemTitle}).locator('.register-amount');
     assert.equal(await negative.textContent(),'−$100.00');

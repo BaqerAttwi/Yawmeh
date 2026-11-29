@@ -5,7 +5,6 @@
 .report-overview-header p{color:var(--text);font-size:var(--fs-sm);line-height:1.55;margin-top:5px}
 .report-overview-header .field{margin:0;min-width:0}
 .report-overview-header select{min-height:42px;max-width:100%}
-.report-area{margin:0 22px 14px;width:fit-content}
 .report-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);margin:0;padding:10px 22px var(--space-5)}
 .report-metrics>div{background:var(--surface-2);border-radius:var(--radius-md);padding:14px;min-width:0}
 .report-metrics dt{font-size:var(--fs-sm);color:var(--text)}
@@ -76,7 +75,6 @@
 
 @media(max-width:480px){
  .report-overview-header{flex-wrap:wrap;padding-inline:14px}
- .report-area{margin-inline:14px}
  .report-metrics{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:var(--space-2);padding:var(--space-2) 14px 14px}
  .report-metrics>div{padding:10px}
  .report-summary,.report-details>summary{padding-inline:14px}

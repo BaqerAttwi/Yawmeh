@@ -15,7 +15,6 @@ const presets=[
  ['quarter','Quarter to date'],['year','Year to date'],['next-30','Next 30 days'],['custom','Custom dates'],
 ];
 const overviewPresets=[['today','Today'],['week','This week'],['month','This month'],['last-month','Last month'],['year','This year'],['date','Specific date'],['custom','Custom dates']];
-const areas=[['money','Money'],['tasks','Tasks']];
 const convertedReports=['comparison','cash-flow','income','expenses','transactions'];
 const pageSize=25;
 const reportDates=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -244,15 +243,13 @@ function ReportSummary({area,overview,display,expenseCategories,children}){
  </div>;
 }
 
-export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,language,busy}){
+export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,language,busy,selectedArea}){
  const t=workspaceText(language);
  const reports=reportsFor(user);
- const choices=areas.filter(([id])=>reports.some(report=>report.area===id));
- const [selected,setSelected]=useState(choices[0]?.[0]);
  const [preset,setPreset]=useState('month');
  const [range,setRange]=useState(()=>reportPreset('month',current));
  const [detailsOpened,setDetailsOpened]=useState(false);
- const area=choices.some(([id])=>id===selected)?selected:choices[0]?.[0];
+ const area=reports.some(report=>report.area===selectedArea)?selectedArea:reports[0]?.area;
  if(!area)return null;
  const selectedRange=preset==='custom'||preset==='date'?range:reportPreset(preset,current);
  const {start,end}=selectedRange;
@@ -281,9 +278,6 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
      {overviewPresets.map(([id,label])=><option key={id} value={id}>{label}</option>)}
     </select></label>
    </div>
-   {choices.length>1&&<div className="segmented report-area workspace-tabs" role="group" aria-label={t('Report area')}>
-    {choices.map(([id,label])=><button type="button" key={id} aria-pressed={area===id} className={area===id?'selected':''} onClick={()=>setSelected(id)}>{t(label)}</button>)}
-   </div>}
    {preset==='date'&&<div className="report-filters">
     <label className="field"><span>Report date</span><input type="date" value={start} onChange={event=>setRange({start:event.target.value,end:event.target.value})}/></label>
    </div>}

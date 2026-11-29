@@ -145,7 +145,7 @@ try{
   assert.equal(calls.length,4);
   if(await page.locator('.app-shell').evaluate(el=>el.classList.contains('sidebar-closed')))await page.locator('.sidebar-toggle').click();
   await page.locator('.sidebar').getByRole('button',{name:'Money',exact:true}).click();
-  await page.locator('.filterbar').getByRole('button',{name:'Items',exact:true}).click();
+  await page.getByRole('group',{name:'Money views'}).getByRole('button',{name:'Items',exact:true}).click();
   assert.equal(await page.locator('.saved-item-category').count(),12);
   await page.getByRole('region',{name:'Groceries',exact:true}).getByRole('button',{name:'Add item to Groceries'}).click();
   assert.equal(await dialog.locator('[name=category]').inputValue(),'Groceries');

@@ -73,7 +73,7 @@ try{
    return items.some(item=>item.title==='Coffee shortcut check'&&item.amount===4.5)&&
     entries.some(entry=>entry.title==='Coffee shortcut check'&&entry.type==='expense'&&entry.amount===4.5);
   });
-  await page.locator('.filterbar').getByRole('button',{name:'Subscriptions',exact:true}).click();
+  await page.getByRole('group',{name:'Money views'}).getByRole('button',{name:'Subscriptions',exact:true}).click();
   await page.getByRole('button',{name:'Subscription',exact:true}).click();
   await dialog.locator('[name=title]').fill('Example subscription');
   await dialog.getByRole('button',{name:'Step-by-step guide',exact:true}).click();

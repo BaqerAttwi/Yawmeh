@@ -115,8 +115,8 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 
 .workspace-page-header {padding-block:var(--space-2);margin-block-end:var(--space-4)}
 .app-shell .workspace-page-header .page-heading {margin-block-end:var(--space-2)}
-.workspace-page-header .filterbar {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0;border:0}
-.workspace-page-header .date-range {margin:0}
+.main-shell main>.filterbar {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-block:0 var(--space-4);border:0}
+.main-shell main>.filterbar .date-range {margin:0}
 .dashboard-filters {display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1)}
 .dashboard-filters button {
   min-block-size:34px;padding:var(--space-1) var(--space-3);
@@ -134,16 +134,32 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 }
 .app-shell .segmented button:hover,.app-shell .overview-tabs button:hover {color:var(--text)}
 .app-shell .segmented button.selected,.app-shell .overview-tabs button.selected {background:transparent;border-block-end-color:var(--accent-strong);color:var(--text);font-weight:600}
-.app-shell :is(.workspace-page-header,.reports-workspace,.task-toolbar) .workspace-tabs {
-  display:flex;flex:0 1 auto;flex-flow:row nowrap;align-items:center;gap:var(--space-1);inline-size:fit-content;max-inline-size:100%;
-  overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-sm);
-  padding:3px;margin-block-end:var(--space-1);background:var(--surface);scroll-padding-inline:3px;
+html:has(.app-shell) {
+  --workspace-tabs-inset:0px;
+  scroll-padding-block-start:calc(var(--workspace-tabs-height,0px) + var(--workspace-tabs-inset));
 }
-.app-shell :is(.workspace-page-header,.reports-workspace,.task-toolbar) .workspace-tabs button {
+.workspace-page-header:has(+ .workspace-tab-anchor) {margin-block-end:0}
+.workspace-tab-anchor {block-size:0}
+.workspace-tab-bar {
+  position:sticky;inset-block-start:var(--workspace-tabs-inset);z-index:10;
+  padding-block:var(--space-1);margin-block-end:var(--space-3);
+  background:var(--bg);border-block-end:1px solid transparent;
+}
+.workspace-tab-bar[data-stuck] {border-block-end-color:var(--border)}
+.workspace-tab-bar[data-stuck]::before {
+  content:"";position:absolute;inset-block-end:100%;inset-inline:0;
+  block-size:var(--workspace-tabs-inset);background:inherit;pointer-events:none;
+}
+.app-shell .workspace-tab-bar .workspace-tabs {
+  display:flex;flex:0 1 auto;flex-flow:row nowrap;align-items:center;gap:var(--space-1);inline-size:fit-content;max-inline-size:100%;
+  overflow-x:auto;border:0;border-radius:0;
+  padding:0 var(--space-1);margin:0;background:transparent;scroll-padding-inline:var(--space-1);
+}
+.app-shell .workspace-tab-bar .workspace-tabs button {
   flex:0 0 auto;inline-size:auto;min-block-size:36px;padding:var(--space-1) var(--space-3);margin:0;
   border:0;border-radius:var(--radius-pill);font-size:var(--fs-sm);
 }
-.app-shell :is(.workspace-page-header,.reports-workspace,.task-toolbar) .workspace-tabs button.selected {
+.app-shell .workspace-tab-bar .workspace-tabs button.selected {
   position:relative;isolation:isolate;background:transparent;color:light-dark(var(--hero-fg),var(--on-brand));font-weight:600;
 }
 .workspace-tabs button.selected::before {
@@ -153,6 +169,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
 .workspace-tabs button.selected:focus-visible {outline-color:light-dark(var(--hero-fg),var(--on-brand));outline-offset:-4px}
 @media(max-width:700px) {
   html:has(.app-shell) {
+    --workspace-tabs-inset:env(safe-area-inset-top,0px);
     --phone-navigation-size:calc(64px + env(safe-area-inset-bottom,0px));
     --phone-bar-clearance:max(var(--phone-navigation-size),var(--phone-bar-height,0px));
     --phone-launcher-clearance:0px;
@@ -360,12 +377,12 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   :is(.app-shell,.login-page) button {touch-action:manipulation}
   .app-shell .date-range {flex-wrap:wrap;max-inline-size:100%;gap:var(--space-1)}
   .app-shell .date-range input {flex:0 1 7rem;inline-size:7rem;min-inline-size:0;max-inline-size:100%}
-  .app-shell :is(.workspace-page-header,.task-toolbar) .workspace-tabs {
+  .app-shell .workspace-tab-bar .workspace-tabs {
     scrollbar-width:none;padding-inline-end:var(--space-4);
     mask-image:linear-gradient(var(--tab-fade-direction,90deg),var(--text) calc(100% - var(--space-2)),transparent);
   }
-  .app-shell :is(.workspace-page-header,.task-toolbar) .workspace-tabs:dir(rtl) {--tab-fade-direction:270deg}
-  .app-shell :is(.workspace-page-header,.task-toolbar) .workspace-tabs::-webkit-scrollbar {display:none}
+  .workspace-tabs:dir(rtl) {--tab-fade-direction:270deg}
+  .workspace-tabs::-webkit-scrollbar {display:none}
   .app-shell .filterbar .segmented {flex-wrap:nowrap}
   .app-shell .filterbar .segmented button {font-size:var(--fs-xs)}
   .app-shell .quick-purchase-card .quick-items {grid-template-columns:minmax(0,1fr)}
