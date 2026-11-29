@@ -3,6 +3,7 @@ import {requireAccess} from '../auth/auth.js';
 import {today} from '../../../../shared/domain.js';
 import {checkVoid} from '../../../../shared/insights.js';
 import {entryReviewSchema} from '../../../../shared/validation.js';
+import {PlannerError} from '../../../../shared/planner.js';
 export function mountInsights(app,db,transaction){
   const title = z.object({title:z.string().trim().min(1).max(160)}).strict();
   for (const table of ['tasks','entries','subscriptions','budgets','goals','items']) {
@@ -15,11 +16,20 @@ export function mountInsights(app,db,transaction){
     });
   }
   app.patch('/api/entries/:id/details',requireAccess('money'),async(req,res)=>{
-    const {title,category,note,reviewed}=entryReviewSchema.parse(req.body);
+    const {title,category,note,reviewed,splits}=entryReviewSchema.parse(req.body);
     const clearReview=reviewed===true||category!=='Other';
-    const [result]=await db.query('UPDATE entries SET title=?,category=?,note=?,reviewed=IF(?,TRUE,reviewed),category_review_requested=IF(?,FALSE,category_review_requested) WHERE id=? AND user_id=? AND voided_on IS NULL',
-      [title,category,note,reviewed===true,clearReview,req.params.id,req.user.id]);
-    if(!result.affectedRows)return res.status(404).json({error:'Active record not found.'});
+    const id=Number(req.params.id);
+    await transaction(req.user.id,async connection=>{
+      const [result]=await connection.query('UPDATE entries SET title=?,category=?,note=?,reviewed=IF(?,TRUE,reviewed),category_review_requested=IF(?,FALSE,category_review_requested) WHERE id=? AND user_id=? AND voided_on IS NULL',
+        [title,category,note,reviewed===true,clearReview,id,req.user.id]);
+      if(!result.affectedRows)throw new PlannerError('Active record not found.',404);
+      if(!splits)return;
+      const [existing]=await connection.query('SELECT line_number FROM entry_splits WHERE entry_id=? AND line_number IN (?)',[id,splits.map(item=>item.line)]);
+      if(existing.length!==splits.length)throw new PlannerError('Receipt item not found.',404);
+      for(const item of splits){
+        await connection.query('UPDATE entry_splits SET title=?,category=? WHERE entry_id=? AND line_number=?',[item.title,item.category,id,item.line]);
+      }
+    });
     res.json({ok:true});
   });
   for(const [table,field,permission,schema] of [

@@ -1,9 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {budgetSpending,expenseAllocations,expenseCategoryTotals} from '../../shared/expense-splits.js';
+import {budgetSpending,expenseAllocations,expenseCategoryTotals,shareReceiptDifference} from '../../shared/expense-splits.js';
 import {buildWorkspaceReport} from '../../shared/workspace-reports.js';
 import {weeklyReview} from '../../shared/planner.js';
 import {balances} from '../../shared/domain.js';
+
+test('shares receipt differences in cents and gives the rounding remainder to the largest line',()=>{
+ const lines=[{amount:2},{amount:4},{amount:2}];
+ const allocate=total=>shareReceiptDifference(lines,total).map(item=>item.amount);
+ assert.deepEqual(allocate(801),[2,4.01,2]);
+ assert.deepEqual(allocate(799),[2,3.99,2]);
+ assert.deepEqual(allocate(803),[2.01,4.01,2.01]);
+ assert.deepEqual(allocate(3),[.01,.01,.01]);
+ assert.equal(shareReceiptDifference(lines,2),null);
+ assert.equal(shareReceiptDifference([{amount:''}],5),null);
+ assert.equal(shareReceiptDifference([{amount:1.001}],105),null);
+});
 
 test('splits preserve the ledger total and allocate converted cents across reports and budgets',()=>{
  const date='2026-11-29';

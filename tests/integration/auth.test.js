@@ -101,6 +101,24 @@ test('transaction detail edits validate fields and preserve ledger values',async
  f.records.entries[0].voided_on='2026-11-11';
  assert.equal((await edit(20,maya,details)).status,404);
 });
+test('receipt edits only update owned, active item names and categories',async t=>{
+ const f=await fixture(t),maya=await f.login('maya@test.local'),admin=await f.login('admin@test.local');
+ const entry={id:21,user_id:3,title:'Market',type:'expense',amount:10,saved:0,category:'Other'};
+ f.records.entries.push(entry);
+ f.records.entry_splits.push({entry_id:21,line_number:1,title:'Coffee',category:'Other',amount:10});
+ const details={title:'Market receipt',category:'Other',note:'',splits:[{line:1,title:'Ground coffee',category:'Groceries'}]};
+ const edit=(cookie,body)=>f.call('/entries/21/details',{cookie,method:'PATCH',body});
+ assert.equal((await edit(admin,details)).status,404);
+ assert.equal((await edit(maya,{...details,splits:[{...details.splits[0],amount:1}]})).status,400);
+ assert.equal((await edit(maya,{...details,splits:[...details.splits,{...details.splits[0],line:2}]})).status,404);
+ assert.equal(f.records.entries.at(-1).title,'Market');
+ assert.equal(f.records.entry_splits[0].title,'Coffee');
+ assert.equal((await edit(maya,details)).status,200);
+ assert.equal(f.records.entries.at(-1).amount,10);
+ assert.deepEqual(f.records.entry_splits[0],{entry_id:21,line_number:1,title:'Ground coffee',category:'Groceries',amount:10});
+ f.records.entries.at(-1).voided_on='2026-11-29';
+ assert.equal((await edit(maya,details)).status,404);
+});
 test('cancelled tasks are recoverable, private, and excluded from active snapshots',async t=>{
  const f=await fixture(t),cookie=await f.login('sam@test.local');
  assert.equal((await f.call('/tasks/11/cancel',{cookie,method:'PATCH',body:{cancelled:true}})).status,404);

@@ -12,8 +12,8 @@ import {Currencies,CurrencyFields} from '../features/settings/Currencies.jsx';
 import {CurrencyReport} from '../components/CurrencyReport.jsx';
 import {TransactionDetailsDialog} from '../features/money/TransactionDetailsDialog.jsx';
 import {MoneyCategoryField,moneyCategories} from '../features/money/MoneyCategoryField.jsx';
-import {ReceiptSplits,receiptLine} from '../features/money/ReceiptSplits.jsx';
-import {budgetSpending,entryCategories} from '../../../shared/expense-splits.js';
+import {ReceiptSplits,prepareReceiptLines} from '../features/money/ReceiptSplits.jsx';
+import {budgetSpending,entryCategories,workspaceMoneyCategories} from '../../../shared/expense-splits.js';
 import {MoneyReviewQueue} from '../features/money/MoneyReviewQueue.jsx';
 import {TransactionRegister} from '../features/money/TransactionRegister.jsx';
 import {receiptDrafts,removeReceiptDraft,storeReceiptDraft} from '../lib/receipt-review.js';
@@ -235,7 +235,7 @@ export default function App({session}){
  },[toast,busy]);
  const b=useMemo(()=>balances(data.entries),[data.entries]),summary=useMemo(()=>periodSummary(data,start,end),[data.entries,data.tasks,start,end]);
  const upcoming=data.subscriptions.filter(s=>s.active).sort((a,b)=>a.renewal.localeCompare(b.renewal));
- async function api(path,method='GET',body,options){try{return await request(path,method,body,options);}catch(e){if(e.code==='ACCOUNT_INACTIVE')session.onInactive?.();else if(e.status===401)onExpired();throw e;}}
+ async function api(path,method='GET',body,options){try{return await request(path,method,body,options);}catch(e){if(e.code==='ACCOUNT_INACTIVE')session.onInactive?.();else if(e.status===401)onExpired();if(e.code==='RECEIPT_SCHEMA_MISSING')e.message=t(e.message);throw e;}}
 
  function notify(message,undoId,entryId,recordState){setToast({message,undoId,entryId,recordState});}
  async function refreshRecords(){if(mutationBusy.current)return;mutationBusy.current=true;setBusy(true);try{setData(await api('/data'));refreshLock.current=false;setNeedsRefresh(false);setError('');notify('Records refreshed. Review the latest changes before retrying.');}catch(e){setError(e.message);}finally{mutationBusy.current=false;setBusy(false);}}
@@ -346,7 +346,9 @@ export default function App({session}){
    return change({path:'/entries/'+entry.id+'/details',method:'PATCH',value,editedEntryId:entry.id,message:t(value.reviewed?'Transaction reviewed':'Transaction updated'),demo:d=>{
      const record=d.entries.find(item=>String(item.id)===String(entry.id)&&!item.voided_on);
      if(!record)throw new Error('Active record not found.');
-     Object.assign(record,value);
+     const {splits,...details}=value;
+     Object.assign(record,details);
+     for(const {line,title,category} of splits||[])Object.assign(record.splits[line-1],{title,category});
      if(value.reviewed||value.category!=='Other')record.category_review_requested=false;
    }});
  }
@@ -710,7 +712,7 @@ export default function App({session}){
 
  {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={data.entries.map(entry=>entry.category)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
 function TransactionChoice({language,withTask,review,onChoose,onClose}){
  const t=workspaceText(language);
@@ -750,10 +752,11 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
  const labels={expense:'Log a purchase',income:'Add income',opening:'Add existing savings',withdrawal:'Withdraw from savings',item:'Save an everyday item',budget:'Make a spending plan',subscription:'Add a subscription',task:'Make a little plan',renew:'Record subscription payment',taskCategory:'Change task category'};
  const [entryCurrency,setEntryCurrency]=useState(initial.currency??'USD');
  const [saveItem,setSaveItem]=useState(false);
- const [receiptLines,setReceiptLines]=useState(()=>initial.receipt?.items?.map(receiptLine)||[]);
+ const [preparedReceipt]=useState(()=>prepareReceiptLines(initial.receipt,initial.amount));
+ const [receiptLines,setReceiptLines]=useState(preparedReceipt.lines);
  const [splitReceipt,setSplitReceipt]=useState(()=>receiptLines.length>0);
  const [receiptTotal,setReceiptTotal]=useState(initial.amount||'');
- const categoriesUsed=data.entries.flatMap(entryCategories);
+ const categoriesUsed=workspaceMoneyCategories(data);
  const financial=['expense','income','opening','withdrawal'].includes(type);
  function submitEntry(event){
   event.preventDefault();
@@ -787,7 +790,7 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
   {saveItem&&entryCurrency!=='USD'&&<Field name="item_price_usd" label={language==='ar'?'سعر العنصر المعتاد (USD)':'Usual item price (USD)'} type="number" min="0.01" max="999999999" step="0.01" required/>}
  </section>}
  {financial&&<Field label={t("Date")} name="date" type="date" defaultValue={initial.date||current} max={current} required/>}
- {initial.receipt&&<ReceiptSplits language={language} lines={receiptLines} setLines={setReceiptLines} enabled={splitReceipt} onEnable={setSplitReceipt} total={receiptTotal} currency={entryCurrency} settings={settings} categories={categoriesUsed} busy={busy}/>}{type==='expense'&&!splitReceipt&&<MoneyCategoryField language={language} value={initial.category||''} categories={categoriesUsed} allowLater/>}
+ {initial.receipt&&<ReceiptSplits language={language} receipt={initial.receipt} autoShared={preparedReceipt.autoShared} lines={receiptLines} setLines={setReceiptLines} enabled={splitReceipt} onEnable={setSplitReceipt} total={receiptTotal} currency={entryCurrency} settings={settings} categories={categoriesUsed} busy={busy}/>}{type==='expense'&&!splitReceipt&&<MoneyCategoryField language={language} value={initial.category||''} categories={categoriesUsed} allowLater/>}
  {['income','item','subscription'].includes(type)&&<label className="field"><span>{t("Category")}</span><select name="category" defaultValue={initial.category||(type==='income'?'Work':'Other')}>{categoryOptions.map(c=><option key={c} value={c}>{t(c)}</option>)}</select></label>}
  {type==='budget'&&<label className="field"><span>{workspaceText(language)('Budget category')}</span><select name="category" defaultValue=""><option value="">{workspaceText(language)('All categories')}</option>{[...new Set([...moneyCategories,...categoriesUsed])].map(category=><option key={category} value={category}>{workspaceText(language)(category)}</option>)}</select></label>}
  {type==='budget'&&<div className="field-pair"><Field label={t("Start date")} name="start" type="date" defaultValue={initial.start||current} required/><Field label={t("End date")} name="end" type="date" min={initial.start||current} defaultValue={initial.end||current} required/></div>}

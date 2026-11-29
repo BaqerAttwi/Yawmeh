@@ -13,6 +13,14 @@ export function memoryDatabase(records,users,queries=[]){
       for(const [entry_id,line_number,title,amount,category] of args[0])records.entry_splits.push({entry_id,line_number,title,amount,category});
       return [{affectedRows:args[0].length}];
     }
+    if(sql==='SELECT line_number FROM entry_splits WHERE entry_id=? AND line_number IN (?)'){
+      return [records.entry_splits.filter(row=>row.entry_id===args[0]&&args[1].includes(row.line_number))];
+    }
+    if(sql==='UPDATE entry_splits SET title=?,category=? WHERE entry_id=? AND line_number=?'){
+      const row=records.entry_splits.find(item=>item.entry_id===args[2]&&item.line_number===args[3]);
+      if(row)Object.assign(row,{title:args[0],category:args[1]});
+      return [{affectedRows:row?1:0}];
+    }
     let match=sql.match(/^SELECT \* FROM (\w+) WHERE user_id=\?(?: ORDER BY id DESC)?$/);
     if(match)return [records[match[1]].filter(r=>r.user_id===args[0])];
     if(sql==='SELECT name,reminder_email AS email,quiet_start,quiet_end,current_rate,last_currency,custom_currencies,home_currency,report_emails FROM users WHERE id=?'){

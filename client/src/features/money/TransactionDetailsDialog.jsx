@@ -5,16 +5,22 @@ import {cents} from '../../../../shared/domain.js';
 import {Field} from '../../components/ui.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
 import {MoneyCategoryField} from './MoneyCategoryField.jsx';
-import {ReceiptBreakdown} from './ReceiptSplits.jsx';
+import {ReceiptCategoryPicker} from './ReceiptSplits.jsx';
+import {moneyCategories} from '../../../../shared/expense-splits.js';
 
 export function TransactionDetailsDialog({entry,language,categories,busy,error,onClose,onSave,review=false}){
  const dialog=useRef(null);
  const [validation,setValidation]=useState('');
+ const [items,setItems]=useState(()=>entry.splits||[]);
  const t=workspaceText(language);
+ const options=[...new Set([...moneyCategories,...categories,...items.map(item=>item.category)])];
+ const updateItem=(index,field,value)=>setItems(current=>current.map((item,i)=>i===index?{...item,[field]:value}:item));
  useEffect(()=>{dialog.current.showModal();},[]);
  function submit(event){
   event.preventDefault();
-  const result=entryDetailsSchema.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
+  const edits=items.flatMap(({title,category},index)=>title===entry.splits[index].title&&category===entry.splits[index].category
+   ?[]:[{line:index+1,title,category}]);
+  const result=entryDetailsSchema.safeParse({...Object.fromEntries(new FormData(event.currentTarget)),...(edits.length?{splits:edits}:{})});
   if(!result.success){setValidation(t('Enter a valid name, category and note.'));return;}
   setValidation('');
   void onSave(entry,review?{...result.data,reviewed:true}:result.data);
@@ -29,7 +35,16 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
   </div>
   <form onSubmit={submit}>
    <Field label={t('Transaction name')} name="title" dir="auto" defaultValue={entry.title} maxLength={160} required/>
-   {entry.splits?.length?<><input type="hidden" name="category" value={entry.category||'Other'}/><ReceiptBreakdown entry={entry} language={language}/></>:
+   {items.length?<><input type="hidden" name="category" value={entry.category||'Other'}/>
+    <details className="receipt-splits receipt-edit-items">
+     <summary>{t('Edit receipt items')}</summary>
+     {items.map((item,index)=><fieldset key={index} disabled={busy}>
+      <legend>{t('Item {number}',{number:index+1})} · <bdi className="receipt-locked-amount">{formatMoney(cents(item.amount),currencyOf(entry),savedRates(entry))}</bdi></legend>
+      <label className="field"><span>{t('Item name')}</span><input maxLength={160} dir="auto" value={item.title} onChange={event=>updateItem(index,'title',event.target.value)}/></label>
+      <label className="field"><span>{t('Category')}</span><ReceiptCategoryPicker t={t} options={options} value={item.category} onChange={value=>updateItem(index,'category',value)}/></label>
+     </fieldset>)}
+    </details>
+   </>:
     <MoneyCategoryField language={language} categories={categories} value={entry.category||'Other'}/>}
    <label className="field"><span>{t('Note (optional)')}</span><textarea name="note" dir="auto" defaultValue={entry.note||''} maxLength={2000} rows={3}/></label>
    <p className="form-hint">{t('To correct the amount, currency, or date, reverse the transaction in History and enter it again.')}</p>

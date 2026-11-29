@@ -169,6 +169,10 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
    if(error.type==='entity.too.large')return res.status(413).json({error:'This request is too large. Shorten the text and try again.'});
    if(error instanceof PlannerError)return res.status(error.status).json({error:error.message,...(error.code?{code:error.code}:{})});
    if(error instanceof z.ZodError)return res.status(400).json({error:error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('; ')});
+   if(error.code==='ER_NO_SUCH_TABLE'&&/\bentry_splits\b/i.test(error.message)){
+     console.error('API error: missing entry_splits table. Run npm run db:init.');
+     return res.status(503).json({code:'RECEIPT_SCHEMA_MISSING',error:'The workspace needs a database update for receipt items. Ask your administrator to apply the update, then reload.'});
+   }
    if(error.code==='ER_DUP_ENTRY')return res.status(409).json({error:'An account with this email already exists.'});
    const known=['Savings allocation','Please explain','This withdrawal','Insufficient spending','Active subscription','This renewal'];
    const safe=known.some(x=>error.message.startsWith(x));console.error('API error:',error.code||error.name);

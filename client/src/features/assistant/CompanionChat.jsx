@@ -16,7 +16,7 @@ import {CompanionVoice} from './CompanionVoice.jsx';
 import {ReceiptScan} from './ReceiptScan.jsx';
 import {RecordStatus} from './RecordStatus.jsx';
 import {companionHelp} from '../../../../shared/companion-help.js';
-import {itemCategoryKey,maxReceiptLines} from '../../../../shared/expense-splits.js';
+import {itemCategoryKey,maxReceiptLines,workspaceMoneyCategories} from '../../../../shared/expense-splits.js';
 import './companion.css';
 import './companion-chat.css';
 
@@ -164,7 +164,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
   ['Weekly report','تقرير الأسبوع'],
  ];
  const catalog=currencyCatalog(data.settings);
- function reviewReceipt({merchant,amount,currency,items=[]}){
+ function reviewReceipt({merchant,amount,currency,tax,service,discount,taxIncluded,items=[]}){
   let entryCurrency='';
   if(currency){
    const name=new Intl.DisplayNames('en',{type:'currency',fallback:'none'}).of(currency);
@@ -178,7 +178,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
   }
   const lines=items.slice(0,maxReceiptLines).map(item=>({...item,category:remembered.get(itemCategoryKey(item.title))||item.category||''}));
   close();
-  onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency,items:lines}},language);
+  onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency,tax,service,discount,taxIncluded,items:lines}},language);
  }
  const pageCount=Math.ceil(prompts.length/3),visiblePrompts=prompts.slice((promptPage%pageCount)*3,(promptPage%pageCount)*3+3);
  return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px'}}>
@@ -204,7 +204,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview})
    <div className="companion-prompts">{visiblePrompts.map(([question,label])=><button type="button" key={question} disabled={thinking} onClick={()=>ask(question,ar?label:question)}>{ar?label:question}</button>)}{pageCount>1&&<button type="button" className="companion-more-prompts" aria-label={t('More suggestions','اقتراحات إضافية')} onClick={()=>setPromptPage(p=>p+1)}><RotateCw size={14}/></button>}</div>
    <div className="companion-bottom-tools"><button type="button" aria-expanded={tools==='examples'} onClick={()=>setTools(tools==='examples'?null:'examples')}><FileText size={15}/>{t('Examples','أمثلة')}</button><button type="button" aria-expanded={tools==='history'} onClick={()=>setTools(tools==='history'?null:'history')}><History size={15}/>{t('Recent chats','آخر المحادثات')}</button><button type="button" aria-expanded={tools==='add'} onClick={()=>setTools(tools==='add'?null:'add')}><Plus size={15}/>{t('Quick add','إضافة')}</button><button type="button" aria-expanded={tools==='dates'} onClick={()=>setTools(tools==='dates'?null:'dates')}><CalendarDays size={15}/>{t('Date range','فترة التقرير')}</button></div>
    {tools==='add'&&<section className="companion-tools companion-add-grid" aria-label={t('Quick add','إضافة سريعة')}>{Object.entries(actionNames).filter(([type])=>hasAccess(user,type==='task'?'tasks':'money')).map(([type,names])=><button type="button" key={type} onClick={()=>startDraft(type)}><Plus size={14}/>{names[ar?1:0]}</button>)}</section>}
-   {tools==='add'&&mode==='live'&&hasAccess(user,'money')&&<ReceiptScan available={aiAvailable} busy={thinking} language={language} onReview={reviewReceipt}/>}
+   {tools==='add'&&mode==='live'&&hasAccess(user,'money')&&<ReceiptScan available={aiAvailable} busy={thinking} language={language} categories={workspaceMoneyCategories(data)} onReview={reviewReceipt}/>}
    {tools==='dates'&&<form className="companion-date-form" onSubmit={e=>{e.preventDefault();setTools(null);ask('Report for selected dates',t('Report for selected dates','تقرير للفترة المختارة'));}}><label>{t('From','من')}<input type="date" required value={start} max={end} onChange={e=>setStart(e.target.value)}/></label><label>{t('Through','إلى')}<input type="date" required value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label><button type="submit" disabled={thinking}>{t('Report','تقرير')}</button></form>}
    <div className="companion-composer">
     <CompanionVoice key={sessionId} storageKey={key} mode={mode} avatar={avatar.id} conversationId={sessionId} onStateChange={setVoiceState} response={messages.at(-1)} language={language} busy={thinking}/>

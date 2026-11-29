@@ -6,6 +6,7 @@ import {createApp} from '../server/src/app.js';
 import {demoData} from '../client/src/features/demo/data.js';
 import {workspaceText} from '../client/src/lib/workspace-text.js';
 import {memoryDatabase} from './helpers/memory-db.js';
+import {entriesWithSplitsSQL} from '../server/src/database/receipt-splits.js';
 
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
@@ -13,27 +14,45 @@ const user={id:1,name:'Receipt split tester',email:'split@test.local',role:'user
 const seed=Object.fromEntries(Object.entries(demoData()).filter(([,value])=>Array.isArray(value))
  .map(([key,rows])=>[key,rows.map(row=>({...row,user_id:1}))]));
 const records={};
-const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
+const db=memoryDatabase(records,[user]);
+const query=db.query;
+let schemaMissing=false;
+db.query=(sql,args)=>{
+ if(schemaMissing&&sql===entriesWithSplitsSQL){
+  throw Object.assign(new Error("Table 'daywell.entry_splits' doesn't exist"),{code:'ER_NO_SUCH_TABLE'});
+ }
+ return query(sql,args);
+};
+const server=createApp({db,authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url=`http://127.0.0.1:${server.address().port}`;
 const title='Receipt split test';
 const longItem='مجموعة هدايا صغيرة من المتجر لأفراد العائلة';
+const renamedItem='مجموعة هدايا لأفراد العائلة';
+const custom='Field supplies';
 let browser;
 
 try{
  browser=await chromium.launch({headless:true,channel:'msedge'});
  for(const width of [360,1280])for(const language of ['en','ar']){
   for(const key of Object.keys(records))records[key]=structuredClone(seed[key]||[]);
-  records.budgets.push({...seed.budgets[0],id:90,title:'Gifts budget',category:'Gifts',amount:4});
+  records.budgets.push({...seed.budgets[0],id:90,title:'Gifts budget',category:'Gifts',amount:1.5});
+  records.items.push({id:90,user_id:1,title:'Supplies',category:custom,amount:10});
   const t=workspaceText(language);
   const context=await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce'});
   await context.route('https://**/*',route=>route.abort());
   await context.route('**/api/companion/ai',route=>route.fulfill({json:{available:true}}));
   let scan=0;
-  await context.route('**/api/companion/receipt',route=>route.fulfill({json:{
-   merchant:scan++===0?title:'Second receipt',amount:12.5,currency:'USD',
-   items:[{title:longItem,amount:6.5,category:'Shopping'},{title:'Book',amount:6,category:'Learning'}],
-  }}));
+  const requests=[];
+  await context.route('**/api/companion/receipt',route=>{
+   requests.push(route.request().postDataJSON().categories);
+   const first=scan++===0;
+   return route.fulfill({json:{
+    merchant:first?title:'Second receipt',amount:12.51,currency:'USD',tax:1.5,service:.25,discount:1.24,taxIncluded:false,
+    items:[{title:first?longItem:renamedItem,amount:6.5,category:'Shopping'},{title:'Soap',amount:1.5,category:'Shopping'},
+     {title:'Book',amount:4,category:first?custom:'Learning'}],
+   }});
+  });
   await context.addInitScript(language=>{
    localStorage.setItem('yawmeh:workspace-language:live:1',language);
    localStorage.setItem('daywell-companion:live:1:language',language);
@@ -55,47 +74,89 @@ try{
    await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
   }
   await scanReceipt();
+  assert.ok(requests[0].includes(custom));
+  assert.equal(requests[0].includes('Shopping'),false);
+  await form.getByText(t('Discount'),{exact:false}).waitFor();
+  await form.getByText(t('Tax'),{exact:false}).waitFor();
+  await form.getByText(t('Service charge'),{exact:false}).waitFor();
+  await form.getByText(t('Difference shared across items'),{exact:false}).waitFor();
+  assert.equal(await form.locator('.receipt-split-group').count(),2);
+  const group=category=>form.locator('.receipt-split-group').filter({has:page.getByLabel(t('Change category for {category}',{category:t(category)}),{exact:true})});
+  await group('Shopping').locator('summary').click();
   const split=form.getByRole('group',{name:t('Item {number}',{number:1})});
   assert.equal(await split.getByLabel(t('Item name')).inputValue(),longItem);
-  await split.getByLabel(t('Category')).selectOption('Gifts');
-  await split.getByLabel(t('Amount'),{exact:true}).fill('5.5');
+  assert.equal(await split.getByLabel(t('Amount'),{exact:true}).inputValue(),'6.78');
+  await group('Shopping').locator('.receipt-group-picker select').selectOption('Gifts');
+  await group('Gifts').locator('summary').click();
+  await group(custom).locator('summary').click();
+  const book=form.getByRole('group',{name:t('Item {number}',{number:3})});
+  await book.getByLabel(t('Category')).selectOption('Learning');
+  await split.getByLabel(t('Amount'),{exact:true}).fill('5.78');
   await form.getByText(t('Still to assign'),{exact:false}).waitFor();
   const save=form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/});
   await save.click();
   await form.getByRole('alert').waitFor();
   assert.equal(records.entries.some(entry=>entry.title===title),false);
-  await split.getByLabel(t('Amount'),{exact:true}).fill('6.5');
-  await form.getByText(t('Split total matches'),{exact:true}).waitFor();
+  await form.getByRole('button',{name:t('Share the difference across items')}).click();
+  await form.getByText(t('Split total matches'),{exact:false}).waitFor();
+  assert.equal(await split.getByLabel(t('Amount'),{exact:true}).inputValue(),'6.28');
+  assert.equal(await form.evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),true);
   await save.click();
   await form.waitFor({state:'hidden'});
   const entry=records.entries.find(entry=>entry.title===title);
-  assert.equal(entry.amount,12.5);
-  assert.deepEqual(records.entry_splits.filter(line=>line.entry_id===entry.id).map(line=>[line.amount,line.category]),[[6.5,'Gifts'],[6,'Learning']]);
+  assert.equal(entry.amount,12.51);
+  assert.deepEqual(records.entry_splits.filter(line=>line.entry_id===entry.id).map(line=>[line.amount,line.category]),[[6.28,'Gifts'],[1.7,'Gifts'],[4.53,'Learning']]);
 
   await page.locator('.overview-tabs').getByRole('button',{name:t('History'),exact:true}).click();
   const history=page.locator('.history-record').filter({hasText:title});
   await page.locator('.history-controls select').nth(1).selectOption('Learning');
   await history.getByText(t('Receipt items'),{exact:true}).click();
   await history.getByText(longItem,{exact:true}).waitFor();
+  await history.getByRole('button',{name:t('Edit {name}',{name:title})}).click();
+  await form.getByText(t('Edit receipt items'),{exact:true}).click();
+  const firstItem=form.locator('.receipt-edit-items fieldset').first();
+  assert.match(await firstItem.locator('legend').innerText(),/6\.28/);
+  assert.equal(await firstItem.locator('input[type=number]').count(),0);
+  await firstItem.getByLabel(t('Item name')).fill(renamedItem);
+  await firstItem.getByLabel(t('Category')).selectOption(custom);
+  await form.getByRole('button',{name:t('Save changes')}).click();
+  await form.waitFor({state:'hidden'});
+  assert.deepEqual(records.entry_splits.find(line=>line.entry_id===entry.id),{
+   entry_id:entry.id,line_number:1,amount:6.28,category:custom,title:renamedItem,
+  });
+  assert.equal(records.entries.find(record=>record.id===entry.id).amount,12.51);
 
   await go('Money');
   if(width<=700)await page.locator('.budget-notices-compact summary').click();
   await page.locator('.budget-notice').filter({hasText:'Gifts budget'}).getByText(t('Limit reached'),{exact:false}).waitFor();
   await page.getByRole('group',{name:t('Money views')}).getByRole('button',{name:t('Budgets'),exact:true}).click();
-  await page.locator('.item-tile').filter({hasText:'Gifts budget'}).getByText('$6.50',{exact:false}).waitFor();
+  await page.locator('.item-tile').filter({hasText:'Gifts budget'}).getByText('$1.70',{exact:false}).waitFor();
 
   await go('Reports');
   await page.locator('.report-details>summary').click();
   await page.locator('.report-details select').first().selectOption('expenses');
-  const reportRow=page.locator('.report-details tbody tr').filter({hasText:'Gifts'});
-  await reportRow.getByText('$6.50',{exact:true}).waitFor();
+  const reportRow=page.locator('.report-details tbody tr').filter({hasText:custom});
+  await reportRow.getByText('$6.28',{exact:true}).waitFor();
   await scanReceipt();
-  assert.equal(await split.getByLabel(t('Category')).inputValue(),'Gifts');
+  await group(custom).locator('summary').click();
+  assert.equal(await split.getByLabel(t('Category')).inputValue(),custom);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
   await context.close();
   console.log(`Split receipt workflow passed at ${width}px in ${language}.`);
  }
+ schemaMissing=true;
+ const context=await browser.newContext({viewport:{width:360,height:850}});
+ await context.route('https://**/*',route=>route.abort());
+ await context.addCookies([{name:'daywell_session',value:'a'.repeat(64),url}]);
+ const page=await context.newPage();
+ await page.goto(url);
+ const response=await context.request.get(url+'/api/data');
+ assert.equal(response.status(),503);
+ assert.equal((await response.json()).code,'RECEIPT_SCHEMA_MISSING');
+ await page.getByRole('alert').filter({hasText:'The workspace needs a database update for receipt items.'}).waitFor();
+ await context.close();
+ console.log('The missing receipt table shows a visible workspace setup error.');
 }finally{
  await browser?.close();
  server.closeAllConnections();

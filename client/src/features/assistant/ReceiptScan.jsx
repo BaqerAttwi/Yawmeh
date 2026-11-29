@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Camera,Image} from 'lucide-react';
 import {request} from '../../lib/request.js';
 import {companionRequestTimeoutMs} from '../../../../shared/companion-status.js';
+import {receiptScanCategories} from '../../../../shared/expense-splits.js';
 
 async function jpegData(file){
   if(file.size>25*1024*1024||file.type==='image/svg+xml')throw new Error('photo');
@@ -29,7 +30,7 @@ async function jpegData(file){
   throw new Error('photo');
 }
 
-export function ReceiptScan({available,busy,language,onReview}){
+export function ReceiptScan({available,busy,language,categories,onReview}){
   const ar=language==='ar',t=(en,arabic)=>ar?arabic:en;
   const camera=useRef(),gallery=useRef(),active=useRef(null);
   const [scanning,setScanning]=useState(false),[error,setError]=useState('');
@@ -42,7 +43,7 @@ export function ReceiptScan({available,busy,language,onReview}){
     try{
       const image=await jpegData(file).catch(()=>{throw new Error('photo');});
       if(controller.signal.aborted)return;
-      const result=await request('/companion/receipt','POST',{image},{timeoutMs:companionRequestTimeoutMs,signal:controller.signal});
+      const result=await request('/companion/receipt','POST',{image,categories:receiptScanCategories(categories)},{timeoutMs:companionRequestTimeoutMs,signal:controller.signal});
       if(!controller.signal.aborted)onReview(result);
     }catch(failure){
       if(controller.signal.aborted)return;
@@ -57,7 +58,7 @@ export function ReceiptScan({available,busy,language,onReview}){
   }
   return <div className="companion-tools">
     <strong>{t('Scan a receipt','مسح إيصال')}</strong>
-    <small>{available?t('Your photo is sent to Google Gemini to read the receipt. Yawmeh keeps no copy of the photo.','الصورة بتنبعت لـ Google Gemini ليقرا الإيصال. يومِه ما بيحتفظ بنسخة منها.'):t('Receipt scanning needs the online AI connection. You can still add an expense manually.','مسح الإيصال بده اتصال بالذكاء الاصطناعي. فيك بعدك تضيف المصروف بإيدك.')}</small>
+    <small>{available?t('Your photo and category names are sent to Google Gemini to read and categorize the receipt. Yawmeh keeps no copy of the photo.','الصورة وأسماء الفئات بتنبعت لـ Google Gemini ليقرا الإيصال ويصنّف الأغراض. يومِه ما بيحتفظ بنسخة من الصورة.'):t('Receipt scanning needs the online AI connection. You can still add an expense manually.','مسح الإيصال بده اتصال بالذكاء الاصطناعي. فيك بعدك تضيف المصروف بإيدك.')}</small>
     <div className="button-row">
       <button type="button" disabled={!available||busy||scanning} onClick={()=>camera.current?.click()}><Camera size={15}/>{t('Snap a receipt','صوّر الإيصال')}</button>
       <button type="button" disabled={!available||busy||scanning} onClick={()=>gallery.current?.click()}><Image size={15}/>{t('Choose photo','اختار صورة')}</button>

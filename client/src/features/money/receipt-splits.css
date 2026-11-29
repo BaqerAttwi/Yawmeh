@@ -1,6 +1,23 @@
 .receipt-splits {display:grid;gap:var(--space-2);margin-block:var(--space-3)}
 .receipt-split-toggle {display:flex;align-items:center;gap:var(--space-2);min-block-size:44px}
 .receipt-split-toggle input {inline-size:auto}
+.receipt-adjustments {display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);color:var(--text-muted);font-size:var(--fs-sm)}
+.receipt-adjustments:empty {display:none}
+.receipt-adjustments bdi,.receipt-split-group bdi,.receipt-locked-amount {white-space:nowrap;font-variant-numeric:tabular-nums}
+.receipt-split-group {
+ --receipt-picker-width:min(46%,12rem);
+ position:relative;min-inline-size:0;border:1px solid var(--border);border-radius:var(--radius-sm);
+}
+.receipt-split-group summary {
+ min-block-size:52px;padding:var(--space-2);padding-inline-end:calc(var(--receipt-picker-width) + var(--space-3));
+ cursor:pointer;overflow-wrap:anywhere;
+}
+.receipt-split-group summary bdi {display:block;margin-inline-start:var(--space-4)}
+.receipt-group-picker {
+ position:absolute;inset-block-start:var(--space-1);inset-inline-end:var(--space-1);inline-size:var(--receipt-picker-width);
+}
+.receipt-group-picker select {min-block-size:44px}
+.receipt-split-group fieldset {margin:var(--space-2)}
 .receipt-splits fieldset {
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:var(--space-2);
  min-inline-size:0;margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);
@@ -10,6 +27,8 @@
 .receipt-split-difference {margin:0;font-variant-numeric:tabular-nums}
 .receipt-split-lines {padding-inline-start:var(--space-4);overflow-wrap:anywhere}
 .receipt-split-lines bdi {font-variant-numeric:tabular-nums}
+.receipt-edit-items {display:grid;gap:var(--space-2)}
+.receipt-edit-items legend {overflow-wrap:anywhere}
 @media(max-width:480px){
  .receipt-splits fieldset {grid-template-columns:minmax(0,1fr)}
 }

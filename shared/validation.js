@@ -9,7 +9,12 @@ export const exchangeRateSchema=z.coerce.number().positive().max(1000000).refine
 const category=z.string().trim().min(1).max(80).default('Other');
 const entryNote=z.string().trim().max(2000);
 const expenseSplit=z.object({title:text,amount:money,category:category.unwrap()}).strict();
-export const entryDetailsSchema=z.object({title:text,category:category.unwrap(),note:entryNote}).strict();
+const splitEdit=expenseSplit.omit({amount:true}).extend({line:z.number().int().min(1).max(maxReceiptLines)});
+export const entryDetailsSchema=z.object({
+ title:text,category:category.unwrap(),note:entryNote,
+ splits:z.array(splitEdit).min(1).max(maxReceiptLines)
+  .refine(lines=>new Set(lines.map(line=>line.line)).size===lines.length,'Receipt items must be unique.').optional(),
+}).strict();
 export const entryReviewSchema=entryDetailsSchema.extend({reviewed:z.literal(true).optional()});
 export const taskCategorySchema=z.string().trim().min(1,'Enter a category.').max(80,'Use at most 80 characters.');
 export const recurrenceSchema=z.enum(['none','daily','weekly']);
