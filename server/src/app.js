@@ -18,7 +18,7 @@ import {fileURLToPath} from 'node:url';
 import {z} from 'zod';
 import {pool,snapshot} from './database/connection.js';
 import {entrySchema,expenseItem,schemas,taskCategorySchema} from './validation/index.js';
-import {checkEntry,nextRenewal,today,periodSummary,balances} from '../../shared/domain.js';
+import {settleEntry,nextRenewal,today,periodSummary,balances} from '../../shared/domain.js';
 import {hasAccess} from '../../shared/access.js';
 import {aiRequest,aiText,providers} from './modules/ai/providers.js';
 import {createAuth,mysqlAuthStore,protectMutation,requireAccess,requireAdmin} from './modules/auth/auth.js';
@@ -71,7 +71,7 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
    const preferences=await moneyPreferences(connection,userId);
    try{entry=captureRates(entry,preferences);}catch(error){throw new PlannerError(error.message);}
    const [entries]=await connection.query('SELECT * FROM entries WHERE user_id=?',[userId]);
-   checkEntry(entry,entries);
+   try{entry=settleEntry(entry,entries);}catch(error){throw new PlannerError(error.message);}
    if(entry.type==='withdrawal'){
      const [moves]=await connection.query('SELECT * FROM goal_moves WHERE user_id=?',[userId]);
      checkUnassignedWithdrawal(entry,entries,moves);
@@ -79,7 +79,7 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
    const {splits,...parent}=entry;
    const [result]=await connection.query('INSERT INTO entries SET ?',{...parent,rate_snapshot:JSON.stringify(entry.rate_snapshot),user_id:userId,...(syncId?{offline_sync_id:syncId}:{})});
    await insertReceiptSplits(connection,result.insertId,splits);
-   await connection.query('UPDATE users SET last_currency=? WHERE id=?',[entry.currency,userId]);return result.insertId;
+   await connection.query('UPDATE users SET last_currency=? WHERE id=?',[entry.original_currency||entry.currency,userId]);return result.insertId;
  }
  app.post('/api/entries',requireAccess('money'),async(req,res)=>{
    const syncId=offlineSyncId(req);

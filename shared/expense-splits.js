@@ -46,7 +46,7 @@ export function workspaceMoneyCategories(data){
 export function expenseAllocations(entry,currency='USD'){
  const total=entryCents(entry,currency);
  if(!entry.splits?.length)return [{category:entry.category||'Other',cents:total}];
- const nativeTotal=Math.round(entry.amount*100);
+ const nativeTotal=Math.round((entry.original_amount??entry.amount)*100);
  let nativeUsed=0,convertedUsed=0;
  return entry.splits.map(split=>{
   nativeUsed+=Math.round(split.amount*100);

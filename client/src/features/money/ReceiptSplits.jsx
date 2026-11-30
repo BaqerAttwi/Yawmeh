@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {Plus,Trash2} from 'lucide-react';
 import {maxReceiptLines,moneyCategories,shareReceiptDifference} from '../../../../shared/expense-splits.js';
 import {cents} from '../../../../shared/domain.js';
-import {currencyCatalog,currencyOf,formatMoney,savedRates} from '../../../../shared/currency.js';
+import {currencyCatalog,originalCurrency,formatMoney,savedRates} from '../../../../shared/currency.js';
 import {workspaceText} from '../../lib/workspace-text.js';
 import './receipt-splits.css';
 
@@ -60,9 +60,9 @@ export function ReceiptSplits({language,receipt,lines,setLines,enabled,onEnable,
    })}
    <div className="button-row">
     <button className="secondary" type="button" disabled={busy||lines.length>=maxReceiptLines} onClick={()=>{setShared(false);setLines(current=>[...current,receiptLine()]);}}><Plus size={15} aria-hidden="true"/>{t('Add item line')}</button>
-    {remaining!==0&&lines.length>0&&<button className="secondary" type="button" disabled={busy||!distributed} onClick={()=>{setLines(distributed);setShared(true);}}>{t('Share the difference across items')}</button>}
+    {remaining!==0&&lines.length>0&&<button className="secondary" type="button" disabled={busy||!distributed} onClick={()=>{setLines(distributed);setShared(true);}}>{t('Spread the difference across items')}</button>}
    </div>
-   <p className="receipt-split-difference" role="status">{t(!lines.length?'Add at least one item line':remaining===0?'Split total matches':remaining<0?'Over the receipt total':'Still to assign')} {remaining!==0&&<bdi>{money(Math.abs(remaining))}</bdi>}{shared&&remaining===0&&<> · {t('Difference shared across items')}</>}</p>
+   <p className="receipt-split-difference" role="status">{t(!lines.length?'Add at least one item line':remaining===0?'Split total matches':remaining<0?'Over the receipt total':'Still to assign')} {remaining!==0&&<bdi>{money(Math.abs(remaining))}</bdi>}{shared&&remaining===0&&<> · {t('Adjustment spread across items')}</>}</p>
   </>}
  </section>;
 }
@@ -73,7 +73,7 @@ export function ReceiptBreakdown({entry,language}){
  return <details className="receipt-breakdown">
   <summary>{t('Receipt items')}</summary>
   <ul className="receipt-split-lines">{entry.splits.map((line,index)=><li key={index}>
-   <bdi>{line.title}</bdi> · {t(line.category)} · <bdi>{formatMoney(cents(line.amount),currencyOf(entry),savedRates(entry))}</bdi>
+   <bdi>{line.title}</bdi> · {t(line.category)} · <bdi>{formatMoney(cents(line.amount),originalCurrency(entry),savedRates(entry))}</bdi>
   </li>)}</ul>
  </details>;
 }

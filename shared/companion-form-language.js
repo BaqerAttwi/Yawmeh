@@ -1,4 +1,11 @@
 const arabic={
+ 'Pay from USD':'ادفع من الدولار',
+ 'Reason (required)':'السبب (مطلوب)',
+ 'Savings you already have':'مدخرات عندك من قبل',
+ 'Rate compared to':'السعر مقارنةً بـ',
+ 'Record what you have first, like salary or cash in hand, so Yawmeh knows what you can spend.':'سجّل المصاري اللي معك بالأوّل، متل الراتب أو الكاش، ليعرف يومِه قديش فيك تصرف.',
+ 'This currency does not have enough spending money. The original amount will stay on the expense.':'ما في مصاري كفاية للصرف بهالعملة. المبلغ الأصلي رح يضلّ ظاهر عالمصروف.',
+ 'The USD payment is no longer available at the amount or rate you approved. Review the expense and try again.':'الدفع بالدولار ما عاد متاح بالمبلغ أو السعر اللي وافقت عليه. راجع المصروف وجرّب من جديد.',
  'Split amounts must add up to the expense total.':'يجب أن يساوي مجموع البنود مبلغ المصروف الإجمالي.',
  'Add at least one item line':'أضف بندًا واحدًا على الأقل',
  'Log a purchase':'سجّل مصروف','Add income':'ضيف دخل','Add existing savings':'ضيف مدخرات موجودة','Withdraw from savings':'اسحب من المدخرات','Save an everyday item':'احفظ عملية متكرّرة','Make a spending plan':'حضّر ميزانية','Add a subscription':'ضيف اشتراك','Make a little plan':'حضّر مهمة','Record subscription payment':'سجّل دفع اشتراك','Change task category':'غيّر فئة المهمة',

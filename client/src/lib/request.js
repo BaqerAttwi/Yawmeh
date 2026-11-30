@@ -6,7 +6,7 @@ export async function request(path, method='GET', body, {timeoutMs=20000,signal}
   try{
   const response=await fetch('/api'+path,{method,credentials:'same-origin',signal:controller.signal,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
   let result;try{result=await response.json();}catch(error){if(error.name==='AbortError')throw error;throw new Error('The server is unavailable. Please try again shortly.');}
-  if(!response.ok){const error=new Error(result.error||'Request failed.');error.status=response.status;error.code=result.code;throw error;}
+  if(!response.ok){const error=new Error(result.error||'Request failed.');error.status=response.status;error.code=result.code;error.allowance=result.allowance;throw error;}
   return result;
   }catch(error){
    if(error.name!=='AbortError'||signal?.aborted)throw error;

@@ -40,7 +40,7 @@ export function mountReceiptScan(app,{env,fetchAI,usage,limiter,limits,reason,ge
       const model=getModel();
       const reserved=await usage.reserve(req.user.id,today(env.TIMEZONE||'Asia/Beirut'),limits,'receipt');
       if(res.destroyed)return;
-      if(!reserved)return res.status(429).json({code:'allowance_reached',error:'The AI scan limit has been reached.'});
+      if(reserved!==true)return res.status(429).json({code:'allowance_reached',allowance:reserved||undefined,error:'The AI scan limit has been reached.'});
       const response=await fetchAI(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
         method:'POST',redirect:'error',signal:controller.signal,
         headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},

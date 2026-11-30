@@ -60,7 +60,7 @@ try{
   await page.locator('.today-tools > summary').click();
   await page.getByRole('button',{name:'Low',exact:false}).filter({has:page.locator('small')}).click();
   await page.locator('.capture-form textarea').fill('Browser audit inbox note');
-  await page.getByRole('button',{name:'Capture thought',exact:true}).click();
+  await page.getByRole('button',{name:'Save note',exact:true}).click();
   await page.locator('.daily-panel details > summary').filter({hasText:'Organize your inbox'}).click();
   await page.getByText('Browser audit inbox note',{exact:true}).waitFor();
   results.push(await page.evaluate(width=>({width,page:'Daily tools expanded',scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('.today-tools *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1;}).slice(0,12).map(e=>({tag:e.tagName,cls:e.className}))}),width));

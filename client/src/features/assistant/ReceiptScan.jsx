@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Camera,Image} from 'lucide-react';
 import {request} from '../../lib/request.js';
-import {companionRequestTimeoutMs} from '../../../../shared/companion-status.js';
+import {companionRequestTimeoutMs,companionStatusMessage} from '../../../../shared/companion-status.js';
 import {receiptScanCategories} from '../../../../shared/expense-splits.js';
 
 async function jpegData(file){
@@ -49,6 +49,7 @@ export function ReceiptScan({available,busy,language,categories,onReview}){
       if(controller.signal.aborted)return;
       setError(failure.message==='photo'
         ?t('Choose a readable photo under 25 MB.','اختار صورة واضحة حجمها أقل من ٢٥ ميغابايت.')
+        :failure.status===429&&failure.allowance?companionStatusMessage(failure.code,language,failure.allowance)
         :failure.status===429?t('The scan limit was reached. Try again later or log the expense manually.','وصلت لحدّ المسح. جرّب بعدين أو سجّل المصروف بإيدك.')
         :t('Couldn’t read the receipt. Try a clearer photo or log the expense manually.','ما قدرنا نقرا الإيصال. جرّب صورة أوضح أو سجّل المصروف بإيدك.'));
     }finally{

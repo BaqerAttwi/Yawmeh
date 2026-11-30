@@ -39,7 +39,7 @@ export function AccountTrust({api,user,data,current,mode,language}){
   <h3>{t('Export my data','صدّر بياناتي')}</h3>
   <div className="launch-links">
    <button className="secondary" onClick={()=>{const {user:identity,connections,...records}=data;download(JSON.stringify(records,null,2),'application/json',`yawmeh-${current}.json`);}}>{t('Export JSON','صدّر JSON')}</button>
-   <button className="secondary" onClick={()=>download('\uFEFF'+csv(transactions,['id','date','type','title','amount','currency','category','note','splits','voided_on']),'text/csv;charset=utf-8',`yawmeh-transactions-${current}.csv`)}>{t('Transactions CSV','حركات المصاري CSV')}</button>
+   <button className="secondary" onClick={()=>download('\uFEFF'+csv(transactions,['id','date','type','title','amount','currency','original_amount','original_currency','category','note','splits','voided_on']),'text/csv;charset=utf-8',`yawmeh-transactions-${current}.csv`)}>{t('Transactions CSV','حركات المصاري CSV')}</button>
    <button className="secondary" onClick={()=>download('\uFEFF'+csv(tasks,['id','title','category','due','scheduled_time','completed','completed_on','cancelled','priority','estimate_minutes','note','recurrence','subtasks']),'text/csv;charset=utf-8',`yawmeh-tasks-${current}.csv`)}>{t('Tasks CSV','المهمّات CSV')}</button>
   </div>
   {mode==='live'&&user.role!=='admin'&&<details>

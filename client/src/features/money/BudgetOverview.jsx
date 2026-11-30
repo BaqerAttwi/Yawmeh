@@ -9,7 +9,7 @@ export function BudgetOverview({language,data,start,end,onManage}){
  const t=workspaceText(language);
   const budgets=data.budgets.filter(budget=>budget.start<=end&&budget.end>=start);
   return <section className="card budget-overview" aria-label="Budget overview">
-    <CardTitle title={t("Budgets")} subtitle={t("Budgets that overlap the selected dates")} action={<button className="secondary" onClick={onManage}>{t("Manage")}</button>}/>
+    <CardTitle title={t("Budgets")} subtitle={t("USD limit · Other currencies converted at saved rates")} action={<button className="secondary" onClick={onManage}>{t("Manage")}</button>}/>
     <div className="budget-overview-list">
       {budgets.length===0&&<p>{t("No budgets for these dates.")}</p>}
       {budgets.map(budget=>{

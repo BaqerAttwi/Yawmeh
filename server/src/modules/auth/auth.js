@@ -151,7 +151,7 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions,signupOptio
     res.cookie(cookieName,token,{...cookieOptions(),maxAge:hours*60*60*1000});return true;
   }
   const publicOptions=()=>({signup:true,google:googleConfigured(signupOptions.google?.env),ownerEmail:inactiveAccount.ownerEmail});
-  router.get('/options',(req,res)=>res.json(publicOptions()));
+  router.get('/options',async(req,res)=>res.json({...publicOptions(),signupMode:(await store.launchSettings?.())?.signup_mode||'approval'}));
   const notifyOwner=signupOptions.notifyOwner||(async name=>notifySignupOwner(name,await store.ownerEmail?.()));
   mountSignup(router,{store,...signupOptions,notifyOwner});
   const clearSession=res=>res.clearCookie(cookieName,cookieOptions());

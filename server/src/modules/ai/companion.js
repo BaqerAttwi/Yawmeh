@@ -128,7 +128,8 @@ export function mountCompanionAI(app,db,{env=process.env,fetchAI=fetch,usage=mys
   try{
    model=companionAIModel(env);
    phase='allowance';
-   if(!await usage.reserve(req.user.id,current,limits(env),'chat'))return res.status(429).json({code:'allowance_reached',error:companionStatusMessage('allowance_reached',input.language)});
+   const allowance=await usage.reserve(req.user.id,current,limits(env),'chat');
+   if(allowance!==true)return res.status(429).json({code:'allowance_reached',allowance:allowance||undefined,error:companionStatusMessage('allowance_reached',input.language,allowance)});
    if(res.destroyed)return;
    if(controller.signal.aborted)throw new Error('timeout');
    phase='records';

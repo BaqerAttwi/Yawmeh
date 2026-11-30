@@ -79,7 +79,7 @@ try{
   await form.getByText(t('Discount'),{exact:false}).waitFor();
   await form.getByText(t('Tax'),{exact:false}).waitFor();
   await form.getByText(t('Service charge'),{exact:false}).waitFor();
-  await form.getByText(t('Difference shared across items'),{exact:false}).waitFor();
+  await form.getByText(t('Adjustment spread across items'),{exact:false}).waitFor();
   assert.equal(await form.locator('.receipt-split-group').count(),2);
   const group=category=>form.locator('.receipt-split-group').filter({has:page.getByLabel(t('Change category for {category}',{category:t(category)}),{exact:true})});
   await group('Shopping').locator('summary').click();
@@ -97,7 +97,7 @@ try{
   await save.click();
   await form.getByRole('alert').waitFor();
   assert.equal(records.entries.some(entry=>entry.title===title),false);
-  await form.getByRole('button',{name:t('Share the difference across items')}).click();
+  await form.getByRole('button',{name:t('Spread the difference across items')}).click();
   await form.getByText(t('Split total matches'),{exact:false}).waitFor();
   assert.equal(await split.getByLabel(t('Amount'),{exact:true}).inputValue(),'6.28');
   assert.equal(await form.evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),true);

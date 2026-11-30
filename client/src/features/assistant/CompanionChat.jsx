@@ -150,11 +150,11 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
      const controller=new AbortController();remote.current=controller;const timeout=setTimeout(()=>controller.abort(),companionRequestTimeoutMs);
      try{
       const response=await fetch('/api/companion/chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question,language:nextLanguage,avatar:avatar.id,start,end})});
-      if(!response.ok){const failure=await response.json().catch(()=>({}));throw new Error(failure.code||(response.status===429?'rate_limited':'unavailable'));}
+      if(!response.ok){const failure=await response.json().catch(()=>({}));throw Object.assign(new Error(failure.code||(response.status===429?'rate_limited':'unavailable')),{allowance:failure.allowance});}
       const received=await response.json();
       if(generation!==requestGeneration.current)return;
       result=received;reply=result;if(received.language==='ar'||received.language==='en'){setLastLanguage(received.language);save(key+':last-language',received.language);}setAINotice('');
-     }catch(error){if(generation!==requestGeneration.current)return;setAINotice(companionStatusMessage(controller.signal.aborted?'timeout':error.message,nextLanguage));}
+     }catch(error){if(generation!==requestGeneration.current)return;setAINotice(companionStatusMessage(controller.signal.aborted?'timeout':error.message,nextLanguage,error.allowance));}
      finally{clearTimeout(timeout);if(remote.current===controller)remote.current=null;}
     }
     if(generation!==requestGeneration.current)return;

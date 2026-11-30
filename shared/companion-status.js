@@ -2,7 +2,18 @@
 export const companionRequestTimeoutMs=45000;
 
 // Stable public reasons; provider response bodies and credentials stay server-side.
-export function companionStatusMessage(code,language='en') {
+export function companionStatusMessage(code,language='en',allowance) {
+ const ar=language==='ar';
+ if(code==='allowance_reached'&&Number.isInteger(allowance?.limit)){
+  const count=new Intl.NumberFormat(ar?'ar-LB':'en').format(allowance.limit);
+  const limits={
+   receipt:[`Daily receipt scan limit reached (${count}). It resets tomorrow. You can still log the expense by hand.`,`وصلت لحدّ مسح الإيصالات اليوم (${count}). بيتجدّد بكرا. فيك تسجّل المصروف بإيدك.`],
+   chat:[`Daily AI chat limit reached (${count}). It resets tomorrow. You can still use the local helper.`,`وصلت لحدّ دردشة الذكاء الاصطناعي اليوم (${count}). بيتجدّد بكرا. فيك تكمّل مع المساعد المحلي.`],
+   workspace:[`The app’s daily AI limit was reached (${count}). It resets tomorrow.`,`التطبيق وصل لحدّ الذكاء الاصطناعي اليوم (${count}). بيتجدّد بكرا.`],
+   month:[`The app’s monthly AI limit was reached (${count}). It resets on the first day of next month.`,`التطبيق وصل لحدّ الذكاء الاصطناعي الشهري (${count}). بيتجدّد بأوّل يوم من الشهر الجاي.`],
+  };
+  if(Object.hasOwn(limits,allowance.scope))return limits[allowance.scope][ar?1:0];
+ }
  const messages={
   provider_request:['The AI provider rejected the request format or model settings. Ask the administrator to check the AI connection.','خدمة الذكاء الاصطناعي رفضت صيغة الطلب أو إعدادات النموذج. اطلب من المسؤول يراجع الاتصال.'],
   provider_busy:['The AI provider is temporarily unavailable. Using the local helper; try again shortly.','خدمة الذكاء الاصطناعي مش متاحة مؤقتاً. عم نستعمل المساعد المحلي؛ جرّب بعد شوي.'],

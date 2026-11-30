@@ -61,7 +61,7 @@ import React,{lazy,Suspense,useState,useEffect,useRef,useMemo} from 'react';
 import {flushSync} from 'react-dom';
 
 import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,Coffee,ShoppingBag,Repeat,Mail,Check,LogOut,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
-import {balances,cents,today,periodSummary,checkEntry,nextRenewal,daysUntil,DEFAULT_TASK_CATEGORIES,taskCategory} from '../../../shared/domain.js';
+import {balances,cents,today,periodSummary,checkEntry,expensePayment,settleEntry,nextRenewal,daysUntil,DEFAULT_TASK_CATEGORIES,taskCategory} from '../../../shared/domain.js';
 import {demoData} from '../features/demo/data.js';
 import {entrySchema,expenseItem,schemas,taskCategorySchema} from '../../../shared/validation.js';
 import {request,demoAdmin} from '../features/auth/Auth.jsx';
@@ -122,7 +122,13 @@ function Workspace({session}){
    return()=>{window.removeEventListener('scroll',skip,true);window.removeEventListener('wheel',skip);};
  },[]);
  const languageKey='yawmeh:workspace-language:'+mode+':'+user.id;
- const [language,setLanguage]=useState(()=>{try{return localStorage.getItem(languageKey)||null;}catch{return null;}});
+ const [language,setLanguage]=useState(()=>{
+   try{
+     const saved=localStorage.getItem(languageKey);
+     if(saved==='en'||saved==='ar')return saved;
+   }catch{}
+   return document.documentElement.lang==='ar'?'ar':'en';
+ });
  const t=workspaceText(language||document.documentElement.lang);
  const pageLoading=<section className="page-loading" role="status"><span className="sr-only">{t('Loading…')}</span><WorkspaceSkeleton/></section>;
  const [receiptQueue,setReceiptQueue]=useState(()=>mode==='live'&&can('money')?receiptDrafts(user.id):[]);
@@ -232,7 +238,7 @@ function Workspace({session}){
    };
  },[offlineEnabled,offlineMoney,offlineTasks,user.id]);
  useEffect(()=>{const tick=()=>tickClock(n=>n+1);const id=setInterval(tick,30000);window.addEventListener('focus',tick);return()=>{clearInterval(id);window.removeEventListener('focus',tick);};},[]);
- const current=today();const [start,setStart]=useState(current.slice(0,7)+'-01'),[end,setEnd]=useState(new Date(Number(current.slice(0,4)),Number(current.slice(5,7)),0,12).toLocaleDateString('en-CA'));
+ const current=today(data.settings.timezone);const [start,setStart]=useState(current.slice(0,7)+'-01'),[end,setEnd]=useState(new Date(Number(current.slice(0,4)),Number(current.slice(5,7)),0,12).toLocaleDateString('en-CA'));
  const taskCategories=useMemo(()=>[...new Set([...DEFAULT_TASK_CATEGORIES,...data.tasks.map(taskCategory)])],[data.tasks]);
  const filteredTasks=useMemo(()=>{
   if(page!=='tasks')return [];
@@ -315,13 +321,22 @@ function Workspace({session}){
    try{
      value=entrySchema.parse(value);
      item=expenseItem(value,{save_as_item,item_price_usd});
-     captureRates(value,data.settings);
+     const captured=captureRates(value,data.settings);
      if(offlineEntry&&(!navigator.onLine||pendingEntries(user.id).some(entry=>!entry.error&&offlineKind(entry)==='entries'))){
        if(value.saved>value.amount)throw new Error('Savings allocation cannot exceed income.');
-     }else checkEntry(value,data.entries);
+     }else settleEntry(captured,data.entries);
      checkUnassignedWithdrawal(value,data.entries,data.goal_moves);
      if(value.date>current)throw new Error('Transactions cannot be dated in the future.');
-   }catch(e){setError(e.issues?.map(i=>i.message).join('; ')||e.message);return;}
+   }catch(e){
+     if(value.type==='expense'&&e.message.startsWith('Insufficient spending balance')){
+       const {available,usd}=expensePayment(captureRates(value,data.settings),data.entries);
+       const catalog=currencyCatalog(data.settings);
+       setError(workspaceText(modal?.language||language||document.documentElement.lang)(
+        value.currency==='USD'?'Not enough spending money. You have {first}. Record money you already have first.':'Not enough spending money. You have {first} and {second}. Record money you already have first.',
+        {first:formatMoney(available,value.currency,catalog),second:formatMoney(usd,'USD',catalog)}));
+     }else setError(e.issues?.map(i=>i.message).join('; ')||e.message);
+     return;
+   }
    const payload=item?{...value,save_as_item:true,item_price_usd:item.amount}:value;
    return change({
      path:'/entries',value:draftId?{...payload,offline_sync:{id:draftId,account:String(user.id)}}:payload,offlineEntry,
@@ -330,7 +345,7 @@ function Workspace({session}){
      demo:d=>{
        let id=Date.now();
        while(d.entries.some(entry=>entry.id===id))id++;
-       d.entries.push({...captureRates(value,d.settings),id});
+       d.entries.push({...settleEntry(captureRates(value,d.settings),d.entries),id});
        if(item)d.items.unshift({...item,id:randomId()});
        d.settings.last_currency=value.currency;
        return {id};
@@ -709,12 +724,12 @@ function Workspace({session}){
       onReceipt={reviewReceiptDraft} onDiscard={discardReceiptDraft} onCategory={entry=>editEntry(entry,true)}/>}
     action={<div className="button-row"><button className="secondary" data-tour={tab==='transactions'?'add-income':undefined} onClick={()=>open('income')}><Plus size={15}/>{t("Income")}</button><button className="primary" data-tour={tab==='transactions'?'add-expense':undefined} onClick={()=>open('expense')}><Plus size={15}/>{t("Expense")}</button></div>}
     feedbackId={toast?.entryId} busy={busy||needsRefresh} onEdit={editEntry} onAdd={()=>open('transactionChoice')} onGuide={showGuide}/>}
- {tab==='savings'&&<section className="card money-tab-panel"><CardTitle title={t("Savings activity")} subtitle={t("Withdrawals always include a reason and date. Transfers do not count as expenses.")} action={<div className="button-row"><button data-tour="add-savings" className="secondary" onClick={()=>open('opening')}>{t("Add existing savings")}</button><button className="primary" onClick={()=>open('withdrawal')}>{t("Withdraw savings")}</button></div>}/>{renderTransactions(filteredEntries.filter(e=>e.type==='withdrawal'||e.type==='opening'||(e.type==='income'&&e.saved>0)))}</section>}
+ {tab==='savings'&&<section className="card money-tab-panel"><CardTitle title={t("Savings activity")} subtitle={t("Withdrawals always include a reason and date. Transfers do not count as expenses.")} action={<div className="button-row"><button data-tour="add-savings" className="secondary" onClick={()=>open('opening')}>{t("Savings you already have")}</button><button className="primary" onClick={()=>open('withdrawal')}>{t("Withdraw savings")}</button></div>}/>{renderTransactions(filteredEntries.filter(e=>e.type==='withdrawal'||e.type==='opening'||(e.type==='income'&&e.saved>0)))}</section>}
  {tab==='goals'&&<><SavingsGoals language={language} data={data} busy={busy} error={error} clearError={()=>setError('')} onCreate={value=>add('goals',value)} onMove={moveGoal}/><Forecasts language={language} data={data} busy={busy} onSave={saveDetail}/></>}
  {tab==='items'&&<SavedItems language={language} items={data.items} categories={[...new Set([...categories,...data.entries.filter(entry=>entry.type==='expense'&&entry.category).map(entry=>entry.category)])]}
   busy={busy} needsRefresh={needsRefresh} onAdd={category=>open('item',category?{category}:{})}
   onLog={logSavedPurchase} onAdjust={item=>open('expense',{...item,currency:'USD'})}/>}
- {tab==='budgets'&&<section className="card money-tab-panel"><CardTitle title={t("Spending limits")} subtitle={t("USD limits. Spending is approximately converted using each transaction’s saved rate.")} action={<button data-tour="add-budget" className="primary" onClick={()=>open('budget')}><Plus size={15}/>{t("New budget")}</button>}/><div className="tile-grid">{data.budgets.map(budget=>{const spent=budgetSpending(data.entries,budget),limit=cents(budget.amount);return <div className="item-tile" key={budget.id}><span className="eyebrow">{dateLabel(budget.start)} — {dateLabel(budget.end)}</span><h3>{budget.title}</h3>{budget.category&&<p>{t(budget.category)}</p>}<h2>{money(spent)} <small>/ {money(limit)}</small></h2><div className="progress-track"><div className={spent>=limit?'over':spent>=limit*.8?'near':undefined} style={{width:Math.min(spent/limit*100,100)+'%'}}/></div><p className={spent>limit?'urgent-text':'muted'}>{money(Math.abs(limit-spent))} {spent>limit?t("over budget"):t("remaining")}</p></div>;})}</div>{!data.budgets.length&&<Empty text={t("Try a $400 spending limit from your $700 income.")}/>}</section>}
+ {tab==='budgets'&&<section className="card money-tab-panel"><CardTitle title={t("Spending limits")} subtitle={t("USD limit · Other currencies converted at saved rates")} action={<button data-tour="add-budget" className="primary" onClick={()=>open('budget')}><Plus size={15}/>{t("New budget")}</button>}/><div className="tile-grid">{data.budgets.map(budget=>{const spent=budgetSpending(data.entries,budget),limit=cents(budget.amount);return <div className="item-tile" key={budget.id}><span className="eyebrow">{dateLabel(budget.start)} — {dateLabel(budget.end)}</span><h3>{budget.title}</h3>{budget.category&&<p>{t(budget.category)}</p>}<h2>{money(spent)} <small>/ {money(limit)}</small></h2><div className="progress-track"><div className={spent>=limit?'over':spent>=limit*.8?'near':undefined} style={{width:Math.min(spent/limit*100,100)+'%'}}/></div><p className={spent>limit?'urgent-text':'muted'}>{money(Math.abs(limit-spent))} {spent>limit?t("over budget"):t("remaining")}</p></div>;})}</div>{!data.budgets.length&&<Empty text={t("Try a $400 spending limit from your $700 income.")}/>}</section>}
  {tab==='subscriptions'&&<section className="card money-tab-panel"><CardTitle title={t("Subscriptions")} subtitle={t("Email reminders 3 days and 1 day before renewal.")} action={<button data-tour="add-subscription" className="primary" onClick={()=>open('subscription')}><Plus size={15}/>{t("Subscription")}</button>}/>{!data.connections?.email&&<div className="info-note"><Mail size={16}/>{t("Email delivery needs SMTP configuration and your email in Settings.")}{mode==='demo'?t(" Demo mode does not send emails."):''}</div>}<div className="tile-grid">{data.subscriptions.map((s,i)=><div className={'item-tile '+(!s.active?'paused':'')} key={s.id}><div className="tile-top"><span className="subscription-logo"><Repeat size={21}/></span><span className={'badge '+(s.active?'low':'medium')}>{s.active?t("Active"):t("Paused")}</span></div><h3>{s.title}</h3><h2>{money(cents(s.amount))}<small> / {t(s.cycle)}</small></h2><p className="muted">{t("Next renewal · {date}",{date:dateLabel(s.renewal)})}</p><div className="button-row"><button disabled={busy||!s.active} className="secondary" onClick={()=>open('renew',s)}>{t("Record payment")}</button><button disabled={busy} className="text-button" onClick={()=>setSubscriptionActive(s,!s.active)}>{s.active?t("Pause"):t("Resume")}</button></div></div>)}</div>{!data.subscriptions.length&&<Empty text={t("No subscriptions yet.")}><button type="button" className="secondary" onClick={()=>open('subscription')}>{t("Add subscription")}</button></Empty>}</section>}
  {tab==='subscriptions'&&<SubscriptionReview language={language} data={data} busy={busy} onSave={saveDetail}/>}
  </CurrencyReport>
@@ -752,7 +767,7 @@ function Workspace({session}){
 
  {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides language={language||document.documentElement.lang} can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal data={data} modal={modal} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(modal?.type==='transactionChoice'||modal?.type==='quickChoice')?<TransactionChoice withTask={modal.type==='quickChoice'} review={modal.review} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal key={modal.type} data={data} modal={modal} onIncome={()=>open('income',{},modal.language)} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
 function TransactionChoice({language,withTask,review,onChoose,onClose}){
  const t=workspaceText(language);
@@ -761,7 +776,7 @@ function TransactionChoice({language,withTask,review,onChoose,onClose}){
  const choices=[
   ['expense','Expense','Record something you paid for.',ShoppingBag],
   ['income','Income','Record a payment you received and split it between spending and savings.',ArrowDownLeft],
-  ['opening','Existing savings','Record money you already had set aside.',PiggyBank],
+  ['opening','Savings you already have','Record money you already had set aside.',PiggyBank],
   ['withdrawal','Withdraw from savings','Move money from savings to your spending balance.',ArrowUpRight],
  ];
  return <dialog ref={dialog} className={withTask?'quick-add-dialog':undefined} dir={language==='ar'?'rtl':'ltr'} aria-labelledby="transaction-choice-title" onCancel={event=>{event.preventDefault();onClose();}}>
@@ -778,7 +793,7 @@ function TransactionChoice({language,withTask,review,onChoose,onClose}){
  </dialog>;
 }
 
-function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,balance,settings,taskCategories,recategorize}){
+function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,balance,settings,taskCategories,recategorize,onIncome}){
  const [look]=useCompanionLook();
  const [language,setLanguage]=useState(modal.language||'en');const t=text=>formText(text,language);
  const {type,initial,review}=modal;
@@ -790,13 +805,14 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
   if(!element.open)element.showModal();
   if(type==='expense')element.querySelector('[name=amount]')?.focus();
  },[type]);
- const labels={expense:'Log a purchase',income:'Add income',opening:'Add existing savings',withdrawal:'Withdraw from savings',item:'Save an everyday item',budget:'Make a spending plan',subscription:'Add a subscription',task:'Make a little plan',renew:'Record subscription payment',taskCategory:'Change task category'};
+ const labels={expense:'Log a purchase',income:'Add income',opening:'Savings you already have',withdrawal:'Withdraw from savings',item:'Save an everyday item',budget:'Make a spending plan',subscription:'Add a subscription',task:'Make a little plan',renew:'Record subscription payment',taskCategory:'Change task category'};
  const [entryCurrency,setEntryCurrency]=useState(initial.currency??'USD');
  const [saveItem,setSaveItem]=useState(false);
  const [preparedReceipt]=useState(()=>prepareReceiptLines(initial.receipt,initial.amount));
  const [receiptLines,setReceiptLines]=useState(preparedReceipt.lines);
  const [splitReceipt,setSplitReceipt]=useState(()=>receiptLines.length>0);
  const [receiptTotal,setReceiptTotal]=useState(initial.amount||'');
+ const [payment,setPayment]=useState(null),confirmPayment=useRef(false);
  const categoriesUsed=workspaceMoneyCategories(data);
  const financial=['expense','income','opening','withdrawal'].includes(type);
  function submitEntry(event){
@@ -807,6 +823,17 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
   if(financial){
    const splits=splitReceipt?receiptLines.map(({title,amount,category})=>({title,amount,category})):undefined;
    const needsCategory=type==='expense'&&!splits&&!value.category?.trim();
+   if(type==='expense'&&value.currency!=='USD'){
+    const candidate=entrySchema.safeParse({...value,type,category:needsCategory?'Other':splits?.[0]?.category||value.category,splits});
+    if(candidate.success){
+     let captured;
+     try{captured=captureRates(candidate.data,settings);}catch{/* The normal save path reports invalid rates. */}
+     const offer=captured&&expensePayment(captured,data.entries).offer;
+     const confirmed=confirmPayment.current;
+     if(offer&&!confirmed){setPayment({...offer,currency:value.currency});return;}
+     if(confirmed&&payment)value.pay_from_usd={debit:payment.debit,rate:payment.rate};
+    }
+   }
    return addEntry({...value,type,
     ...(splits?{splits,category:splits[0]?.category||'Other'}:{}),
     ...(needsCategory?{category:'Other',category_review_requested:true}:{}),
@@ -819,7 +846,8 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
   const table={item:'items',budget:'budgets',subscription:'subscriptions'}[type];
   return add(table,{...value,...(type==='budget'?{category:value.category||null}:{}),amount:Number(value.amount)});
  }
- return <dialog className={review?"record-review-dialog"+(viewport?" record-review-keyboard":""):undefined} style={review&&viewport||undefined} dir={language==='ar'?'rtl':'ltr'} lang={language} ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="modal-heading"><div><span className="eyebrow">{t("YOUR EVERYDAY, ORGANIZED")}</span><div className="record-status-heading"><h2>{t(labels[type])}</h2>{review&&<RecordStatus language={language}/>}</div></div><button className="icon-button" onClick={close} disabled={busy} aria-label={t("Close dialog")}><X size={20}/></button></div><div className="entry-language-switch" role="group" aria-label="Form language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" aria-pressed={language==='ar'} onClick={()=>setLanguage('ar')}>عربي</button></div><CreationGuide key={type} kind={type} language={language}/><form onSubmit={submitEntry}>
+ return <dialog className={review?"record-review-dialog"+(viewport?" record-review-keyboard":""):undefined} style={review&&viewport||undefined} dir={language==='ar'?'rtl':'ltr'} lang={language} ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="modal-heading"><div><span className="eyebrow">{t("YOUR EVERYDAY, ORGANIZED")}</span><div className="record-status-heading"><h2>{t(labels[type])}</h2>{review&&<RecordStatus language={language}/>}</div></div><button className="icon-button" onClick={close} disabled={busy} aria-label={t("Close dialog")}><X size={20}/></button></div><div className="entry-language-switch" role="group" aria-label="Form language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" aria-pressed={language==='ar'} onClick={()=>setLanguage('ar')}>عربي</button></div><CreationGuide key={type} kind={type} language={language}/><form onSubmit={submitEntry} onChange={()=>{if(payment)setPayment(null);}}>
+ {type==='expense'&&data.entries.every(entry=>entry.voided_on||entry.type==='opening')&&<div className="form-hint"><p>{t("Record what you have first, like salary or cash in hand, so Yawmeh knows what you can spend.")}</p><button type="button" className="secondary" disabled={busy} onClick={onIncome}>{t("Add income")}</button></div>}
  {type==='renew'?<><div className="info-note">{language==='ar'?<>{initial.title}: المبلغ المخطّط {money(cents(initial.amount))} USD. سجّل المبلغ الفعلي تحت. التجديد بينتقل من <bdi>{dateLabel(initial.renewal)}</bdi> إلى <bdi>{dateLabel(nextRenewal(initial.renewal,initial.cycle))}</bdi>.</>:<>{initial.title} is planned at {money(cents(initial.amount))} USD. Enter the actual payment below. This advances renewal from {dateLabel(initial.renewal)} to {dateLabel(nextRenewal(initial.renewal,initial.cycle))}.</>}</div><CurrencyFields language={language} settings={settings} currency={entryCurrency} setCurrency={setEntryCurrency}/><Field key={entryCurrency} label={t(`Amount paid (${entryCurrency})`)} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={entryCurrency==='USD'?initial.amount:''} required/></>:type==='taskCategory'?<><p className="category-edit-title">{initial.title}</p><TaskCategoryField language={language} categories={taskCategories} value={taskCategory(initial)}/></>:<> {type==='expense'&&<Field label={t(entryCurrency?`Amount (${entryCurrency})`:'Amount')} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={initial.amount||''} onInput={initial.receipt?event=>setReceiptTotal(event.currentTarget.value):undefined} required autoFocus/>}<Field label={t(type==='income'?'Income source':type==='withdrawal'?'Transfer name':type==='task'?'What would you like to do?':'Name')} name="title" defaultValue={initial.title||''} placeholder={t(type==='income'?'Monthly salary or freelance work':'Give it a name')} required maxLength={160} autoFocus={type!=='expense'}/>
  {type==='task'&&<Field label={t("Due date")} name="due" type="date" defaultValue={initial.due||current} required/>}
  {initial.receipt&&<p className="info-note">{language==='ar'?'راجع اسم المحل والمبلغ والعملة من الإيصال قبل الحفظ.':'Check the shop, total, and currency against the receipt before saving.'}{!initial.currency&&initial.receipt.currency&&<> ({initial.receipt.currency})</>}</p>}
@@ -839,9 +867,9 @@ function EntryModal({data,modal,close,error,busy,current,addEntry,add,renew,bala
  {type==='budget'&&<div className="field-pair"><Field label={t("Start date")} name="start" type="date" defaultValue={initial.start||current} required/><Field label={t("End date")} name="end" type="date" min={initial.start||current} defaultValue={initial.end||current} required/></div>}
  {type==='subscription'&&<div className="field-pair"><label className="field"><span>{t("Renewal cycle")}</span><select name="cycle"><option value="monthly">{t("Monthly")}</option><option value="weekly">{t("Weekly")}</option><option value="yearly">{t("Yearly")}</option></select></label><Field label="Next renewal" name="renewal" type="date" defaultValue={initial.renewal||current} required/></div>}
  {type==='task'&&<><details><summary>{t("More options: time, repeat, subtasks and reminders")}</summary><Field label={t("Time estimate (minutes)")} name="estimate_minutes" type="number" min="0" max="1440" step="1" defaultValue="0"/><p className="form-hint">{t("For example: 15 for a quick task, 60 for one hour. 0 means unestimated.")}</p><TaskCategoryField language={language} categories={taskCategories} value={initial.category||'Personal'}/><div className="field-pair"><Field label={t("Start time (optional)")} name="scheduled_time" type="time" defaultValue={initial.scheduled_time||''}/><label className="field"><span>{t("Priority")}</span><select name="priority" defaultValue="medium"><option value="low">{t("Low")}</option><option value="medium">{t("Medium")}</option><option value="high">{t("High")}</option></select></label></div><label className="field"><span>{t("Repeat")}</span><select name="recurrence" defaultValue="none"><option value="none">{t("Does not repeat")}</option><option value="daily">{t("Every day")}</option><option value="weekly">{t("Every week")}</option></select></label><label className="field"><span>{t("Subtasks (optional, one per line)")}</span><textarea name="subtasks" rows={3} maxLength={4800} placeholder={t('Research ideas\nMake a first draft\nReview and finish')}/></label><p className="form-hint">{t("Up to 30 small steps. Repeating tasks get a fresh checklist after completion.")}</p><Field label={t("Email reminder date (optional)")} name="reminder" type="date"/><p className="form-hint">{t("Requires your email and SMTP setup. Reminders are sent on the selected day.")}</p></details></>}
- {type==='withdrawal'?<label className="field"><span>{t('Why are you using your savings? (required)')}</span><textarea name="note" required maxLength={2000} rows={3}/></label>:
+ {type==='withdrawal'?<label className="field"><span>{t('Reason (required)')}</span><textarea name="note" required maxLength={2000} rows={3}/></label>:
   (financial||type==='task')&&<details className="entry-extra"><summary>{t('Notes (optional)')}</summary><label className="field"><span>{t('Notes (optional)')}</span><textarea name="note" maxLength={2000} rows={3}/></label></details>}
  {type==='withdrawal'&&<p className="form-hint">{t("Savings are checked in the selected currency. This moves money to spending; log the purchase separately.")}</p>}
- </>}{error&&<div className="error" role="alert">{t(error)}</div>}<div className="modal-footer"><button type="button" className="secondary" onClick={close} disabled={busy}>{t("Cancel")}</button><button className="primary" disabled={busy}>{t(busy?'Saving…':type==='renew'?'Record payment':'Save '+(financial?'transaction':type==='taskCategory'?'category':type))}<Check size={15}/></button></div></form></dialog>;
+ </>}{payment&&<p className="info-note" role="status">{t("This currency does not have enough spending money. The original amount will stay on the expense.")} <bdi>{`1 USD = ${payment.rate.toLocaleString(language==="ar"?"ar-LB":"en-US",{maximumFractionDigits:6})} ${payment.currency}`}</bdi></p>}{error&&<div className="error" role="alert">{t(error)}</div>}<div className="modal-footer"><button type="button" className="secondary" onClick={close} disabled={busy}>{t("Cancel")}</button>{payment?<button type="button" className="primary" disabled={busy} onClick={event=>{confirmPayment.current=true;try{event.currentTarget.form.requestSubmit();}finally{confirmPayment.current=false;}}}>{t("Pay from USD")} · <bdi>{formatMoney(payment.debit)}</bdi></button>:<button className="primary" disabled={busy}>{t(busy?'Saving…':type==='renew'?'Record payment':'Save '+(financial?'transaction':type==='taskCategory'?'category':type))}<Check size={15}/></button>}</div></form></dialog>;
 }
 

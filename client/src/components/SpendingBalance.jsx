@@ -11,16 +11,19 @@ export function TodayMoneySummary({data,end,language}){
  const limit=month?.limit,spent=month?.expenses;
  const hasBudget=limit!==null&&Number.isFinite(limit)&&Number.isFinite(spent);
  const currency=data.settings?.home_currency||'USD';
- const available=balances(data.entries.filter(entry=>entry.date<=end),currency).available;
+ const records=data.entries.filter(entry=>!entry.voided_on&&entry.date<=end&&entry.type!=='opening');
+ const available=balances(records,currency).available;
+ const combined=new Set(records.map(currencyOf)).size>1;
  return <div className="today-money-summary">
   <section className="card today-money-stat">
    <h3>{t('Left this month')}</h3>
    <strong><bdi>{hasBudget?formatMoney(limit-spent):t(limit===null?'No monthly budget':'Unavailable')}</bdi></strong>
-   {hasBudget&&<><progress max={Math.max(1,limit)} value={Math.min(spent,Math.max(1,limit))} aria-label={t('Monthly budget used')}/><small>{t('Monthly budget used')}</small></>}
+   {hasBudget&&<><progress max={Math.max(1,limit)} value={Math.min(spent,Math.max(1,limit))} aria-label={t('Monthly budget used')}/><small>{t('USD limit · Other currencies converted at saved rates')}</small></>}
   </section>
   <section className="card today-money-stat">
-   <h3>{t('Cash available')}</h3>
+   <h3>{t('Spending money')}</h3>
    <strong><bdi>{Number.isFinite(available)?formatMoney(available,currency,currencyCatalog(data.settings)):t('Unavailable')}</bdi></strong>
+   {combined&&<small>{t('Currencies combined at saved rates')}</small>}
   </section>
  </div>;
 }
@@ -48,8 +51,9 @@ export function SpendingBalance({data,end,language}) {
  }));
  return <details className="spending-breakdown" onToggle={event=>setOpen(event.currentTarget.open)}>
   <summary>
-   <span className="balance-hero-label">{t('Safe to spend today')}</span>
+   <span className="balance-hero-label">{t('Spending money')}</span>
    <strong className="balance-hero-value"><bdi>{byCurrency.length===1?byCurrency[0]:formatted(balance.available)}</bdi></strong>
+   {byCurrency.length>1&&<small>{t('Currencies combined at saved rates')}</small>}
    <span className="balance-hero-pill">{t('See breakdown')}</span>
   </summary>
   <p>{t('Balance through {date}. Spending is tracked separately in each currency.',{date:end})}</p>
@@ -59,6 +63,6 @@ export function SpendingBalance({data,end,language}) {
    <dt>{t(name)}</dt><dd><bdi>{formatted(value)}</bdi></dd>
   </div>)}</dl>
   {open&&<div className="finance-detail-chart"><ValueChart data={spendingRows} label="Amount" format={formatted}/></div>}
-  <p>{t('Opening savings enter this balance when withdrawn. Reversed entries are excluded.')}</p>
+  <p>{t('Savings you already have become spending money when withdrawn. Cancelled expenses are excluded.')}</p>
  </details>;
 }

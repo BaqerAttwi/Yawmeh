@@ -23,7 +23,7 @@ export function IncomeAllocation({initialAmount,currency,language,showExample=fa
   <Field label={label('Total income received','إجمالي الدخل اللي قبضته')} name="amount" type="number" min="0.01" step="0.01" max="999999999" value={amount} onChange={event=>setAmount(event.target.value)} required/>
   <div className="field-pair">
    <Field label={label('Allocate to savings','خصّص للادخار')} name="saved" type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='saved'?(showExample&&total===null&&edited.value==='0'?'':edited.value):remainder} onChange={edit('saved')} required/>
-   <Field label={label('Available to spend','المتاح للصرف')} type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='spending'?edited.value:remainder} onChange={edit('spending')} required/>
+   <Field label={label('Spending money','مصاري للصرف')} type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='spending'?edited.value:remainder} onChange={edit('spending')} required/>
   </div>
   <p className="form-hint">{ar?'حطّ كامل الدخل فوق. اكتب قديش بدّك توفّر أو تصرف تحت، والخانة التانية بتنحسب لحالها.':'Enter the full income above. Enter either savings or spending below, and the other field fills in automatically.'}</p>
   {exceedsTotal&&<p className="error" role="alert">{ar?'راجع إجمالي الدخل فوق. مبلغ الادخار أو الصرف لازم يكون قدّه أو أقل.':'Check the total income above. The savings or spending amount must be at most the full income received.'}</p>}
@@ -34,7 +34,7 @@ export function IncomeAllocation({initialAmount,currency,language,showExample=fa
   </dl>}
   {valid&&<div className="finance-detail-chart"><ValueChart data={[
    {name:ar?'ادخار':'Savings',value:saved,color:'var(--savings)'},
-   {name:ar?'متاح للصرف':'Available to spend',value:total-saved,color:'var(--chart-2)'},
+   {name:ar?'مصاري للصرف':'Spending money',value:total-saved,color:'var(--chart-2)'},
   ]} label={ar?'المبلغ':'Amount'} format={value=>formatMoney(value,currency,catalog)}/></div>}
  </>;
 }

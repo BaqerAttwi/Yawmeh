@@ -55,6 +55,8 @@ export const REQUIRED_SCHEMA = { signup_verifications:["token_hash","user_id","e
     "reviewed",
     "category_review_requested",
     "offline_sync_id",
+    "original_currency",
+    "original_amount",
     "created_at"
   ],
   "entry_splits": ["entry_id","line_number","title","amount","category"],

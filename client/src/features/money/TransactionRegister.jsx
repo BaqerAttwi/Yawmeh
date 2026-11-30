@@ -1,13 +1,13 @@
 import React from 'react';
 import {Search} from 'lucide-react';
 import {cents} from '../../../../shared/domain.js';
-import {currencyOf,formatMoney,rateLabel,savedRates} from '../../../../shared/currency.js';
+import {originalCurrency,originalAmount,formatMoney,rateLabel,savedRates} from '../../../../shared/currency.js';
 import {workspaceText} from '../../lib/workspace-text.js';
 import {Empty,CardTitle} from '../../components/ui.jsx';
 import './transaction-register.css';
 import {entryCategories} from '../../../../shared/expense-splits.js';
 
-const types=[['','All transactions'],['income','Income'],['expense','Expense'],['opening','Existing savings'],['withdrawal','Savings → spending']];
+const types=[['','All transactions'],['income','Income'],['expense','Expense'],['opening','Savings you already have'],['withdrawal','Savings → spending']];
 const columns=['Transaction','Category','Date','Actions','Amount'];
 
 export function TransactionRegister({language,isPhone,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd,onGuide}){
@@ -32,7 +32,7 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
    <table role="table" aria-label={t('Transactions')}>
     <thead role="rowgroup"><tr role="row">{columns.map(label=><th role="columnheader" key={label} scope="col">{t(label)}</th>)}</tr></thead>
     <tbody role="rowgroup">{rows.map(entry=>{
-     const currency=currencyOf(entry),rates=savedRates(entry),amount=formatMoney(Math.abs(cents(entry.amount)),currency,rates);
+     const currency=originalCurrency(entry),rates=savedRates(entry),amount=formatMoney(Math.abs(cents(originalAmount(entry))),currency,rates);
      const directionMark=entry.type==='expense'?'−':entry.type==='withdrawal'?'↔':'+';
      return <tr key={entry.id} role="row" className={feedbackId!=null&&String(feedbackId)===String(entry.id)?'transaction-feedback':undefined}>
       <td role="cell" className="register-title">
@@ -45,7 +45,7 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
       <td role="cell" className="register-category"><span className="category" dir="auto">{entryCategories(entry).map(category=>t(category)).join(' · ')}</span></td>
       <td role="cell" className="register-date"><time dateTime={entry.date}>{dateFormat.format(new Date(entry.date+'T00:00:00Z'))}</time></td>
       <td role="cell" className="register-edit">{!entry.voided_on&&<button type="button" className="text-button" aria-label={t('Edit {name}',{name:entry.title})} disabled={busy} onClick={()=>onEdit(entry)}>{t('Edit')}</button>}</td>
-      <td role="cell" className={`amount register-amount ${['income','opening'].includes(entry.type)?'positive':''}`}><bdi>{directionMark}{amount}</bdi></td>
+      <td role="cell" className={`amount register-amount ${['income','opening'].includes(entry.type)?'positive':''}`}><bdi>{directionMark}{amount}</bdi>{entry.original_currency&&<small className="today-block">{t("Paid from USD")} <bdi>{formatMoney(cents(entry.amount))}</bdi></small>}</td>
       {entry.note&&<td role="cell" className="register-mobile-note" colSpan={columns.length}><span dir="auto">{entry.note}</span></td>}
      </tr>;
     })}</tbody>

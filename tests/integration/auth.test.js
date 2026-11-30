@@ -6,6 +6,9 @@ import {hashPassword,verifyPassword,tokenHash} from '../../server/src/modules/au
 import {snapshot} from '../../server/src/database/connection.js';
 import {APP_ACCESS,visibleData} from '../../shared/access.js';
 import {memoryDatabase} from '../helpers/memory-db.js';
+import {balances} from '../../shared/domain.js';
+import {nativeEntries} from '../../shared/currency.js';
+import {expenseAllocations} from '../../shared/expense-splits.js';
 
 async function fixture(t) {
   const password='correct horse battery staple';
@@ -37,6 +40,40 @@ async function fixture(t) {
   async function login(email){const r=await call('/auth/login',{method:'POST',body:{email,password}});assert.equal(r.status,200);return r.cookie.split(';')[0];}
   return {call,login,users,sessions,queries,records,password,db};
 }
+
+test('an approved USD payment debits dollars once and preserves the LBP receipt',async t=>{
+ const f=await fixture(t),cookie=await f.login('maya@test.local');
+ f.records.entries[0].amount=30;
+ f.records.entries[0].saved=0;
+ const receipt={type:'expense',title:'Receipt',currency:'LBP',amount:100000,exchange_rate:89500,category:'Groceries',date:'2026-10-01',
+  splits:[{title:'Milk',category:'Groceries',amount:60000},{title:'Bus',category:'Transport',amount:40000}]};
+ const send=body=>f.call('/entries',{cookie,method:'POST',body});
+ assert.equal((await send(receipt)).status,400,'Cross-currency payment needs explicit confirmation');
+ assert.equal((await send({...receipt,pay_from_usd:{debit:111,rate:89500}})).status,400,'The amount must match the reviewed debit');
+ assert.equal((await send({...receipt,pay_from_usd:{debit:112,rate:89500}})).status,201);
+ const {body:data}=await f.call('/data',{cookie});
+ const saved=data.entries.find(entry=>entry.title==='Receipt');
+ assert.equal(saved.currency,'USD');
+ assert.equal(saved.amount,1.12);
+ assert.equal(saved.original_currency,'LBP');
+ assert.equal(saved.original_amount,100000);
+ assert.deepEqual(saved.splits,receipt.splits);
+ assert.deepEqual(expenseAllocations(saved),[{category:'Groceries',cents:67},{category:'Transport',cents:45}]);
+ assert.equal(balances(nativeEntries(data.entries,'USD')).available,2888);
+ assert.equal(balances(nativeEntries(data.entries,'LBP'),'LBP').available,0);
+
+ const unaffordable={...receipt,title:'Too much',amount:3000000,splits:undefined,pay_from_usd:{debit:3352,rate:89500}};
+ assert.equal((await send(unaffordable)).status,400,'Both balances are too low');
+ assert.equal(f.records.entries.length,2);
+ f.records.entries.push({id:98,user_id:3,type:'income',title:'Lira cash',currency:'LBP',exchange_rate:89500,amount:100000,saved:0});
+ assert.equal((await send({...receipt,pay_from_usd:{debit:112,rate:89500}})).status,400,'A stale confirmation must not use the wrong wallet');
+ assert.equal((await send({...receipt,title:'Paid in LBP'})).status,201);
+ const native=f.records.entries.find(entry=>entry.title==='Paid in LBP');
+ assert.equal(native.currency,'LBP');
+ assert.equal(native.amount,100000);
+ assert.equal(native.original_currency,undefined);
+ assert.equal(balances(nativeEntries(f.records.entries,'USD')).available,2888);
+});
 
 test('expense shortcuts save an owned item with the purchase and reject invalid requests',async t=>{
  const f=await fixture(t),maya=await f.login('maya@test.local'),sam=await f.login('sam@test.local');

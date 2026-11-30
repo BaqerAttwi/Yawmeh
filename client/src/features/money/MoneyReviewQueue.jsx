@@ -1,5 +1,5 @@
 import React from 'react';
-import {currencyOf,formatMoney,savedRates} from '../../../../shared/currency.js';
+import {originalCurrency,originalAmount,formatMoney,savedRates} from '../../../../shared/currency.js';
 import {cents} from '../../../../shared/domain.js';
 import {needsCategoryReview} from '../../lib/receipt-review.js';
 import {workspaceText} from '../../lib/workspace-text.js';
@@ -23,7 +23,7 @@ export function MoneyReviewQueue({drafts,entries,language,busy,onReceipt,onDisca
     </div>
    </div>)}
    {uncategorized.map(entry=><div className="money-review-row" key={entry.id}>
-    <div><strong>{entry.title}</strong><small>{t('Uncategorized expense')} · <bdi>{formatMoney(cents(entry.amount),currencyOf(entry),savedRates(entry))}</bdi></small></div>
+    <div><strong>{entry.title}</strong><small>{t('Uncategorized expense')} · <bdi>{formatMoney(cents(originalAmount(entry)),originalCurrency(entry),savedRates(entry))}</bdi></small></div>
     <button type="button" className="secondary" disabled={busy} onClick={()=>onCategory(entry)}>{t('Review category')}</button>
    </div>)}
   </div>

@@ -1,5 +1,6 @@
 import {hasAccess} from '../../../../shared/access.js';
 import {formGuideSteps} from './form-guide-steps.js';
+import {mixedCurrencyQuestion,refusedExpenseQuestion,existingSavingsQuestion} from '../../../../shared/companion-help.js';
 
 export const guideGroups={
  overview:['Overview and planning','نظرة عامة وتنظيم'],
@@ -38,13 +39,13 @@ export const workspaceGuides=[
   ['Compare the available task progress and money figures for that week. Use the category breakdown to see where spending went.','قارن تقدّم المهام وأرقام المال المتاحة لهالأسبوع. افتح تفاصيل الفئات لتشوف وين راحت المصاري.'],
  ]},
  {id:'daily',group:'overview',needs:'tasks',title:['Set priorities, use Focus and close the day','حدّد أولوياتك واستعمل التركيز وسكّر نهارك'],match:/top 3|focus mode|close (?:the|my) day|reopen.*day|daily plan|التركيز|اولويات|سكر.*نهار/u,where:overview(),steps:[
-  ['Open Today’s daily tools. Put up to three tasks in Today’s Top 3.','افتح أدوات اليوم وحطّ لحدّ تلات مهام بأولويات اليوم.'],
+  ['Open Today’s daily tools. Put up to three tasks in Top 3.','افتح أدوات اليوم وحطّ لحدّ تلات مهام بأولويات اليوم.'],
   ['Open Focus, pick the task you want to work on, and use its timer and task controls.','افتح «التركيز»، اختار المهمة واستعمل المؤقّت وأزرار المهمة.'],
   ['When you close the day, choose which unfinished tasks move and where. Reopen Today if you need to adjust the plan.','بس تسكّر النهار، اختار أي مهام بدّك تنقل ولوين. إذا بدّك تعدّل الخطّة، افتح اليوم من جديد.'],
  ]},
  {id:'inbox',group:'overview',needs:'tasks',title:['Capture a thought and turn it into a task','سجّل فكرة وحوّلها لمهمّة'],match:/inbox|capture (?:a|my) (?:note|thought)|convert.*note|صندوق|حول.*ملاحظة/u,where:overview(),steps:[
-  ['Open Today’s daily tools and write your thought in the quick inbox.','افتح أدوات اليوم واكتب فكرتك بالصندوق السريع.'],
-  ['Save the note. Use its convert action and pick a due date to create a task, or archive the note to clear it from the active inbox.','احفظ الملاحظة. حوّلها لمهمة واختار موعد، أو أرشفها إذا خلصت منها.'],
+  ['Open Today’s daily tools and write your thought in Notes.','افتح أدوات اليوم واكتب فكرتك بالصندوق السريع.'],
+  ['Save the note. Use its convert action and pick a due date to create a task, or archive the note to clear it from the active notes.','احفظ الملاحظة. حوّلها لمهمة واختار موعد، أو أرشفها إذا خلصت منها.'],
  ]},
  {id:'history',group:'overview',needs:'tasksOrMoney',title:['Search History','فتّش بالسجل'],match:/history|completed task records|السجل/u,where:overview('history'),steps:[
   ['Choose History in Overview and search by name, category or note.','اختار «السجل» من «نظرة عامة» وفتّش بالاسم أو الفئة أو الملاحظة.'],
@@ -52,10 +53,19 @@ export const workspaceGuides=[
  ]},
  {id:'expense',group:'money',needs:'money',title:['Record an expense and choose a category','سجّل مصروف واختار فئة'],match:/add.*expense|(?:log|record).*(?:expense|purchase)|new expense|custom categor|choose a category|expense categor|ضيف مصروف|سجل مصروف|اختار فئة|تصنيف/u,where:money('transactions','add-expense'),video:'record-money',
   steps:form(['In Money → Transactions, open Expense.','من «المال» ← «المعاملات»، افتح «مصروف».'],'expense')},
+ {id:'usd-expense',group:'money',needs:'money',title:['Pay in lira when you hold dollars','ادفع بالليرة إذا معك دولار'],match:mixedCurrencyQuestion,where:money('transactions','add-expense'),steps:[
+  ['Open Expense and enter the original lira amount, or review a scanned receipt.','افتح «مصروف» وحطّ المبلغ الأصلي بالليرة، أو راجع الإيصال اللي صوّرته.'],
+  ['When lira is short and dollars cover it, review the saved rate and the USD debit, then choose Pay from USD.','إذا الليرة ما بتكفّي والدولار بيغطّي المصروف، راجع السعر ومبلغ الدولار وكبس «ادفع من الدولار».'],
+  ['Open History to see the original lira amount and what was deducted in USD.','افتح «السجل» لتشوف المبلغ الأصلي بالليرة وقديش انخصم بالدولار.'],
+ ]},
+ {id:'refused-expense',group:'money',needs:'money',title:['Why was my expense refused?','ليش انرفض مصروفي؟'],match:refusedExpenseQuestion,where:money('transactions','add-income'),steps:[
+  ['Check your spending money in the currency you entered.','تأكّد من المصاري المتاحة للصرف بالعملة اللي اخترتها.'],
+  ['If you haven’t recorded the money you already have, open Income to add it, then return to your expense.','إذا بعدك ما سجّلت المصاري اللي معك، افتح «دخل» وسجّلها، وبعدين ارجع للمصروف.'],
+ ]},
  {id:'income',group:'money',needs:'money',title:['Record income and split savings','سجّل دخل وقسّم الادخار'],match:/income|salary|paycheck|دخل|راتب/u,where:money('transactions','add-income'),
   steps:form(['Open Income under Money → Transactions.','افتح «دخل» من «المال» ← «المعاملات».'],'income')},
- {id:'savings',group:'money',needs:'money',title:['Add or withdraw existing savings','ضيف مدّخرات موجودة أو اسحب منها'],match:/existing savings|withdraw|opening savings|مدخرات موجودة|اسحب.*مدخرات|سحب.*مدخرات/u,where:money('savings','add-savings'),steps:[
-  ['In Money → Savings, choose Add existing savings to record money you already put aside.','من «المال» ← «المدخرات»، اختار «أضف مدخرات موجودة» لتسجّل المصاري اللي موفّرها من قبل.'],
+ {id:'savings',group:'money',needs:'money',title:['Add or withdraw savings you already have','ضيف مدّخرات موجودة أو اسحب منها'],match:/existing savings|withdraw|opening savings|مدخرات موجودة|اسحب.*مدخرات|سحب.*مدخرات/u,where:money('savings','add-savings'),steps:[
+  ['In Money → Savings, choose Savings you already have to record money you already put aside.','من «المال» ← «المدخرات»، اختار «مدخرات عندك من قبل» لتسجّل المصاري اللي موفّرها من قبل.'],
   ...formGuideSteps.opening,
   ['Choose Withdraw savings to move money to spending. Enter the amount, currency, date and reason.','اختار «اسحب من المدخرات» لتنقل مصاري للصرف. اكتب المبلغ والعملة والتاريخ والسبب.'],
  ]},
@@ -66,7 +76,7 @@ export const workspaceGuides=[
  {id:'receipt',group:'money',needs:'money',title:['Scan and split a receipt','صوّر إيصال وقسّمه'],match:/receipt|vat|share the difference|ايصال|ضريبة|وزع الفرق/u,where:{...overview('checkin','companion-launcher'),scan:true},video:'receipt',steps:[
   ['Open Companion → Quick Add → Scan a receipt, then take or choose a photo while online.','افتح المساعد ← «إضافة» ← «مسح إيصال» وصوّر الإيصال أو اختار صورة وإنت أونلاين.'],
   ['Verify the shop, total and currency. Expand the category groups to check item names, amounts and categories.','راجع المحل والمبلغ والعملة. افتح الفئات لتتأكّد من أسامي البنود ومبالغها وفئاتها.'],
-  ['Check tax, service and discount, then use Share the difference across items if needed. Save after the split matches the total.','راجع الضريبة والخدمة والحسم، ووزّع الفرق عالبنود إذا لازم. احفظ بس يتطابق المجموع.'],
+  ['Check tax, service and discount, then use Spread the difference across items if needed. Save after the split matches the total.','راجع الضريبة والخدمة والحسم، ووزّع الفرق عالبنود إذا لازم. احفظ بس يتطابق المجموع.'],
  ]},
  {id:'review',group:'money',needs:'money',title:['Work through Needs review','راجع المسودّات والمصاريف اللي بدها مراجعة'],match:/needs review|review queue|uncategorized|category later|receipt draft|مسودة.*ايصال|بحاجة الى مراجعة|قائمة المراجعة|بلا فئة/u,where:money('transactions'),steps:[
   ['Open Money → Transactions → Needs review to find receipt drafts on this browser and expenses saved for later categorization.','افتح «المال» ← «المعاملات» ← «بحاجة إلى مراجعة» لتلاقي مسودّات الإيصالات والمصاريف اللي تركت فئتها لبعدين.'],
@@ -77,7 +87,7 @@ export const workspaceGuides=[
   ['Use the currency summary to compare spending, savings and balances. Open the balance breakdown on Today to check where the numbers come from.','استعمل ملخّص العملات لتقارن الإنفاق والمدّخرات والأرصدة. افتح تفاصيل الرصيد بصفحة اليوم لتعرف من وين إجت الأرقام.'],
  ]},
  {id:'reverse',group:'money',needs:'money',title:['Correct a wrong amount, currency or date','صحّح مبلغ أو عملة أو تاريخ غلط'],match:/revers|undo.*transaction|wrong.*(?:amount|currency|date)|(?:edit|correct|change|fix).*(?:amount|currency|date).*(?:transaction|expense)|(?:مبلغ|عملة|تاريخ).*غلط|اعكس.*معاملة/u,where:overview('history'),steps:[
-  ['Find the transaction in History, choose Correct / undo transaction and write a correction reason.','لاقِ المعاملة بالسجل، اختار «صحّح المعاملة أو تراجع عنها» واكتب السبب.'],
+  ['Find the transaction in History, choose Cancel and re-enter and write a correction reason.','لاقِ المعاملة بالسجل، اختار «ألغي وسجّل من جديد» واكتب السبب.'],
   ['Confirm the reversal and record the corrected transaction with the right amount, currency and date.','أكّد التراجع وسجّل المعاملة من جديد بالمبلغ والعملة والتاريخ الصح.'],
  ]},
  {id:'edit-transaction',group:'money',needs:'money',title:['Edit a transaction name, category or note','عدّل اسم معاملة أو فئتها أو ملاحظتها'],match:/(?:edit|rename|fix|change).*(?:transaction|expense|purchase|merchant|payee)|(?:transaction|expense).*(?:name|note|details)|(?:عدل|غير).*(?:معاملة|مصروف)/u,where:money('transactions'),steps:[
@@ -92,7 +102,7 @@ export const workspaceGuides=[
  ]},
  {id:'goals',group:'money',needs:'money',title:['Create and fund a savings goal','اعمل هدف ادّخار وخصّصله مصاري'],match:/savings goal|fund.*goal|goal forecast|هدف.*ادخار|هدف توفير/u,where:money('goals','add-goal'),steps:[
   ...formGuideSteps.goal,
-  ['Use Release savings to return money to unassigned savings, or enter a monthly plan to see the estimated goal date.','استعمل تحرير المدخرات لترجّع المصاري للمدخرات غير المخصّصة، أو حطّ خطّة شهرية لتشوف الموعد التقديري.'],
+  ['Use Take back from goal to return money to unassigned savings, or enter a monthly plan to see the estimated goal date.','استعمل «رجّع من الهدف» لترجّع المصاري للمدخرات غير المخصّصة، أو حطّ خطّة شهرية لتشوف الموعد التقديري.'],
  ]},
  {id:'subscriptions',group:'money',needs:'money',title:['Track subscriptions and record renewals','تابع الاشتراكات وسجّل التجديد'],match:/subscription|renewal|recurring bill|اشتراك|تجديد/u,where:money('subscriptions','add-subscription'),steps:[
   ['Open Money → Subscriptions, choose Subscription, and save its usual charge, cycle and next date.','افتح «المال» ← «الاشتراكات»، واضغط «اشتراك» واحفظ المبلغ المعتاد والدورة والموعد الجايي.'],
@@ -170,6 +180,9 @@ export function requestsWorkspaceGuides(question){
 
 export function matchWorkspaceGuide(question){
  const query=normalizeGuideText(question);
+ if(mixedCurrencyQuestion.test(query)&&/^(?:how|can i (?!afford\b)|why|كيف|فيني|ليش)\b|^(?:كيف|فيني|ليش)\s/u.test(query))return workspaceGuides.find(guide=>guide.id==='usd-expense');
+ if(refusedExpenseQuestion.test(query))return workspaceGuides.find(guide=>guide.id==='refused-expense');
+ if(existingSavingsQuestion.test(query)&&/^(?:what|how|شو|كيف)(?:\s|$)/u.test(query))return workspaceGuides.find(guide=>guide.id==='savings');
  if(!/^(?:how (?:do|can|should|to|does|would)\b|where\b|what (?:is|does) (?:the )?(?:safe to spend|cash available|left this month)\b|can i (?!afford\b)|show me how\b|walk me through\b|teach me\b|guide (?:me|for)\b|steps? (?:to|for)\b|(?:كيف|وين|شو يعني|علمني|فرجيني|خطوات)(?:\s|$)|(?:kif|wein|wen)\b)/u.test(query))return null;
  const priority=['receipt-edit','review','reverse','edit-transaction','report-email','account','security','task-details','task-manage','offline','install','admin','appearance','subscriptions'];
  return priority.map(id=>workspaceGuides.find(guide=>guide.id===id))

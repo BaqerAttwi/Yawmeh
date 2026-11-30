@@ -35,13 +35,13 @@ const terms=[
  ['Review what you save','راجع التفاصيل قبل الحفظ','Check receipt suggestions, amounts, currency conversions and Companion replies before relying on them. Yawmeh provides tracking tools and general suggestions. Consult a qualified professional for financial advice.','راجع اقتراحات الإيصال والمبالغ وتحويل العملة وردود الرفيق قبل ما تعتمد عليها. يومِه بيساعدك بالتنظيم وبيعطيك اقتراحات عامّة. للاستشارة الماليّة، راجع اختصاصيّ.'],
  ['Access and your data','الدخول وبياناتك','Keep a copy of important records. You can export your records or request deletion through Settings. Service questions can go to [CONTACT EMAIL].','خلّي عندك نسخة من السجلّات المهمّة. فيك تصدّر سجلاتك أو تطلب الحذف من الإعدادات. إذا عندك سؤال، راسل [CONTACT EMAIL].'],
 ];
-export function PublicLaunch({page='home',language}){
+export function PublicLaunch({page='home',language,signupMode='approval'}){
  const ar=language==='ar',t=(en,ara)=>ar?ara:en;
  const next=ar?'en':'ar',url=page==='home'?'/':'/'+page;
  const legal=page==='privacy'?privacy:terms;
  return <main className="public-launch"><header className="launch-header"><a className="brand" href={'/?lang='+language}><img src="/branding/yawmeh-logo-192.webp" width="40" height="40" alt="" decoding="async"/>yawmeh.me</a><a href={url+'?lang='+next} lang={next}>{ar?'English':'العربيّة'}</a></header>
  {page==='home'?<>
-  <section className="launch-hero"><h1>{t('Your money and tasks, one calm place','مصرياتك ومهمّاتك، بمحلّ واحد')}</h1><div className="launch-links"><a className="primary" href={'/sign-in?request=1&lang='+language}>{t('Request access','اطلب دخول')}</a><a className="secondary" href={'/sign-in?lang='+language}>{t('Sign in','سجّل دخول')}</a></div></section>
+  <section className="launch-hero"><h1>{t('Your money and tasks, one calm place','مصرياتك ومهمّاتك، بمحلّ واحد')}</h1><div className="launch-links"><a className="primary" href={'/sign-in?request=1&lang='+language}>{signupMode==='open'?t('Create an account','اعمل حساب'):t('Request access','اطلب دخول')}</a><a className="secondary" href={'/sign-in?lang='+language}>{t('Sign in','سجّل دخول')}</a></div></section>
   <section className="launch-benefits" aria-label={t('What you can do','شو فيك تعمل')}>
    {[[t('Track money in USD and LBP','تابع مصرياتك بالدولار والليرة'),t('See what came in, what went out and what you set aside.','شوف قديش دخل وصرفت ووفّرت.')],[t('Scan and split receipts','صوّر الإيصال وقسّمه'),t('Review each item and put it in the right category.','راجع كلّ غرض وحطّه بالفئة المناسبة.')],[t('Plan your day and tasks','نظّم نهارك ومهمّاتك'),t('See what’s next and what you’ve finished.','شوف شو عندك بعد وشو خلّصت.')]].map(([title,body])=><article key={title}><h2>{title}</h2><p>{body}</p></article>)}
   </section>

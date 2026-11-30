@@ -201,7 +201,7 @@ try{
     await page.getByText(t('View detailed reports and export'),{exact:true}).click();
     await page.locator('.report-details select').first().selectOption('cash-flow');
     await page.locator('.report-details .recharts-surface').waitFor();
-    await page.getByText(t('Income and expenses · Latest 12 recorded months'),{exact:true}).waitFor();
+    await page.getByText(t('Income and expenses · Latest 12 recorded months · In {currency}',{currency:'USD'}),{exact:true}).waitFor();
     assert.deepEqual(await page.locator('.report-chart-key span').allTextContents(),[t('Income'),t('Expenses')]);
     assert.equal(await page.locator('.report-details .finance-chart').getAttribute('aria-label'),t('Monthly income and expenses'));
     const reportSummary=page.locator('.report-details .money-period-summary');

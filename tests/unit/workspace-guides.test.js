@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {canUseWorkspaceGuide,guideGroups,matchWorkspaceGuide,requestsWorkspaceGuides,workspaceGuides} from '../../client/src/features/demo/workspace-guides.js';
+import {companionHelp} from '../../shared/companion-help.js';
 
 test('workspace guides have unique IDs, bilingual steps, and permission checks',()=>{
  const ids=new Set();
@@ -26,6 +27,9 @@ test('help questions identify the workflow while financial questions and draft c
   ['How do I fix a wrong amount on a transaction?','reverse'],
   ['How do I log an expense offline?','offline'],['How do I export data as JSON?','security'],
   ['How do I reset my password?','account'],['وين التقارير؟','reports'],
+  ['How do dollars and lira work?','usd-expense'],['كيف ادفع بالليرة إذا معي دولار؟','usd-expense'],
+  ['Why was my expense refused?','refused-expense'],['ليش انرفض مصروفي؟','refused-expense'],
+  ['What is savings you already have?','savings'],
  ]){
   assert.equal(matchWorkspaceGuide(question)?.id,id,question);
  }
@@ -35,4 +39,14 @@ test('help questions identify the workflow while financial questions and draft c
  assert.equal(requestsWorkspaceGuides('Show me step by step'),true);
  assert.equal(requestsWorkspaceGuides('فرجيني خطوة بخطوة'),true);
  assert.equal(requestsWorkspaceGuides('Add an expense named guide'),false);
+});
+
+test('mixed-currency help explains the payment choice in both languages and respects Money access',()=>{
+ const user={role:'user',permissions:['money']};
+ assert.match(companionHelp(user,'How do dollars and lira work?').answer,/choose Pay from USD/);
+ assert.match(companionHelp(user,'كيف ادفع بالليرة إذا معي دولار؟').answer,/ادفع من الدولار/);
+ assert.match(companionHelp(user,'Why was my expense refused?').answer,/Income/);
+ assert.match(companionHelp(user,'What is savings you already have?').answer,/before using Yawmeh/);
+ assert.match(companionHelp({...user,permissions:['tasks']},'Why was my expense refused?').answer,/does not have Money access/);
+ assert.equal(companionHelp(user,'Can I afford a 100000 LBP meal with USD?'),null);
 });

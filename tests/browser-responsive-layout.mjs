@@ -115,7 +115,7 @@ try {
   await check('Login');
   const links=page.locator('.login-links button');
   for(const button of await links.all())assert.ok((await button.boundingBox()).height>=44);
-  await page.getByRole('button',{name:rtl?'اعمل حساب':'Create an account',exact:true}).click();
+  await page.getByRole('button',{name:rtl?'اطلب دخول':'Request access',exact:true}).click();
   await page.getByRole('heading',{name:rtl?'اعمل حسابك':'Create your account',exact:true}).waitFor();
   await check('Sign-up');
   await page.getByRole('button',{name:rtl?'عندك حساب؟ سجّل دخول':'Already have an account? Sign in',exact:true}).click();

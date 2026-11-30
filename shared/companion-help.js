@@ -1,7 +1,26 @@
 import {hasAccess} from './access.js';
 import {languageProfile} from './lebanese-language.js';
 
+export const mixedCurrencyQuestion=/\b(?:dollars?|usd)\b.*\b(?:lira|lbp|lebanese pounds?)\b|\b(?:lira|lbp|lebanese pounds?)\b.*\b(?:dollars?|usd)\b|(?:دولار|دولارات).*(?:ليرة|لبناني)|(?:ليرة|لبناني).*(?:دولار|دولارات)/u;
+export const refusedExpenseQuestion=/\bwhy\b.*\b(?:expense|purchase)\b.*\b(?:refused|rejected|denied|blocked|save)\b|\b(?:refused|rejected|blocked|insufficient)\b.*\b(?:expense|purchase|balance)\b|ليش.*(?:مصروف|عملية شراء).*(?:رفض|انرفض|حفظ|ما زبط)|ليش.*(?:رفض|انرفض|ما انحفظ).*(?:مصروف|عملية شراء)/u;
+export const existingSavingsQuestion=/\b(?:savings you already have|existing savings|opening savings)\b|(?:مدخرات|توفير).*(?:عندي من قبل|عندك من قبل|موجودة|من قبل)/u;
+
 const topics=[
+ {
+  id:'mixed-currency',access:'money',match:mixedCurrencyQuestion,
+  en:'Yawmeh tracks spending money separately for each currency. Enter the amount and currency on your receipt. If there isn’t enough lira but dollars cover the purchase, review the saved rate and choose Pay from USD. History keeps the original lira receipt and item lines.',
+  ar:'يومِه بيحسب مصاري الصرف لكلّ عملة لحالها. حطّ المبلغ والعملة اللي عالإيصال. إذا الليرة ما بتكفّي بس الدولار بيغطّي المصروف، راجع سعر الصرف واختار «ادفع من الدولار». بالسجل بيضلّ مبلغ الليرة وبنود الإيصال.',
+ },
+ {
+  id:'refused-expense',access:'money',match:refusedExpenseQuestion,
+  en:'Your expense needs enough spending money in the selected currency. First record money you already have under Money → Transactions → Income. If a lira purchase qualifies for Pay from USD, the form shows the dollar amount before you confirm. Savings only become spending money after a withdrawal.',
+  ar:'المصروف بدّه مصاري كفاية بالعملة اللي اخترتها. إذا بعدك ما سجّلت مصرياتك، سجّلها من «المال» ← «المعاملات» ← «دخل». إذا فيك تدفع مصروف الليرة من الدولار، النموذج بيفرجيك مبلغ الدولار قبل التأكيد. المدخرات بتصير مصاري للصرف بس تسحبها.',
+ },
+ {
+  id:'existing-savings',access:'money',match:existingSavingsQuestion,
+  en:'Savings you already have means money you set aside before using Yawmeh. Add it under Money → Savings. Use Income for new money, and Withdraw from savings when you want to move savings to spending money.',
+  ar:'«مدخرات عندك من قبل» يعني مصاري كنت موفّرها قبل ما تستعمل يومِه. ضيفها من «المال» ← «المدخرات». للدخل الجديد استعمل «دخل»، وإذا بدّك تصرف من المدخرات اختار «اسحب من المدخرات».',
+ },
  {
   id:'currencies',access:'money',
   match:/\b(?:home currency|default currency|add a currency|saved exchange rates?|exchange rate history)\b|العملة الرئيسية|اضافة عملة|سعر الصرف المحفوظ|kif.*home currency/u,
@@ -23,8 +42,8 @@ const topics=[
  {
   id:'ledger',access:'money',
   match:/\b(?:amount|currency|date|total)\b.*\b(?:wrong|mistake)\b.*\b(?:saved|transaction|expense|payment)\b|\b(?:wrong|correct|edit|fix|change|mistake)\b.*\b(?:amount|currency|date|total)\b.*\b(?:saved|transaction|expense|payment)\b|\b(?:saved|transaction|expense|payment)\b.*\b(?:wrong|correct|edit|fix|change|mistake)\b.*\b(?:amount|currency|date|total)\b|(?:مبلغ|عملة|تاريخ).*(?:معاملة|عملية|مصروف).*(?:غلط|خطا)|(?:صحح|عدل).*(?:مبلغ|عملة|تاريخ).*(?:معاملة|عملية|مصروف)/u,
-  en:'For a saved transaction with the wrong amount, currency, or date, go to Overview → History. Find it, use Correct / undo transaction, and enter a reason. Then record the corrected transaction. History keeps the original and its reversal reason.',
-  ar:'إذا المبلغ أو العملة أو التاريخ غلط بمعاملة محفوظة، روح على نظرة عامة ← السجل. لقّي المعاملة واضغط Correct / undo transaction واكتب السبب. بعدين سجّل المعاملة الصحيحة. السجل بيحتفظ بالعملية الأصلية وسبب العكس.',
+  en:'For a saved transaction with the wrong amount, currency, or date, go to Overview → History. Find it, use Cancel and re-enter, and enter a reason. Then record the corrected transaction. History keeps the original and its reversal reason.',
+  ar:'إذا المبلغ أو العملة أو التاريخ غلط بمعاملة محفوظة، روح على نظرة عامة ← السجل. لقّي المعاملة واختار «ألغي وسجّل من جديد» واكتب السبب. بعدين سجّل المعاملة الصحيحة. السجل بيحتفظ بالعملية الأصلية وسبب العكس.',
  },
  {
   id:'categories',access:'money',
@@ -35,7 +54,7 @@ const topics=[
  {
   id:'edit',access:'money',
   match:/^(?:edit|correct) transactions?$|\b(?:how|where|can i|can you|help me)\b.*\b(?:edit|rename|correct|change|fix)\b.*\b(?:transaction|expense|purchase|merchant|payee|payment)\b|\b(?:transaction|expense|purchase) (?:name|note|details)\b.*\bwrong\b|\bwrong (?:name|category|note)\b.*\b(?:expense|transaction|purchase)\b|(?:كيف|وين|فيني).*(?:عدل|غير|صحح|سمي).*(?:معاملة|عملية|مصروف|عملية شراء)|\b(?:kif|wein).*(?:edit|rename|ghayyer).*(?:transaction|expense|masrouf)\b/u,
-  en:'Open Money → Transactions, find the row, and choose Edit transaction. You can fix the name, category, or note, then select Save changes. The same action is available in Overview → History. For the wrong amount, currency, or date, use Correct / undo transaction in History, then enter the corrected record.',
+  en:'Open Money → Transactions, find the row, and choose Edit transaction. You can fix the name, category, or note, then select Save changes. The same action is available in Overview → History. For the wrong amount, currency, or date, use Cancel and re-enter in History, then enter the corrected record.',
   ar:'افتح المال ← المعاملات واضغط عدّل المعاملة على السطر المطلوب. فيك تصلّح الاسم أو الفئة أو الملاحظة، وبعدين تضغط احفظ التعديلات. نفس الخيار موجود بـ نظرة عامة ← السجل. إذا الغلط بالمبلغ أو العملة أو التاريخ، اعكس المعاملة بالسجل وسجّلها من جديد.',
  },
  {
@@ -87,7 +106,8 @@ export function companionHelp(user,question,language=languageProfile(question).l
  // A purchase description can contain words such as “offline”, “review”, or “dark mode”.
  if(/^(?:(?:i (?:just )?)?(?:spent|paid|bought|earned|received|got paid)|(?:please )?(?:add|record|log) (?:an? )?(?:expense|income|task|subscription|withdrawal|budget|item)|rename|reverse|صرفت|دفعت|اشتريت|قبضت|سجل مصروف|ضيف مصروف|ذكرني|sraft|sarfet|dfa3et)\b/u.test(normalized)||
     /^(?:صرفت|دفعت|اشتريت|قبضت|سجل مصروف|ضيف مصروف|ذكرني)(?:\s|$)/u.test(normalized))return null;
- const topic=topics.find(item=>item.match.test(normalized));
+ const topic=topics.find(item=>item.match.test(normalized)&&
+  (item.id!=='mixed-currency'||!/^(?:can i afford|how much|how many|قديش)(?:\b|\s)/u.test(normalized)));
  if(!topic)return null;
  const ar=language==='ar';
  if(topic.access&&!hasAccess(user,topic.access))return {help:true,answer:ar?'حسابك ما عنده صلاحية للمال. تواصل مع مدير مساحة العمل إذا بدك صلاحية.':'Your account does not have Money access. Ask your workspace administrator if you need it.'};

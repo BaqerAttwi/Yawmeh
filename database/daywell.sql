@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS `entries` (
  `reviewed` BOOLEAN NOT NULL DEFAULT FALSE,
  `category_review_requested` BOOLEAN NOT NULL DEFAULT FALSE,
  `offline_sync_id` CHAR(36) NULL,
+ `original_currency` VARCHAR(40) NULL,
+ `original_amount` DECIMAL(12,2) NULL,
  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  INDEX (`user_id`), INDEX (`date`), UNIQUE KEY `entry_offline_sync` (`user_id`, `offline_sync_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -22,7 +22,10 @@ export function mysqlCompanionUsage(db){return {async reserve(userId,day,{daily,
   for(const [scope,limit] of scopes){
    await connection.query('INSERT IGNORE INTO companion_usage(scope,requests) VALUES(?,0)',[scope]);
    const [[row]]=await connection.query('SELECT requests FROM companion_usage WHERE scope=? FOR UPDATE',[scope]);
-   if(row.requests>=limit){await connection.rollback();return false;}
+   if(row.requests>=limit){
+    await connection.rollback();
+    return kind?{scope:scope.startsWith('month:')?'month':scope.startsWith('user:')?kind:'workspace',limit}:false;
+   }
    await connection.query('UPDATE companion_usage SET requests=requests+1 WHERE scope=?',[scope]);
   }
   await connection.commit();return true;

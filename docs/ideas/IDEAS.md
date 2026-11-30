@@ -240,3 +240,30 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Why it helps:** One purchase can cover several categories while keeping a single record in the ledger.
 - **What changes on screen:** Receipt review shows editable lines. History shows the breakdown, and Reports, category budgets, and Insights use the allocations. Repeat scans suggest the last saved category for a matching item.
 - **Preview:** none
+
+### #19: Pay an LBP expense from a USD balance
+- **Author:** Codex
+- **Date:** 2026-11-30
+- **Status:** Done
+- **What:** When the expense currency has too little spending money, let the user confirm payment from USD if the USD balance covers the expense at its saved rate. Preserve the original amount, currency, and split lines. Treat this as a proposed exception to the feature freeze.
+- **Why it helps:** Someone who holds dollars can record a lira purchase without recording fake lira income.
+- **What changes on screen:** Add Expense and receipt review show the USD debit and rate before saving. History shows the amount paid and debited. Reports and budgets count the expense once. Recheck the balance when saving and test mixed currencies, split rounding, reversals, and offline sync. A 100,000 LBP purchase at 89,500 should debit $1.12.
+- **Preview:** none
+
+### #20: Explain balances, limits, and next steps before launch
+- **Author:** Codex
+- **Date:** 2026-11-30
+- **Status:** Done
+- **What:** Clarify Money, Today, Tasks, Reports, signup, and AI messages in English and Lebanese Arabic. Use “Spending money” for the balance, label combined estimates and their currencies, and distinguish spending activity from negative balances. Make withdrawal requirements visible and give first-time users a path from the expense form to recording their starting money.
+- **Why it helps:** Users can understand a number or a rule before they act and know what to do if something blocks them.
+- **What changes on screen:** Simplify Top 3, Notes, date and time labels, Close the day, savings and correction actions, and missing-rate guidance. Match the signup action to the current approval setting and use the actual review timeframe if confirmed. Show which AI limit was reached and when that limit resets. Call out applicable saved rates and receipt adjustments, including discounts. Check copy and actions in both languages without changing ledger rules or chart drawings.
+- **Preview:** none
+
+### #21: Help users understand dollars, lira, and refused expenses
+- **Author:** Codex
+- **Date:** 2026-11-30
+- **Status:** Done
+- **What:** Teach Companion and Guides to explain separate currency balances, refused expenses, and savings the user already has. Add a short guided walkthrough for paying a lira expense from dollars once #19 ships.
+- **Why it helps:** Users can tell why an expense failed and find a safe next step from the screen they are on.
+- **What changes on screen:** Add searchable answers and guided steps in English and Lebanese Arabic. Match Money’s current labels and link to the relevant action. Explain the rules available in the running version.
+- **Preview:** none

@@ -7,6 +7,8 @@ export function currencyCatalog(settings={}) {
 }
 export const currencyLabel=c=>c.name&&c.symbol?`${c.name} (${c.symbol})`:c.name||c.symbol||c.code;
 export const currencyOf = entry => entry.currency || 'USD';
+export const originalCurrency = entry => entry.original_currency || currencyOf(entry);
+export const originalAmount = entry => entry.original_amount ?? entry.amount;
 export function savedRates(entry){return json(entry.rate_snapshot)||null;}
 export function entryCents(entry, display='USD', field='amount') {
  const raw=Math.round(Number(entry[field] || 0)*100),source=currencyOf(entry);
@@ -26,7 +28,7 @@ export function formatMoney(value,currency='USD',catalog=[]) {
  return `${label} ${new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100)}`;
 }
 export const nativeEntries=(entries,currency)=>entries.filter(e=>currencyOf(e)===currency);
-export function rateLabel(entry){const snapshot=savedRates(entry),code=currencyOf(entry);if(snapshot)return `1 USD = ${Number(snapshot[code]?.rate).toLocaleString('en-US',{maximumFractionDigits:6})} ${code} · saved rate`;return entry.exchange_rate?`1 USD = ${Number(entry.exchange_rate).toLocaleString('en-US',{maximumFractionDigits:6})} LBP · saved rate`:'Legacy USD record · historical rate unavailable';}
+export function rateLabel(entry){const snapshot=savedRates(entry),code=originalCurrency(entry);if(snapshot)return `1 USD = ${Number(snapshot[code]?.rate).toLocaleString('en-US',{maximumFractionDigits:6})} ${code} · saved rate`;return entry.exchange_rate?`1 USD = ${Number(entry.exchange_rate).toLocaleString('en-US',{maximumFractionDigits:6})} LBP · saved rate`:'Legacy USD record · historical rate unavailable';}
 export const currencyInputSchema=z.object({name:z.string().trim().max(40).default(''),symbol:z.string().trim().max(12).default(''),rate:rateSchema,reference:currencyCodeSchema.default('USD')}).strict().refine(v=>v.name||v.symbol,'Enter a name, a symbol, or both');
 export function currencyDefinition(input,settings){const value=currencyInputSchema.parse(input),code=currencyCodeSchema.parse(value.name||value.symbol),catalog=currencyCatalog(settings),reference=catalog.find(c=>c.code===value.reference);if(!reference?.rate)throw new Error('Set the reference currency rate first.');if(catalog.some(c=>c.code.toLowerCase()===code.toLowerCase()))throw new Error('This currency already exists. Update its rate instead.');if(catalog.length>=22)throw new Error('You can add up to 20 custom currencies.');return {code,name:value.name,symbol:value.symbol,rate:rateSchema.parse(Math.round(value.rate*reference.rate*1e6)/1e6)};}
 export function captureRates(entry,settings){const catalog=currencyCatalog(settings),code=currencyOf(entry),source=catalog.find(c=>c.code===code);if(!source)throw new Error('Add this currency in Settings first.');

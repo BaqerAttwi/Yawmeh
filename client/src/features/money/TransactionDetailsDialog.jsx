@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {entryDetailsSchema} from '../../../../shared/validation.js';
-import {formatMoney,currencyOf,savedRates} from '../../../../shared/currency.js';
+import {formatMoney,originalCurrency,originalAmount,savedRates} from '../../../../shared/currency.js';
 import {cents} from '../../../../shared/domain.js';
 import {Field} from '../../components/ui.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
@@ -30,7 +30,7 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
   <div className="modal-heading">
    <div>
     <h2 id="transaction-details-title">{t(review?'Review category':'Edit transaction')}</h2>
-    <p className="muted"><bdi>{formatMoney(cents(entry.amount),currencyOf(entry),savedRates(entry))}</bdi> · <bdi>{entry.date}</bdi></p>
+    <p className="muted"><bdi>{formatMoney(cents(originalAmount(entry)),originalCurrency(entry),savedRates(entry))}</bdi> · <bdi>{entry.date}</bdi></p>
    </div>
   </div>
   <form onSubmit={submit}>
@@ -39,7 +39,7 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
     <details className="receipt-splits receipt-edit-items">
      <summary>{t('Edit receipt items')}</summary>
      {items.map((item,index)=><fieldset key={index} disabled={busy}>
-      <legend>{t('Item {number}',{number:index+1})} · <bdi className="receipt-locked-amount">{formatMoney(cents(item.amount),currencyOf(entry),savedRates(entry))}</bdi></legend>
+      <legend>{t('Item {number}',{number:index+1})} · <bdi className="receipt-locked-amount">{formatMoney(cents(item.amount),originalCurrency(entry),savedRates(entry))}</bdi></legend>
       <label className="field"><span>{t('Item name')}</span><input maxLength={160} dir="auto" value={item.title} onChange={event=>updateItem(index,'title',event.target.value)}/></label>
       <label className="field"><span>{t('Category')}</span><ReceiptCategoryPicker t={t} options={options} value={item.category} onChange={value=>updateItem(index,'category',value)}/></label>
      </fieldset>)}

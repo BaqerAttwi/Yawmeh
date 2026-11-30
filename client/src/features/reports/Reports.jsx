@@ -75,7 +75,7 @@ function CashFlowChart({report,currency,catalog,language}){
    {key:'saved',label:t('Saved'),value:t(formatMoney(saved,currency,catalog))},
   ]}/>
   <figure className="report-chart">
-  <figcaption>{t('Income and expenses · Latest 12 recorded months')}</figcaption>
+  <figcaption>{t('Income and expenses · Latest 12 recorded months · In {currency}',{currency})}</figcaption>
   <div className="report-chart-key"><span>{t('Income')}</span><span>{t('Expenses')}</span></div>
   <PeriodChart data={rows.map(([key,income,expenses])=>({key,income,expenses}))} series={cashFlowSeries.map(item=>({...item,name:t(item.name)}))}
    format={value=>formatMoney(value,currency,catalog)} label={t('Monthly income and expenses')} periodLabel={key=>key.slice(5)+"/"+key.slice(2,4)}/>
@@ -162,7 +162,7 @@ function summarizeReport(area,overview,display,topCategory,t){
   recommendation:overview.overdue?'Review one overdue task and decide whether to finish it or move it to a realistic date.':overview.open?'Pick one open task to tackle next and give it a realistic time estimate.':'Review what helped you finish your tasks and repeat it in your next plan.',
  };
  const {expenses,net}=overview;
- const difference=!Number.isFinite(net)?t('A missing saved exchange rate keeps the app from calculating the difference.'):
+ const difference=!Number.isFinite(net)?t('No rate saved for a record. Open History to see the original amount.'):
   net>0?t('Income was {amount} higher than spending.',{amount:display(net)}):
   net<0?t('Spending was {amount} higher than income.',{amount:display(-net)}):t('Income and spending were equal.');
  const largest=topCategory?' '+t('{category} was your largest spending category at {amount} ({share} of spending).',{

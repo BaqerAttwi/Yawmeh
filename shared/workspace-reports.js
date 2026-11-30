@@ -1,5 +1,5 @@
 import {hasAccess} from './access.js';
-import {currencyOf,entryCents} from './currency.js';
+import {currencyOf,originalCurrency,originalAmount,entryCents} from './currency.js';
 import {daySchema} from './daily.js';
 import {balances,cents,daysUntil,taskCategory} from './domain.js';
 import {annualCost,savingsForecast} from './insights.js';
@@ -43,7 +43,7 @@ export function reportPreset(preset,current){
  return {start:starts[preset]||month,end:current};
 }
 
-const types={income:'Income',expense:'Expense',opening:'Opening savings',withdrawal:'Savings withdrawal'};
+const types={income:'Income',expense:'Expense',opening:'Savings you already have',withdrawal:'Savings withdrawal'};
 const inRange=(date,start,end)=>!!date&&date>=start&&date<=end;
 const groupBy=(rows,key)=>{
  const groups=new Map();
@@ -104,7 +104,7 @@ export function buildWorkspaceReport(id,data,user,{start,end,current,currency='U
    return result(['Measure',money('Selected period'),money('Previous period'),money('Change')],fields.map(([label,key])=>[label,flow[key],previous?.[key]??null,previous?flow[key]-previous[key]:null]),[previous?('Previous period '+previousStart+' to '+previousEnd+'.'):'Previous period unavailable.',historical].join(' '));
   }
   case 'cash-flow':
-   return result(['Month',money('Income'),money('Expenses'),money('Net income'),money('Saved from income'),money('Savings withdrawals'),money('Opening savings'),money('Spending balance change')],
+   return result(['Month',money('Income'),money('Expenses'),money('Net income'),money('Saved from income'),money('Savings withdrawals'),money('Savings you already have'),money('Change in spending money')],
     groupBy(period,e=>e.date.slice(0,7)).sort(([a],[b])=>a.localeCompare(b)).map(([month,entries])=>{
      const flow=cashFlow(entries,currency);
      return [month,flow.income,flow.expenses,flow.net,flow.saved,flow.withdrawn,flow.opening,flow.spendingChange];
@@ -115,7 +115,7 @@ export function buildWorkspaceReport(id,data,user,{start,end,current,currency='U
     byCurrency.sort(([a],[b])=>a.localeCompare(b)).map(([code,entries])=>{
      const balance=balances(entries,code);
      return [code,balance.available,balance.savings,balance.available+balance.savings];
-    }),'Balances as of '+asOf+'. Opening savings and transfers are included.');
+    }),'Balances as of '+asOf+'. Includes savings you already had and transfers.');
   }
   case 'income':
   case 'expenses': {
@@ -128,7 +128,7 @@ export function buildWorkspaceReport(id,data,user,{start,end,current,currency='U
   }
   case 'transactions':
    return result(['Date','Description','Type','Category','Currency',{label:'Original amount',native:4},{label:'Original saved',native:4},money('Report amount')],
-    sortedBy(period,e=>e.date).reverse().map(e=>[e.date,e.title,types[e.type],entryCategories(e).join(', '),currencyOf(e),cents(e.amount),cents(e.saved||0),entryCents(e,currency)]),historical);
+    sortedBy(period,e=>e.date).reverse().map(e=>[e.date,e.title,types[e.type],entryCategories(e).join(', '),originalCurrency(e),cents(originalAmount(e)),cents(e.saved||0),entryCents(e,currency)]),historical);
   case 'budgets':
    return result(['Budget','Starts','Ends',amount('Limit','USD'),amount('Spent','USD'),amount('Remaining','USD'),'Used'],
     sortedBy((data.budgets||[]).filter(b=>b.start<=end&&b.end>=start),b=>b.start).map(b=>{
@@ -168,7 +168,7 @@ export function buildWorkspaceReport(id,data,user,{start,end,current,currency='U
   case 'reversals':
    return result(['Reversed on','Original date','Description','Type','Currency',{label:'Original amount',native:4},'Reason'],
     sortedBy(allEntries.filter(e=>inRange(e.voided_on?.slice(0,10),start,asOf)),e=>e.voided_on).reverse()
-     .map(e=>[e.voided_on.slice(0,10),e.date,e.title,types[e.type],currencyOf(e),cents(e.amount),e.void_reason]));
+     .map(e=>[e.voided_on.slice(0,10),e.date,e.title,types[e.type],originalCurrency(e),cents(originalAmount(e)),e.void_reason]));
   default:return null;
  }
 }

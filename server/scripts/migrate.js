@@ -90,6 +90,8 @@ export async function migrate() {
     ['entries','reviewed','BOOLEAN NOT NULL DEFAULT FALSE'],
     ['entries','category_review_requested','BOOLEAN NOT NULL DEFAULT FALSE'],
     ['entries','offline_sync_id','CHAR(36) NULL'],
+    ['entries','original_currency','VARCHAR(40) NULL'],
+    ['entries','original_amount','DECIMAL(12,2) NULL'],
     ['budgets','category','VARCHAR(80) NULL'],
   ]) {
     const [found]=await pool.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[table,column]);

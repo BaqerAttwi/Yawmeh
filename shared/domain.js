@@ -1,4 +1,4 @@
-import {entryCents,nativeEntries,currencyOf} from './currency.js';
+import {entryCents,nativeEntries,currencyOf,savedRates} from './currency.js';
 import {supportedDate} from './planner.js';
 export const today = (zone = 'Asia/Beirut', now = new Date()) => new Intl.DateTimeFormat('en-CA', {timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 export const cents = value => Math.round(Number(value) * 100);
@@ -18,6 +18,30 @@ export function checkEntry(entry, entries) {
   if(entry.type==='withdrawal' && !entry.note?.trim()) throw new Error('Please explain why you are withdrawing savings.');
   if(entry.type==='withdrawal' && cents(entry.amount)>b.savings) throw new Error('This withdrawal exceeds your savings balance.');
   if(entry.type==='expense' && cents(entry.amount)>b.available) throw new Error('Insufficient spending balance in this currency. Record income or a savings withdrawal in the same currency first.');
+}
+
+export function expensePayment(entry, entries) {
+  const currency=currencyOf(entry);
+  const available=balances(nativeEntries(entries,currency),currency).available;
+  if(cents(entry.amount)<=available)return {available};
+  const usd=currency==='USD'?available:balances(nativeEntries(entries,'USD'),'USD').available;
+  const debit=entryCents(entry,'USD');
+  const rate=savedRates(entry)?.[currency]?.rate;
+  const offer=currency!=='USD'&&rate>0&&debit>0&&debit<=usd&&debit<=99999999900?{debit,rate}:null;
+  return {available,usd,offer};
+}
+
+// Apply only the debit the user reviewed. Both balances and the rate are checked again at save time.
+export function settleEntry(entry,entries){
+  const {pay_from_usd:confirmation,...record}=entry;
+  if(!confirmation){checkEntry(record,entries);return record;}
+  if(record.type!=='expense'||currencyOf(record)==='USD')throw new Error('USD payment applies only to expenses entered in another currency.');
+  const {offer}=expensePayment(record,entries);
+  if(!offer||confirmation.debit!==offer.debit||confirmation.rate!==offer.rate)
+    throw new Error('The USD payment is no longer available at the amount or rate you approved. Review the expense and try again.');
+  const settled={...record,currency:'USD',amount:offer.debit/100,exchange_rate:1,original_currency:record.currency,original_amount:record.amount};
+  checkEntry(settled,entries);
+  return settled;
 }
 export function nextRenewal(date, cycle) {
   const d=new Date(date+'T12:00:00Z');

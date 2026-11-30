@@ -17,7 +17,7 @@ export async function snapshot(user, db=pool) {
     }):rows;
   }));
   const [[settings]]=await db.query('SELECT name,reminder_email AS email,quiet_start,quiet_end,current_rate,last_currency,custom_currencies,home_currency,report_emails FROM users WHERE id=?',[user.id]);
-  result.settings=settings;
+  result.settings={...settings,timezone:process.env.TIMEZONE||'Asia/Beirut'};
   result.cancelled_tasks=result.tasks.filter(t=>t.cancelled);
   result.tasks=result.tasks.filter(t=>!t.cancelled);
   return result;

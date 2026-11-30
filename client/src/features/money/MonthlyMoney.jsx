@@ -39,7 +39,7 @@ export function MonthlyMoney({language,data,current,end,onSetLimit,onManage,show
   </div>;
   return <section className="card monthly-money" aria-labelledby="monthly-money-title">
     <header className="monthly-money-header">
-      <div><h2 id="monthly-money-title">{t("Monthly money")}</h2><p>{t("Expenses, savings and spending limits in USD")}</p></div>
+      <div><h2 id="monthly-money-title">{t("Monthly money")}</h2><p>{t("Expenses, savings and spending limits in USD")} · {t("Other currencies converted at saved rates")}</p></div>
       <div className="monthly-money-range"><CalendarDays size={17} aria-hidden="true"/>{shortMonth.format(date(months[0]))}–{shortMonth.format(date(months.at(-1)))}</div>
     </header>
     <div className={showSummary?'monthly-money-dashboard-layout':undefined}>
