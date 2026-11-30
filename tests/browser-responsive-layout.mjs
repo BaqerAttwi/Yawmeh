@@ -209,12 +209,13 @@ try {
    }
    if(tab==='Today'){
     const actions=page.locator('.today-actions>.button-row');
-    assert.equal(await actions.locator('button').count(),width<=700?1:3);
+    assert.equal(await actions.locator('button').count(),width<=700?0:3);
     if(width<=700){
-     await actions.getByRole('button',{name:t('Add'),exact:true}).click();
-     const menu=page.locator('.today-add-dialog[open]');
+     await page.locator('.phone-navigation').getByRole('button',{name:t('Home'),exact:true}).waitFor();
+     await page.locator('.phone-add').click();
+     const menu=page.locator('.quick-add-dialog[open]');
      await menu.waitFor();
-     assert.deepEqual(await menu.locator('.transaction-choices strong').allTextContents(),['Expense','Income','Task'].map(label=>t(label)));
+     assert.equal(await menu.locator('.transaction-choices strong').first().textContent(),t('Scan receipt'));
      await page.keyboard.press('Escape');
      await menu.waitFor({state:'hidden'});
     }

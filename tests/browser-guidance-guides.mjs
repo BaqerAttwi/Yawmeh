@@ -63,7 +63,7 @@ try{
   await page.getByRole('button',{name:'Expense',exact:true}).click();
   await dialog.locator('[name=title]').fill('Coffee shortcut check');
   await dialog.locator('[name=amount]').fill('4.50');
-  await dialog.getByRole('checkbox',{name:'Also save as an item'}).check();
+  await dialog.getByRole('checkbox',{name:'Save for next time'}).check();
   await dialog.getByText(/An item remembers the name/).waitFor();
   await dialog.locator('.guide-avatar img.assistant-icon-face').last().evaluate(image=>image.decode());
   await dialog.getByRole('button',{name:'Save transaction',exact:true}).click();

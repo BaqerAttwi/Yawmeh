@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
-import {isAbsolute} from 'node:path';
+import {isAbsolute,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createApp} from '../server/src/app.js';
 import {demoData} from '../client/src/features/demo/data.js';
@@ -9,8 +9,9 @@ import {memoryDatabase} from './helpers/memory-db.js';
 import {entriesWithSplitsSQL} from '../server/src/database/receipt-splits.js';
 
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
-const {chromium}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
-const user={id:1,name:'Receipt split tester',email:'split@test.local',role:'user',active:true,permissions:['money','tasks','assistant']};
+const {chromium,webkit}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
+const engine=process.env.LAYOUT_BROWSER||'msedge';
+const user={id:1,name:'Receipt split tester',email:'split@test.local',role:'user',active:true,last_currency:'LBP',current_rate:89500,permissions:['money','tasks','assistant']};
 const seed=Object.fromEntries(Object.entries(demoData()).filter(([,value])=>Array.isArray(value))
  .map(([key,rows])=>[key,rows.map(row=>({...row,user_id:1}))]));
 const records={};
@@ -26,20 +27,21 @@ db.query=(sql,args)=>{
 const server=createApp({db,authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url=`http://127.0.0.1:${server.address().port}`;
-const title='Receipt split test';
 const longItem='مجموعة هدايا صغيرة من المتجر لأفراد العائلة';
 const renamedItem='مجموعة هدايا لأفراد العائلة';
 const custom='Field supplies';
 let browser;
 
 try{
- browser=await chromium.launch({headless:true,channel:'msedge'});
- for(const width of [360,1280])for(const language of ['en','ar']){
+ browser=engine==='webkit'?await webkit.launch():await chromium.launch({headless:true,channel:engine});
+ for(const width of [360,1280])for(const language of ['en','ar'])for(const colorScheme of ['light','dark']){
+  const title=language==='ar'?'دكّان الحيّ':'Corner Market';
+  user.last_currency='LBP';
   for(const key of Object.keys(records))records[key]=structuredClone(seed[key]||[]);
   records.budgets.push({...seed.budgets[0],id:90,title:'Gifts budget',category:'Gifts',amount:1.5});
   records.items.push({id:90,user_id:1,title:'Supplies',category:custom,amount:10});
   const t=workspaceText(language);
-  const context=await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:{width,height:850},colorScheme,reducedMotion:'reduce',serviceWorkers:'block'});
   await context.route('https://**/*',route=>route.abort());
   await context.route('**/api/companion/ai',route=>route.fulfill({json:{available:true}}));
   let scan=0;
@@ -62,18 +64,30 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url);
   const form=page.locator('dialog[open]');
-  async function scanReceipt(){
-   await page.locator('.companion-launcher').click();
-   await page.locator('.companion-bottom-tools button').nth(2).click();
+  const scanButton=t('Scan receipt');
+  async function uploadReceipt(){
+   await form.getByRole('button',{name:language==='ar'?'اختار صورة':'Choose photo'}).waitFor();
+   await page.waitForFunction(()=>!Array.from(document.querySelectorAll('dialog[open] .companion-tools button')).some(button=>button.disabled));
    const png=await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
-   await page.locator('.companion-tools input[type=file]').last().setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+   await form.locator('.companion-tools input[type=file]').last().setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
    await form.getByRole('region',{name:t('Receipt items')}).waitFor();
   }
   async function go(name){
    if(width<=700)await page.locator('.phone-navigation .sidebar-toggle').click();
    await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
   }
-  await scanReceipt();
+  await page.locator(width<=700?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  await form.locator('.transaction-choices button').filter({has:page.getByText(t('Expense'),{exact:true})}).click();
+  assert.equal(await form.locator('.expense-amount-currency [name=currency]').inputValue(),'LBP');
+  await page.keyboard.press('Escape');
+  await form.waitFor({state:'hidden'});
+  await page.locator(width<=700?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  const firstAction=form.locator('.transaction-choices button').first();
+  assert.equal((await firstAction.innerText()).trim(),scanButton);
+  await firstAction.click();
+  await form.getByRole('button',{name:t('Back'),exact:true}).click();
+  await firstAction.click();
+  await uploadReceipt();
   assert.ok(requests[0].includes(custom));
   assert.equal(requests[0].includes('Shopping'),false);
   await form.getByText(t('Discount'),{exact:false}).waitFor();
@@ -112,6 +126,11 @@ try{
   await page.locator('.history-controls select').nth(1).selectOption('Learning');
   await history.getByText(t('Receipt items'),{exact:true}).click();
   await history.getByText(longItem,{exact:true}).waitFor();
+  if(process.env.RECEIPT_SCREENSHOT_DIR&&width===360&&colorScheme==='light'){
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   await page.screenshot({path:join(process.env.RECEIPT_SCREENSHOT_DIR,'yawmeh-saved-receipt-'+language+'.png'),
+    style:'.history-controls,.insight-pad>.currency-report,.companion-dock,.toast {display:none!important}'});
+  }
   await history.getByRole('button',{name:t('Edit {name}',{name:title})}).click();
   await form.getByText(t('Edit receipt items'),{exact:true}).click();
   const firstItem=form.locator('.receipt-edit-items fieldset').first();
@@ -128,7 +147,7 @@ try{
 
   await go('Money');
   if(width<=700)await page.locator('.budget-notices-compact summary').click();
-  await page.locator('.budget-notice').filter({hasText:'Gifts budget'}).getByText(t('Limit reached'),{exact:false}).waitFor();
+  await page.locator('.budget-notice').filter({hasText:'Gifts budget'}).locator('.budget-notice-status').waitFor();
   await page.getByRole('group',{name:t('Money views')}).getByRole('button',{name:t('Budgets'),exact:true}).click();
   await page.locator('.item-tile').filter({hasText:'Gifts budget'}).getByText('$1.70',{exact:false}).waitFor();
 
@@ -137,13 +156,24 @@ try{
   await page.locator('.report-details select').first().selectOption('expenses');
   const reportRow=page.locator('.report-details tbody tr').filter({hasText:custom});
   await reportRow.getByText('$6.28',{exact:true}).waitFor();
-  await scanReceipt();
+  await go('Overview');
+  await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
+  if(width<=700){
+   await page.locator('.phone-add').click();
+   await form.locator('.transaction-choices button').filter({has:page.getByText(t('Expense'),{exact:true})}).click();
+  }else await page.locator('.today-actions .button-row').getByRole('button',{name:t('Log expense'),exact:true}).click();
+  assert.equal(await form.locator('.expense-amount-currency [name=currency]').inputValue(),'USD');
+  await form.locator('[name=currency]').selectOption('LBP');
+  assert.match(await form.locator('.expense-amount-currency label').first().innerText(),/LBP/);
+  assert.ok((await form.locator('.expense-amount-currency [name=amount]').boundingBox()).width>0);
+  await form.getByRole('button',{name:scanButton,exact:true}).click();
+  await uploadReceipt();
   await group(custom).locator('summary').click();
   assert.equal(await split.getByLabel(t('Category')).inputValue(),custom);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
   await context.close();
-  console.log(`Split receipt workflow passed at ${width}px in ${language}.`);
+  console.log(`Split receipt workflow passed at ${width}px in ${language}, ${colorScheme}.`);
  }
  schemaMissing=true;
  const context=await browser.newContext({viewport:{width:360,height:850}});

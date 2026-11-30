@@ -1,3 +1,4 @@
+import {friendlyDate} from '../../lib/friendly-date.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {entryDetailsSchema} from '../../../../shared/validation.js';
 import {formatMoney,originalCurrency,originalAmount,savedRates} from '../../../../shared/currency.js';
@@ -30,7 +31,7 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
   <div className="modal-heading">
    <div>
     <h2 id="transaction-details-title">{t(review?'Review category':'Edit transaction')}</h2>
-    <p className="muted"><bdi>{formatMoney(cents(originalAmount(entry)),originalCurrency(entry),savedRates(entry))}</bdi> · <bdi>{entry.date}</bdi></p>
+    <p className="muted"><bdi>{formatMoney(cents(originalAmount(entry)),originalCurrency(entry),savedRates(entry))}</bdi> · <time dateTime={entry.date}>{friendlyDate(entry.date,undefined,language)}</time></p>
    </div>
   </div>
   <form onSubmit={submit}>

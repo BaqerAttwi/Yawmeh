@@ -110,7 +110,7 @@ export function AuthGate({children,prepareWorkspace}) {
     }catch{setError(t('Verification is temporarily unavailable. Try again.','التأكيد مش متاح هلّق. جرّب مرّة تانية.'));setBusy(false);}
   }
   if(legal)return <PublicLaunch page={pathname.slice(1)} language={language}/>;
-  if(loading)return <WorkspaceLoading/>;
+  if(loading)return <WorkspaceLoading language={language}/>;
   if(verificationToken)return <main className="account-pending"><h1>{t('Verify your email','أكّد إيميلك')}</h1><p>{t('Confirm this email address to finish signing up.','أكّد هالإيميل لتكمّل التسجيل.')}</p><button className="primary" disabled={busy} onClick={verify}>{t('Verify my email','أكّد إيميلي')}</button>{error&&<p role="alert">{error}</p>}</main>;
   if(inactive)return <InactiveAccount email={pendingEmail} request={request} verified={authResult==='verified'} failed={authResult==='verification_failed'} created={created} approval={approval} greeting={greeting} language={language} onBack={()=>{setInactive(false);setCreated(false);setSignup(false);setError('');if(location.pathname==='/')history.replaceState(null,'','/sign-in');}}/>;
   if(recovery)return <div className="login-page login-recovery"><section className="login-panel"><div className="login-form-wrap"><PasswordForm kind={recovery} language={language} token={resetToken} request={request} onCancel={()=>setRecovery(null)} onDone={message=>{setSession(null);setNotice(message);setRecovery(null);}}/></div></section></div>;

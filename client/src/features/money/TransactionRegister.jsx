@@ -1,3 +1,4 @@
+import {friendlyDate} from '../../lib/friendly-date.js';
 import React from 'react';
 import {Search} from 'lucide-react';
 import {cents} from '../../../../shared/domain.js';
@@ -12,7 +13,6 @@ const columns=['Transaction','Category','Date','Actions','Amount'];
 
 export function TransactionRegister({language,isPhone,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd,onGuide}){
  const t=workspaceText(language);
- const dateFormat=new Intl.DateTimeFormat(language==='ar'?'ar':'en',{month:'short',day:'numeric',timeZone:'UTC'});
  const rows=type?entries.filter(entry=>entry.type===type):entries;
  return <section className="card money-tab-panel transaction-register">
   <CardTitle title={t('Transactions')} subtitle={t('Income, expenses, and savings transfers.')} action={action}/>
@@ -43,7 +43,7 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
        </small>
       </td>
       <td role="cell" className="register-category"><span className="category" dir="auto">{entryCategories(entry).map(category=>t(category)).join(' · ')}</span></td>
-      <td role="cell" className="register-date"><time dateTime={entry.date}>{dateFormat.format(new Date(entry.date+'T00:00:00Z'))}</time></td>
+      <td role="cell" className="register-date"><time dateTime={entry.date}>{friendlyDate(entry.date,undefined,language)}</time></td>
       <td role="cell" className="register-edit">{!entry.voided_on&&<button type="button" className="text-button" aria-label={t('Edit {name}',{name:entry.title})} disabled={busy} onClick={()=>onEdit(entry)}>{t('Edit')}</button>}</td>
       <td role="cell" className={`amount register-amount ${['income','opening'].includes(entry.type)?'positive':''}`}><bdi>{directionMark}{amount}</bdi>{entry.original_currency&&<small className="today-block">{t("Paid from USD")} <bdi>{formatMoney(cents(entry.amount))}</bdi></small>}</td>
       {entry.note&&<td role="cell" className="register-mobile-note" colSpan={columns.length}><span dir="auto">{entry.note}</span></td>}

@@ -261,7 +261,7 @@ try{
   await page.locator('[data-tour="nav-money"]').evaluate(button=>button.click());
   await page.locator('[data-tour="add-expense"]').click();
   const expense=page.locator('dialog[open]');
-  await expense.getByRole('checkbox',{name:ar?'احفظه كعنصر كمان':'Also save as an item'}).check().catch(async error=>{
+  await expense.getByRole('checkbox',{name:ar?'احفظ للمرّة الجاية':'Save for next time'}).check().catch(async error=>{
    error.message+=' '+JSON.stringify(await page.locator('dialog').evaluateAll(dialogs=>dialogs.map(dialog=>({open:dialog.open,title:dialog.querySelector('h2')?.textContent}))));
    throw error;
   });

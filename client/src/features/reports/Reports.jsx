@@ -1,3 +1,5 @@
+import {FriendlyDateInput} from '../../components/FriendlyDateInput.jsx';
+import {friendlyDate,friendlyDateRange} from '../../lib/friendly-date.js';
 import {PeriodChart,ReportValueChart as ValueChart} from '../../components/FinanceCharts.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Download,Plus} from 'lucide-react';
@@ -17,8 +19,6 @@ const presets=[
 const overviewPresets=[['today','Today'],['week','This week'],['month','This month'],['last-month','Last month'],['year','This year'],['date','Specific date'],['custom','Custom dates']];
 const convertedReports=['comparison','cash-flow','income','expenses','transactions'];
 const pageSize=25;
-const reportDates=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
-const arabicReportDates=new Intl.DateTimeFormat('ar',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const reportCounts=new Intl.NumberFormat('en-US');
 const reportPercent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
 
@@ -31,6 +31,8 @@ function exportReport(report,name,start,end){
  link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+
+const dateColumns=new Set(['Date','Starts','Ends','Target date','Estimated finish','Next renewal','Due date','Completed on']);
 
 function ReportTable({report,title,catalog,onAddItem,onAddRecord,language,busy}){
  const t=workspaceText(language);
@@ -48,7 +50,8 @@ function ReportTable({report,title,catalog,onAddItem,onAddRecord,language,busy})
     </th>)}</tr></thead>
     <tbody>{report.rows.slice(offset,offset+pageSize).map((row,index)=><tr key={offset+index}>{row.map((value,i)=>{
      const column=report.columns[i],code=column.currency||(column.native?row[column.native===true?0:column.native]:null);
-     const displayed=value==null?'—':code?formatMoney(value,code,catalog):value;
+     const displayed=value==null?'—':code?formatMoney(value,code,catalog):
+      dateColumns.has(column.label)&&typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?friendlyDate(value,undefined,language):value;
      return i===0?<th key={column.label} scope="row">{onAddItem?<div className="report-category-action"><span>{displayed}</span>
       <button type="button" className="secondary" disabled={busy} aria-label={`Add item to ${value}`} onClick={()=>onAddItem(value)}><Plus size={14} aria-hidden="true"/>Add item</button>
      </div>:displayed}</th>:<td key={column.label} className={code?'report-number':undefined}>{displayed}</td>;
@@ -137,8 +140,8 @@ function ReportDetails({data,user,current,reports,initialRange,initialPreset,onA
      <label className="field"><span>{t('Period')}</span><select aria-label={t('Period')} value={preset} onChange={event=>changePreset(event.target.value)}>
       {presets.map(([id,label])=><option value={id} key={id}>{t(label)}</option>)}
      </select></label>
-     <label className="field"><span>{t('Start date')}</span><input type="date" value={start} max={end} onChange={event=>changeDate('start',event.target.value)}/></label>
-     <label className="field"><span>{t('End date')}</span><input type="date" value={end} min={start} onChange={event=>changeDate('end',event.target.value)}/></label>
+     <label className="field"><span>{t('Start date')}</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>changeDate('start',event.target.value)}/></label>
+     <label className="field"><span>{t('End date')}</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>changeDate('end',event.target.value)}/></label>
      {convertedReports.includes(definition.id)&&<label className="field"><span>{t('Report currency')}</span><select aria-label={t('Report currency')} value={currency} onChange={event=>setCurrency(event.target.value)}>
       {catalog.map(item=><option key={item.code} value={item.code}>{currencyLabel(item)}</option>)}
      </select></label>}
@@ -266,8 +269,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  const catalog=currencyCatalog(data.settings);
  const currency=data.settings?.home_currency||'USD';
  const overview=workspaceOverview(area,data,user,{start,end,current,currency});
- const dates=language==='ar'?arabicReportDates:reportDates;
- const period=overview?dates.formatRange(new Date(start),new Date(end)):'';
+ const period=overview?friendlyDateRange(start,end,current,language):'';
  const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
   ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0).slice(0,5):[];
  const display=value=>formatMoney(value,currency,catalog);
@@ -290,11 +292,11 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     </select></label>
    </div>
    {preset==='date'&&<div className="report-filters">
-    <label className="field"><span>Report date</span><input type="date" value={start} onChange={event=>setRange({start:event.target.value,end:event.target.value})}/></label>
+    <label className="field"><span>Report date</span><FriendlyDateInput language={language} value={start} onChange={event=>setRange({start:event.target.value,end:event.target.value})}/></label>
    </div>}
    {preset==='custom'&&<div className="report-filters">
-    <label className="field"><span>Start date</span><input type="date" value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
-    <label className="field"><span>End date</span><input type="date" value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
+    <label className="field"><span>Start date</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
+    <label className="field"><span>End date</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
    </div>}
    {overview?<><dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
     {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>

@@ -1,3 +1,4 @@
+import {friendlyDate} from '../../lib/friendly-date.js';
 import React,{useState} from 'react';
 import {entrySchema,schemas} from '../../../../shared/validation.js';
 import {captureSchema} from '../../../../shared/daily.js';
@@ -21,12 +22,12 @@ export function OfflineQueue({language,records,ready,offline,busy,syncing,onRetr
     {compact&&capture&&status.action!==capture&&<a className="offline-capture-link" href={capture.href}>{capture.label}</a>}
     {showRecords&&records.length>0&&<details id={compact?undefined:'offline-queue-records'} open={offline||review>0||undefined}>
       <summary>{t('Pending records ({count})',{count:records.length})}</summary>
-      {records.map(record=><OfflineRecord key={record.value.offline_sync.id} record={record} busy={busy} onRetry={onRetry} t={t}/>)}
+      {records.map(record=><OfflineRecord key={record.value.offline_sync.id} record={record} busy={busy} onRetry={onRetry} t={t} language={language}/>)}
     </details>}
   </section>;
 }
 
-function OfflineRecord({record,busy,onRetry,t}){
+function OfflineRecord({record,busy,onRetry,t,language}){
   const [editing,setEditing]=useState(false),[error,setError]=useState('');
   const {value}=record,kind=offlineKind(record);
   function save(event){
@@ -49,7 +50,7 @@ function OfflineRecord({record,busy,onRetry,t}){
     if(!window.confirm(t('Discard this unsynced record?')))return;
     try{removeOfflineEntry(record);}catch(failure){setError(failure.message);}
   }
-  const detail=kind==='entries'?`${t(value.type==='income'?'Income':'Expense')} · ${value.amount} ${value.currency} · ${value.date}`:kind==='tasks'?t('Task · due {date}',{date:value.due}):t('Inbox note');
+  const detail=kind==='entries'?`${t(value.type==='income'?'Income':'Expense')} · ${value.amount} ${value.currency} · ${friendlyDate(value.date,undefined,language)}`:kind==='tasks'?t('Task · due {date}',{date:friendlyDate(value.due,undefined,language)}):t('Inbox note');
   return <div className="recovery-row">
     <div>
       <strong>{offlineTitle(record)}</strong>
@@ -65,10 +66,10 @@ function OfflineRecord({record,busy,onRetry,t}){
       {kind==='inbox'?<label className="field"><span>{t('Note')}</span><textarea name="text" defaultValue={value.text} required maxLength={1000}/></label>:<Field label={t('Description')} name="title" defaultValue={value.title} required maxLength={160}/>}
       {kind==='entries'&&<>
         <Field label={t('Amount ({currency})',{currency:value.currency})} name="amount" type="number" min="0.01" max="999999999" step="0.01" defaultValue={value.amount} required/>
-        <Field label={t('Date')} name="date" type="date" min="1000-01-01" max={today()} defaultValue={value.date} required/>
+        <Field language={language} label={t('Date')} name="date" type="date" min="1000-01-01" max={today()} defaultValue={value.date} required/>
         {value.type==='income'&&<Field label={t('Savings allocation')} name="saved" type="number" min="0" max="999999999" step="0.01" defaultValue={value.saved} required/>}
       </>}
-      {kind==='tasks'&&<Field label={t('Due date')} name="due" type="date" min="1000-01-01" defaultValue={value.due} required/>}
+      {kind==='tasks'&&<Field language={language} label={t('Due date')} name="due" type="date" min="1000-01-01" defaultValue={value.due} required/>}
       <div className="button-row"><button className="primary" disabled={busy}>{t('Save correction')}</button><button type="button" className="secondary" onClick={()=>{setEditing(false);setError('');}}>{t('Cancel')}</button></div>
     </form>}
     {error&&<p role="alert">{error}</p>}

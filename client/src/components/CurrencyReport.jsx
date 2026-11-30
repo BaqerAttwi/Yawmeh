@@ -1,3 +1,4 @@
+import {friendlyDate} from '../lib/friendly-date.js';
 import {workspaceText} from "../lib/workspace-text.js";
 import React,{useState} from 'react';
 import {balances,periodSummary} from '../../../shared/domain.js';
@@ -23,8 +24,8 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
  const combined=new Set(all.map(currencyOf)).size>1;
  const count=type=>inPeriod.filter(entry=>entry.type===type).length;
  const metrics=[
-  ['available','Spending money',t('As of {date}',{date:end})],
-  ['savings','Total savings',t('As of {date}',{date:end})],
+  ['available','Spending money',t('As of {date}',{date:friendlyDate(end,undefined,language)})],
+  ['savings','Total savings',t('As of {date}',{date:friendlyDate(end,undefined,language)})],
   ['income','Income',t('{count} income entries',{count:count('income')})],
   ['spent','Spent',t('{count} expenses',{count:count('expense')})],
   ['saved','Saved from income',values.income>0&&Number.isFinite(values.saved)?t('{percent}% of income',{percent:Math.round(values.saved/values.income*100)}):t('This period')],
@@ -42,11 +43,11 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
    <div className="transaction-balance-total"><span>{t('Total balance')}</span><strong><bdi>{t(formatMoney(totalBalance,display,catalog))}</bdi></strong></div>
    <div><span>{t('Spending money')}</span><strong><bdi>{t(formatMoney(balance.available,display,catalog))}</bdi></strong></div>
    <div><span>{t('Total savings')}</span><strong><bdi>{t(formatMoney(balance.savings,display,catalog))}</bdi></strong></div>
-   <small>{t('Balances as of {date}',{date:end})}{combined&&<> · {t('Currencies combined at saved rates')}</>}</small>
+   <small>{t('Balances as of {date}',{date:friendlyDate(end,undefined,language)})}{combined&&<> · {t('Currencies combined at saved rates')}</>}</small>
   </section>}
  {children}
  <section className="card currency-report">
-  <div className="currency-report-heading"><div><h3>{t("Money report")}</h3><p>{filtered?t("Balance effect of matching records"):t('Balances as of {date}',{date:end})}</p></div>
+  <div className="currency-report-heading"><div><h3>{t("Money report")}</h3><p>{filtered?t("Balance effect of matching records"):t('Balances as of {date}',{date:friendlyDate(end,undefined,language)})}</p></div>
    <label className="field"><span className="sr-only">{t("Report currency")}</span><select aria-label={t("Report currency")} value={display} onChange={e=>setDisplay(e.target.value)}>{catalog.map(c=><option key={c.code} value={c.code}>{t(currencyLabel(c))}</option>)}</select></label>
   </div>
   <div className={featured?'currency-summary featured-currency-summary':'currency-summary'}>

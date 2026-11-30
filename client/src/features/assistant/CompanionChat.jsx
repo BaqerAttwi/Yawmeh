@@ -1,3 +1,5 @@
+import {friendlyTimestamp} from '../../lib/friendly-date.js';
+import {FriendlyDateInput} from '../../components/FriendlyDateInput.jsx';
 import {CompanionExamples} from './CompanionExamples.jsx';
 import {parseCompanionChange,proposeCompanionChange} from '../../../../shared/companion-changes.js';
 import {companionRequestTimeoutMs,companionStatusMessage} from '../../../../shared/companion-status.js';
@@ -18,9 +20,10 @@ import {WorkspaceGuideCatalog} from '../demo/WorkspaceGuideCatalog.jsx';
 import {canUseWorkspaceGuide,matchWorkspaceGuide,requestsWorkspaceGuides} from '../demo/workspace-guides.js';
 import {CompanionVoice} from './CompanionVoice.jsx';
 import {ReceiptScan} from './ReceiptScan.jsx';
+import {receiptReview} from './receipt-review.js';
 import {RecordStatus} from './RecordStatus.jsx';
 import {companionHelp} from '../../../../shared/companion-help.js';
-import {itemCategoryKey,maxReceiptLines,workspaceMoneyCategories} from '../../../../shared/expense-splits.js';
+import {workspaceMoneyCategories} from '../../../../shared/expense-splits.js';
 import './companion.css';
 import './companion-chat.css';
 
@@ -189,21 +192,9 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
   ['Weekly report','تقرير الأسبوع'],
  ];
  const catalog=currencyCatalog(data.settings);
- function reviewReceipt({merchant,amount,currency,tax,service,discount,taxIncluded,items=[]}){
-  let entryCurrency='';
-  if(currency){
-   const name=new Intl.DisplayNames('en',{type:'currency',fallback:'none'}).of(currency);
-   const symbol=new Intl.NumberFormat('en',{style:'currency',currency}).formatToParts(0).find(part=>part.type==='currency')?.value;
-   entryCurrency=(catalog.find(item=>item.code.toUpperCase()===currency)||
-    catalog.find(item=>(item.name&&item.name.toLowerCase()===name?.toLowerCase())||(symbol!==currency&&item.symbol===symbol)))?.code||'';
-  }
-  const remembered=new Map();
-  for(const entry of data.entries.filter(record=>!record.voided_on&&record.splits?.length).sort((a,b)=>a.id-b.id)){
-   for(const line of entry.splits)remembered.set(itemCategoryKey(line.title),line.category);
-  }
-  const lines=items.slice(0,maxReceiptLines).map(item=>({...item,category:remembered.get(itemCategoryKey(item.title))||item.category||''}));
+ function reviewReceipt(result){
   close();
-  onAction('expense',{title:merchant||'',amount:amount??'',currency:entryCurrency,receipt:{currency,tax,service,discount,taxIncluded,items:lines}},language);
+  onAction('expense',receiptReview(result,catalog,data.entries),language);
  }
  const pageCount=Math.ceil(prompts.length/3),visiblePrompts=prompts.slice((promptPage%pageCount)*3,(promptPage%pageCount)*3+3);
  return <div className={`companion-dock companion-state-${state}`} style={{'--companion-accent':avatar.color,'--companion-viewport-height':viewport.height+'px','--companion-keyboard-gap':viewport.gap+'px'}}>
@@ -217,7 +208,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
    {mode==='live'&&useAI&&aiAvailable&&tools!=='settings'&&<small className="companion-chat-note">{t('AI recommendations are on for supported reports. Google receives basic summary flags.','اقتراحات الذكاء الاصطناعي مفعّلة للتقارير المدعومة. Google بياخد مؤشرات عامة.')}</small>}
    {mode==='live'&&useAI&&!aiAvailable&&aiReason&&<small className="companion-chat-note" role="status">{companionStatusMessage(aiReason,language)}</small>}
    {aiNotice&&<small className="companion-chat-note" role="status">{aiNotice}</small>}
-   {tools==='history'&&<section className="companion-tools companion-history" aria-label={t('Recent chats','المحادثات الأخيرة')}><div className="companion-history-heading"><strong>{t('Recent chats','المحادثات الأخيرة')}</strong>{history.length>0&&<button type="button" onClick={newChat}><MessageSquarePlus size={15}/>{t('New chat','محادثة جديدة')}</button>}</div><small>{t('Saved on this browser for 30 days. Previous answers are snapshots.','محفوظة بهالمتصفح لـ٣٠ يوم. الأجوبة السابقة بتعكس وقت السؤال.')}</small>{history.length?history.map(saved=><div className="companion-history-row" key={saved.id}><button type="button" onClick={()=>restoreChat(saved)}><strong dir="auto">{saved.messages[0]?.question||saved.text||t('Unfinished chat','محادثة غير مكتملة')}</strong><small>{new Date(saved.updated).toLocaleDateString(ar?'ar-LB':'en-GB')} · {saved.context?.draft?t('Unfinished draft','مسودة غير محفوظة'):t('Conversation','محادثة')}</small></button><button type="button" aria-label={t('Delete chat','حذف المحادثة')} onClick={()=>deleteChat(saved.id)}><Trash2 size={14}/></button></div>):<div className="empty actionable-empty"><Character look={look} className="empty-character"/><p>{t('No saved chats yet.','ما في محادثات محفوظة بعد.')}</p><button type="button" className="secondary" onClick={()=>{newChat();input.current?.focus();}}>{t('New chat','محادثة جديدة')}</button></div>}</section>}
+   {tools==='history'&&<section className="companion-tools companion-history" aria-label={t('Recent chats','المحادثات الأخيرة')}><div className="companion-history-heading"><strong>{t('Recent chats','المحادثات الأخيرة')}</strong>{history.length>0&&<button type="button" onClick={newChat}><MessageSquarePlus size={15}/>{t('New chat','محادثة جديدة')}</button>}</div><small>{t('Saved on this browser for 30 days. Previous answers are snapshots.','محفوظة بهالمتصفح لـ٣٠ يوم. الأجوبة السابقة بتعكس وقت السؤال.')}</small>{history.length?history.map(saved=><div className="companion-history-row" key={saved.id}><button type="button" onClick={()=>restoreChat(saved)}><strong dir="auto">{saved.messages[0]?.question||saved.text||t('Unfinished chat','محادثة غير مكتملة')}</strong><small>{friendlyTimestamp(saved.updated,language,{showTime:false})} · {saved.context?.draft?t('Unfinished draft','مسودة غير محفوظة'):t('Conversation','محادثة')}</small></button><button type="button" aria-label={t('Delete chat','حذف المحادثة')} onClick={()=>deleteChat(saved.id)}><Trash2 size={14}/></button></div>):<div className="empty actionable-empty"><Character look={look} className="empty-character"/><p>{t('No saved chats yet.','ما في محادثات محفوظة بعد.')}</p><button type="button" className="secondary" onClick={()=>{newChat();input.current?.focus();}}>{t('New chat','محادثة جديدة')}</button></div>}</section>}
    {tools==='examples'&&<CompanionExamples user={user} language={language} text={text} onChoose={example=>{setText(example);setTools(null);input.current?.focus();}}/>}
    {tools==='learn'&&<section className="companion-tools companion-learn" aria-labelledby="companion-learn-title">
     <h2 id="companion-learn-title" tabIndex={-1} ref={learnHeading}>{t(`Hi, I’m ${name}. What would you like to learn?`,`أهلا، أنا ${name}. شو بدك تتعلّم؟`)}</h2>
@@ -241,7 +232,7 @@ function CompanionSession({data,user,date,mode,isPhone,onAction,onChangeReview,o
    <div className="companion-bottom-tools"><button type="button" aria-expanded={tools==='examples'} onClick={()=>setTools(tools==='examples'?null:'examples')}><FileText size={15}/>{t('Examples','أمثلة')}</button><button type="button" aria-expanded={tools==='history'} onClick={()=>setTools(tools==='history'?null:'history')}><History size={15}/>{t('Recent chats','آخر المحادثات')}</button><button type="button" aria-expanded={tools==='add'} onClick={()=>setTools(tools==='add'?null:'add')}><Plus size={15}/>{t('Quick add','إضافة')}</button><button type="button" aria-expanded={tools==='dates'} onClick={()=>setTools(tools==='dates'?null:'dates')}><CalendarDays size={15}/>{t('Date range','فترة التقرير')}</button></div>
    {tools==='add'&&<section className="companion-tools companion-add-grid" aria-label={t('Quick add','إضافة سريعة')}>{Object.entries(actionNames).filter(([type])=>hasAccess(user,type==='task'?'tasks':'money')).map(([type,names])=><button type="button" key={type} onClick={()=>startDraft(type)}><Plus size={14}/>{names[ar?1:0]}</button>)}</section>}
    {tools==='add'&&mode==='live'&&hasAccess(user,'money')&&<ReceiptScan available={aiAvailable} busy={thinking} language={language} categories={workspaceMoneyCategories(data)} onReview={reviewReceipt}/>}
-   {tools==='dates'&&<form className="companion-date-form" onSubmit={e=>{e.preventDefault();setTools(null);ask('Report for selected dates',t('Report for selected dates','تقرير للفترة المختارة'));}}><label>{t('From','من')}<input type="date" required value={start} max={end} onChange={e=>setStart(e.target.value)}/></label><label>{t('Through','إلى')}<input type="date" required value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label><button type="submit" disabled={thinking}>{t('Report','تقرير')}</button></form>}
+   {tools==='dates'&&<form className="companion-date-form" onSubmit={e=>{e.preventDefault();setTools(null);ask('Report for selected dates',t('Report for selected dates','تقرير للفترة المختارة'));}}><label>{t('From','من')}<FriendlyDateInput language={language} required value={start} max={end} onChange={e=>setStart(e.target.value)}/></label><label>{t('Through','إلى')}<FriendlyDateInput language={language} required value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label><button type="submit" disabled={thinking}>{t('Report','تقرير')}</button></form>}
    <div className="companion-composer" hidden={tools==='guides'}>
     <CompanionVoice key={sessionId} storageKey={key} mode={mode} avatar={avatar.id} conversationId={sessionId} onStateChange={setVoiceState} response={messages.at(-1)} language={language} busy={thinking}/>
     <form className="companion-chat-input" onSubmit={e=>{e.preventDefault();ask(text);}}><label className="sr-only" htmlFor="companion-question">{t('Ask your companion','اسأل مساعدك')}</label><input id="companion-question" dir="auto" ref={input} value={text} maxLength={1000} onChange={e=>setText(e.target.value)} placeholder={t('What’s on your mind?','شو ببالك؟')}/><button disabled={!text.trim()||thinking} type="submit" aria-label={t('Send message','إرسال الرسالة')}><ArrowUp size={19}/></button></form>

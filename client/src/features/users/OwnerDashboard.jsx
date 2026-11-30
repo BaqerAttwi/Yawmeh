@@ -1,8 +1,9 @@
+import {friendlyTimestamp} from '../../lib/friendly-date.js';
 import React,{useEffect,useState} from 'react';
 import './owner.css';
 
-const dateLabel=value=>value?new Date(value.endsWith('Z')?value:value.replace(' ','T')+'Z').toLocaleString():'Not recorded yet';
-export function OwnerDashboard({mode,api,users}){
+export function OwnerDashboard({mode,api,users,language}){
+ const dateLabel=value=>friendlyTimestamp(value,language)||(language==='ar'?'بعد ما تسجّل':'Not recorded yet');
  const [stats,setStats]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function refresh(){
   setBusy(true);setError('');

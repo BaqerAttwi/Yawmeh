@@ -103,14 +103,15 @@ try{
     assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('yawmeh:offline-entry:')).length),0);
     await context.setOffline(true);
     if(width<=700){
-     await page.locator('.today-actions').getByRole('button',{name:t('Add'),exact:true}).click();
-     await page.locator('.today-add-dialog').getByRole('button',{name:new RegExp(t('Expense'))}).click();
+     await page.locator('.phone-add').click();
+     await page.locator('.quick-add-dialog').getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
     }else await page.getByRole('button',{name:t('Log expense'),exact:true}).click();
     const dialog=page.getByRole('dialog');
     await dialog.locator('[name=title]').fill('Expense over balance');
     await dialog.locator('[name=amount]').fill('20');
     await dialog.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
-    await visibleStatus(page.locator('.toast offline-status-row'),'Saved offline · will sync when you’re back online');
+    if(width<=700)await page.locator('.toast [data-record-status="device"]').waitFor();
+    else await visibleStatus(page.locator('.toast offline-status-row'),'Saved offline · will sync when you’re back online');
     await summary.click();
     await counted(menuStatus,'1 entry waiting to sync','سجل واحد بانتظار المزامنة');
     failedOnce=false;

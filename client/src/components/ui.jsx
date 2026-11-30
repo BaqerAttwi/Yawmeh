@@ -1,4 +1,5 @@
 import React from 'react';
+import {FriendlyDateInput} from './FriendlyDateInput.jsx';
 import {RingChart} from './FinanceCharts.jsx';
 import {Character} from '../features/assistant/Character.jsx';
 import {useCompanionLook} from '../features/assistant/CompanionLook.jsx';
@@ -20,4 +21,4 @@ export function Donut({percent,center,label,tone='chart-1',accessibleLabel,value
   <div className="donut-label"><strong>{center}</strong><small>{label}</small></div>
  </div>;
 }
-export function Field({label,...props}){return <label className="field"><span>{label}</span><input {...props}/></label>;}
+export function Field({label,type,language,...props}){return <label className="field"><span>{label}</span>{type==='date'?<FriendlyDateInput {...props} language={language}/>:<input type={type} {...props}/>}</label>;}

@@ -70,3 +70,17 @@ export function ReceiptScan({available,busy,language,categories,onReview}){
     {error&&<small role="alert">{error}</small>}
   </div>;
 }
+
+export function WorkspaceReceiptScan(props){
+ const [available,setAvailable]=useState(null);
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetch('/api/companion/ai',{credentials:'same-origin',signal:controller.signal})
+   .then(response=>response.ok?response.json():null)
+   .then(result=>{if(!controller.signal.aborted)setAvailable(Boolean(result?.available));})
+   .catch(()=>{if(!controller.signal.aborted)setAvailable(false);});
+  return ()=>controller.abort();
+ },[]);
+ if(available===null)return <p role="status">{props.language==='ar'?'عم نتحقّق من اتصال المسح…':'Checking receipt scanning…'}</p>;
+ return <ReceiptScan {...props} available={available}/>;
+}

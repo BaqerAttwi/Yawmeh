@@ -1,13 +1,12 @@
 import React from 'react';
 import {CircleAlert,CircleCheck} from 'lucide-react';
+import {friendlyDateRange} from '../lib/friendly-date.js';
 import './money-period-summary.css';
 
 export function moneyPeriodHeading(t,language,start,end,currency){
- const format=new Intl.DateTimeFormat(language==='ar'?'ar':'en',{
-  month:end?'short':'long',...(end&&{day:'numeric'}),year:'numeric',timeZone:'UTC',numberingSystem:'latn',
- });
- const first=new Date(start+'T00:00:00Z');
- const period=end?format.formatRange(first,new Date(end+'T00:00:00Z')):format.format(first);
+ const period=end?friendlyDateRange(start,end,undefined,language):
+  new Intl.DateTimeFormat(language==='ar'?'ar-LB':'en-GB',{month:'long',year:'numeric',timeZone:'UTC',numberingSystem:'latn'})
+   .format(new Date(start+'T00:00:00Z'));
  return t('{month} · {currency}',{month:period,currency});
 }
 

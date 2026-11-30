@@ -1,3 +1,4 @@
+import {friendlyDate} from '../lib/friendly-date.js';
 import React,{useState} from 'react';
 import {balances} from '../../../shared/domain.js';
 import {nativeEntries,formatMoney,currencyCatalog,currencyOf,entryCents} from '../../../shared/currency.js';
@@ -57,7 +58,7 @@ export function SpendingBalance({data,end,language}) {
    {byCurrency.length>1&&<small>{t('Currencies combined at saved rates')}</small>}
    <span className="balance-hero-pill">{t('See breakdown')}</span>
   </summary>
-  <p>{t('Balance through {date}. Spending is tracked separately in each currency.',{date:end})}</p>
+  <p>{t('Balance through {date}. Spending is tracked separately in each currency.',{date:friendlyDate(end,undefined,language)})}</p>
   {byCurrency.length>1&&<p>{byCurrency.map(amount=><bdi key={amount}>{amount} </bdi>)}</p>}
   {converts&&<p>{t('Combined estimate ({currency}): {amount}. Uses saved exchange rates.',{currency:display,amount:formatted(balance.available)})}</p>}
   <dl>{spendingRows.map(({name,value})=><div key={name}>

@@ -25,7 +25,7 @@ export function IncomeAllocation({initialAmount,currency,language,showExample=fa
    <Field label={label('Allocate to savings','خصّص للادخار')} name="saved" type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='saved'?(showExample&&total===null&&edited.value==='0'?'':edited.value):remainder} onChange={edit('saved')} required/>
    <Field label={label('Spending money','مصاري للصرف')} type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='spending'?edited.value:remainder} onChange={edit('spending')} required/>
   </div>
-  <p className="form-hint">{ar?'حطّ كامل الدخل فوق. اكتب قديش بدّك توفّر أو تصرف تحت، والخانة التانية بتنحسب لحالها.':'Enter the full income above. Enter either savings or spending below, and the other field fills in automatically.'}</p>
+  <p className="form-hint">{ar?'قدّيش بدّك تخلّي من هالدخل للتوفير؟':'How much do you want to keep as savings?'}</p>
   {exceedsTotal&&<p className="error" role="alert">{ar?'راجع إجمالي الدخل فوق. مبلغ الادخار أو الصرف لازم يكون قدّه أو أقل.':'Check the total income above. The savings or spending amount must be at most the full income received.'}</p>}
   {valid&&<dl className="money-effect" aria-label={ar?'قبل الحفظ':'Before saving'}>
    <div><dt>{ar?'الدخل المقبوض':'Income received'}</dt><dd>{formatMoney(total,currency,catalog)}</dd></div>

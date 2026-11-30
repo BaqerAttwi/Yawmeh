@@ -152,9 +152,14 @@ try{
     assert.equal(await range.getAttribute('dir'),'ltr');
     const [startBox,endBox]=await Promise.all([range.locator('input').first().boundingBox(),range.locator('input').last().boundingBox()]);
     assert.ok(startBox.x<endBox.x);
+    for(const label of await range.locator('.friendly-date-label').allTextContents()){
+      assert.ok(label.length>0&&!/^\d{4}-\d{2}-\d{2}$/.test(label));
+      if(rtl)assert.match(label,/\p{Script=Arabic}/u);
+    }
     if(rtl)await page.getByText('5 مصاريف',{exact:true}).waitFor();
     await page.locator('.transaction-register .card-heading').getByRole('button',{name:t('Income'),exact:true}).click();
     let dialog=page.locator('dialog[open]');
+    await dialog.getByText(rtl?'قدّيش بدّك تخلّي من هالدخل للتوفير؟':'How much do you want to keep as savings?',{exact:true}).waitFor();
     await dialog.locator('[name=amount]').fill('500');
     await dialog.locator('[name=saved]').fill('200');
     await dialog.locator('.finance-detail-chart .finance-light-values').waitFor();

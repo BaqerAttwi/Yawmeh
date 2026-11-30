@@ -7,6 +7,7 @@ import {demoData} from '../client/src/features/demo/data.js';
 import {visibleData} from '../shared/access.js';
 import {nextRenewal,today} from '../shared/domain.js';
 import {addDays} from '../shared/planner.js';
+import {friendlyDate} from '../client/src/lib/friendly-date.js';
 
 const module = process.env.PLAYWRIGHT_MODULE || 'playwright';
 const {chromium} = await import(isAbsolute(module) ? pathToFileURL(module).href : module);
@@ -23,10 +24,12 @@ try {
   assert.ok(await demoButton.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   await demoButton.click();
   const actions = demo.getByRole('region',{name:"Today's quick actions"});
-  await actions.getByRole('button',{name:'Add task',exact:true}).click();
+  await demo.locator('.phone-add').click();
+  await demo.getByRole('dialog',{name:'Quick add',exact:true}).getByRole('button',{name:/^Add task/}).click();
   await demo.locator('dialog[open] [name=due]').waitFor();
   await demo.locator('dialog[open]').getByRole('button',{name:'Cancel',exact:true}).click();
-  await actions.getByRole('button',{name:'Log expense',exact:true}).click();
+  await demo.locator('.phone-add').click();
+  await demo.getByRole('dialog',{name:'Quick add',exact:true}).getByRole('button',{name:/^Expense/}).click();
   await demo.locator('dialog[open] [name=amount]').waitFor();
   await demo.locator('dialog[open]').getByRole('button',{name:'Cancel',exact:true}).click();
   await actions.getByRole('button',{name:/Log Morning coffee/}).click();
@@ -112,8 +115,8 @@ try {
   await spending.locator('summary').click();
   await spending.getByText('Income set aside as savings',{exact:true}).waitFor();
   for(const [option,field] of [['Expense','[name=amount]'],['Income','[name=saved]'],['Existing savings','[name=amount]'],['Withdraw from savings','textarea[required]']]){
-    await live.locator('.today-actions').getByRole('button',{name:'Add transaction',exact:true}).click();
-    const chooser=live.getByRole('dialog',{name:'Add transaction',exact:true});
+    await live.locator('.phone-add').click();
+    const chooser=live.getByRole('dialog',{name:'Quick add',exact:true});
     await chooser.getByRole('button',{name:new RegExp('^'+option)}).click();
     const transaction=live.locator('dialog[open]');
     await transaction.locator(field).waitFor();
@@ -185,11 +188,11 @@ try {
   await balance.getByRole('button',{name:'Log an expense'}).click();
   await form.locator('[name=title]').fill('Tea');
   await form.locator('[name=amount]').fill('4');
-  await form.getByRole('checkbox',{name:'Also save as an item'}).check();
+  await form.getByRole('checkbox',{name:'Save for next time'}).check();
   await form.getByRole('button',{name:'Save transaction',exact:true}).click();
   await live.locator('.today-actions').getByRole('button',{name:/Log Tea/}).waitFor();
-  await live.locator('.today-actions').getByRole('button',{name:'Add transaction',exact:true}).click();
-  await live.getByRole('dialog',{name:'Add transaction',exact:true}).getByRole('button',{name:/^Withdraw from savings/}).click();
+  await live.locator('.phone-add').click();
+  await live.getByRole('dialog',{name:'Quick add',exact:true}).getByRole('button',{name:/^Withdraw from savings/}).click();
   await form.locator('[name=amount]').fill('5');
   assert.deepEqual(await form.locator('.money-effect dd').allTextContents(),['$20.00 → $15.00','$66.00 → $71.00']);
   await form.locator('[name=amount]').fill('21');
@@ -224,7 +227,7 @@ try {
   ];
   await live.reload();
   const nextBill=attention.locator('.next-bill');
-  await nextBill.getByText(`Past due · ${past} · $9.00 USD`,{exact:true}).waitFor();
+  await nextBill.getByText(`Past due · ${friendlyDate(past,undefined,'en')} · $9.00 USD`,{exact:true}).waitFor();
   await attention.getByText(`Due today · ${current} · $30.00 USD`,{exact:true}).waitFor();
   await attention.getByText(`Due soon · ${soon} · $5.00 USD`,{exact:true}).waitFor();
   assert.equal(await attention.getByText('Paused gym').count(),0);

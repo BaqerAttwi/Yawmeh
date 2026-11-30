@@ -1,5 +1,7 @@
 import './styles/tokens.css';
 import './styles/offline.css';
+import './components/friendly-date-input.css';
+import {friendlyDate} from './lib/friendly-date.js';
 import './lib/theme.js';
 import {applyPalette,getPalette} from './lib/palette.js';
 import {today} from '../../shared/local-date.js';
@@ -97,6 +99,7 @@ function bind(element,kind,parse,reset){
       lastCapture={id:record.value.offline_sync.id,row:element.querySelector('offline-status-row'),synced:false};
       element.reset();
       reset?.();
+      element.querySelector('input[type="date"]')?.dispatchEvent(new Event('change'));
       updatePending();
       void sync();
     }catch(failure){
@@ -132,6 +135,15 @@ if(account?.tasks){
   task.elements.due.defaultValue=today();
   bind(task,'tasks',raw=>({...raw,title:requiredText(raw.title),priority:'medium',note:''}),()=>{task.elements.due.value=today();});
   bind(note,'inbox',raw=>({text:requiredText(raw.text),captured_on:today()}));
+}
+for(const wrapper of document.querySelectorAll('.friendly-date-input')){
+ const input=wrapper.querySelector('input'),label=wrapper.querySelector('.friendly-date-label');
+ const update=()=>{
+  wrapper.dataset.filled=Boolean(input.value);
+  label.textContent=friendlyDate(input.value,undefined,language);
+ };
+ input.addEventListener('change',update);
+ update();
 }
 updatePending();
 window.addEventListener(queueChanged,updatePending);
