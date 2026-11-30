@@ -24,6 +24,9 @@ for(const [index,category] of reportCategories.entries()){
 for(let index=0;index<10;index++){
  records.entries.push({...records.entries[3],id:1200+index,title:'Frequent example '+index,amount:1,category:'Frequent category',date:'2024-01-14',currency:'USD'});
 }
+for(let index=0;index<12;index++){
+ records.entries.push({...records.entries[3],id:1300+index,title:'Other example '+index,amount:1,category:'Other',date:'2024-01-14',currency:'USD'});
+}
 const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url=`http://127.0.0.1:${server.address().port}`;
@@ -46,10 +49,14 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url);
   const form=page.locator('dialog[open]');
+  const draftStatus=form.locator('.modal-heading [data-record-status="draft"]');
+  const savedDraft=t('Saved drafts ({count})',{count:1});
   const openAdd=()=>page.locator(width===360?'.phone-add':'.today-actions [data-tour="today-add"]').click();
   await openAdd();
+  assert.equal(await draftStatus.count(),0);
   const actions=await form.locator('.transaction-choices strong').allTextContents();
   assert.equal(actions[actions.indexOf(t('Expense'))+1],t('Bill or subscription'));
+  await form.getByText(t('Salary or any money you received'),{exact:true}).waitFor();
   await form.getByRole('button',{name:new RegExp('^'+t('Bill or subscription'))}).click();
   await form.locator('input[name="renewal"]').waitFor();
   await page.keyboard.press('Escape');
@@ -93,11 +100,16 @@ try{
   const png=await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
   await photo.setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await form.waitFor();
-  await form.locator('.modal-heading [data-record-status="draft"]').getByText(t('Finish scanned receipt ({count})',{count:1}),{exact:true}).waitFor();
+  await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
   assert.equal(await form.locator('[name=title]').inputValue(),title);
   assert.equal(await form.locator('[name=amount]').inputValue(),'12.5');
   await form.locator('.modal-heading button').click();
   assert.equal(records.entries.filter(entry=>entry.title===title).length,0);
+  await openAdd();
+  await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
+  await form.getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
+  await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
+  await page.keyboard.press('Escape');
   await page.reload();
   if(width<=700)await page.locator('.sidebar-toggle').click();
   await page.locator('.sidebar').getByRole('button',{name:'Money',exact:true}).click();
@@ -107,7 +119,7 @@ try{
   await receipts.locator('summary').click();
   assert.equal(await queue.getByText('Old Other expense',{exact:true}).count(),0);
   await receipts.getByRole('button',{name:t('Review receipt'),exact:true}).click();
-  await form.locator('.modal-heading [data-record-status="draft"]').getByText(finish,{exact:true}).waitFor();
+  await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
   assert.equal(await form.locator('[name=title]').inputValue(),title);
   assert.equal(await form.locator('[name=category]:checked').count(),0);
   assert.equal(await form.locator('.expense-category-chips').first().locator('input').count(),6);
@@ -144,7 +156,9 @@ try{
   await form.locator('[name=title]').fill(deliberateOther);
   await form.locator('[name=amount]').fill('1.25');
   const other=form.locator('.expense-category-chip').filter({has:page.locator('input[value=Other]')});
-  if(!await other.count())await form.getByRole('button',{name:t('More'),exact:true}).click();
+  assert.equal(await other.count(),0);
+  await form.getByRole('button',{name:t('More'),exact:true}).click();
+  assert.equal(await form.locator('.expense-category-chip input').last().getAttribute('value'),'Other');
   await other.click();
   await form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
   await form.waitFor({state:'hidden'});
@@ -188,14 +202,14 @@ try{
 
   if(width===360){
    await page.locator('.phone-add').click();
-   await status(form.locator('.modal-heading'),'draft','Draft to review');
+   assert.equal(await draftStatus.count(),0);
    await form.getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
   }else{
    await page.locator('.companion-launcher').click();
    await page.locator('.companion-bottom-tools button').nth(2).click();
    await page.locator('.companion-add-grid').getByRole('button',{name:language==='ar'?'مصروف':'Expense',exact:true}).click();
   }
-  await status(form.locator('.modal-heading'),'draft','Draft to review');
+  assert.equal(await draftStatus.count(),0);
   await form.locator('[name=title]').fill(`Offline ${title}`);
   await form.locator('[name=amount]').fill('2.50');
   await form.locator('.expense-category-chip').first().click();

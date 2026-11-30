@@ -9,10 +9,10 @@ const states={
  workspace:[BadgeCheck,'Saved to workspace'],
 };
 
-export function RecordStatus({state='draft',language,receiptCount}){
+export function RecordStatus({state='draft',language,draftCount}){
  const t=workspaceText(language);
  const [Icon,label]=states[state];
- if(state==='draft'&&receiptCount===0)return null;
+ if(state==='draft'&&draftCount===0)return null;
  return <span className="record-status" data-record-status={state}><Icon size={16} aria-hidden="true"/>
-  {state==='draft'&&receiptCount?t('Finish scanned receipt ({count})',{count:receiptCount}):t(label)}</span>;
+  {state==='draft'&&draftCount?t('Saved drafts ({count})',{count:draftCount}):t(label)}</span>;
 }

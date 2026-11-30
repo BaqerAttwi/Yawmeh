@@ -15,7 +15,7 @@ export function ExpenseCategoryPick({language,entries,categories,value=''}) {
   for(const category of entryCategories(entry))usage.set(category,(usage.get(category)||0)+1);
  }
  const ranked=[...usage.keys()].sort((a,b)=>usage.get(b)-usage.get(a)||a.localeCompare(b));
- const options=[...new Set([...ranked,...moneyCategories,...categories,value].filter(Boolean))];
+ const options=[...new Set([...ranked,...moneyCategories,...categories,value].filter(category=>category&&category!=='Other'))];
  const quick=options.slice(0,6);
  const customValue=choice===custom;
  const selectedOutsideQuick=choice&&!quick.includes(choice);
@@ -41,6 +41,7 @@ export function ExpenseCategoryPick({language,entries,categories,value=''}) {
   {showMore&&<div className="expense-category-chips">
    {options.filter(option=>!quick.includes(option)).map(chip)}
    {chip(custom)}
+   {chip('Other')}
   </div>}
   {customValue&&<label className="field"><span>{t('Custom category')}</span><input name="category" maxLength={80} pattern=".*\S.*" required dir="auto"/></label>}
  </fieldset>;
