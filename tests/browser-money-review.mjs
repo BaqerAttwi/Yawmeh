@@ -8,20 +8,33 @@ import {workspaceText} from '../client/src/lib/workspace-text.js';
 import {memoryDatabase} from './helpers/memory-db.js';
 
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
-const {chromium}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
+const {chromium,webkit}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
+const engine=process.env.LAYOUT_BROWSER||'msedge';
 const user={id:1,name:'Review Tester',email:'review@test.local',role:'user',active:true,permissions:['money','tasks','assistant'],current_rate:89000};
 const data=demoData();
 const records=Object.fromEntries(Object.entries(data).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,value.map(row=>({...row,user_id:1}))]));
 records.entries.push({...records.entries[3],id:999,title:'Old Other expense',category:'Other'});
+const legacy={...records.entries[3],id:1000,title:'Expense awaiting category',category:'Other',category_review_requested:true,reviewed:false};
+records.entries.push(legacy);
+const reportDate='2024-01-15';
+const reportCategories=['Other','Small category','Category three','Category four','Category five','Category six','Category seven','فئة طويلة للمصاريف المشتركة بين أفراد العيلة'];
+for(const [index,category] of reportCategories.entries()){
+ records.entries.push({...records.entries[3],id:1100+index,title:'Report example '+index,amount:index+1,category,date:reportDate,currency:'USD'});
+}
+for(let index=0;index<10;index++){
+ records.entries.push({...records.entries[3],id:1200+index,title:'Frequent example '+index,amount:1,category:'Frequent category',date:'2024-01-14',currency:'USD'});
+}
 const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url=`http://127.0.0.1:${server.address().port}`;
 let browser;
 try{
- browser=await chromium.launch({headless:true,channel:'msedge'});
+ browser=engine==='webkit'?await webkit.launch():await chromium.launch({headless:true,channel:engine});
  for(const width of [1280,360])for(const language of ['en','ar'])for(const colorScheme of ['light','dark']){
   const t=workspaceText(language);
-  const context=await browser.newContext({viewport:{width,height:850},colorScheme,reducedMotion:'reduce'});
+  const existing=records.entries.find(entry=>entry.id===legacy.id);
+  Object.assign(existing,{reviewed:false,category_review_requested:true});
+  const context=await browser.newContext({viewport:{width,height:850},colorScheme,reducedMotion:'reduce',serviceWorkers:'block'});
   await context.route('https://**/*',route=>route.abort());
   await context.route('**/api/companion/ai',route=>route.fulfill({json:{available:true}}));
   const title=`Receipt queue ${width} ${language} ${colorScheme}`;
@@ -33,6 +46,17 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url);
   const form=page.locator('dialog[open]');
+  const openAdd=()=>page.locator(width===360?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  await openAdd();
+  const actions=await form.locator('.transaction-choices strong').allTextContents();
+  assert.equal(actions[actions.indexOf(t('Expense'))+1],t('Bill or subscription'));
+  await form.getByRole('button',{name:new RegExp('^'+t('Bill or subscription'))}).click();
+  await form.locator('input[name="renewal"]').waitFor();
+  await page.keyboard.press('Escape');
+  await openAdd();
+  await form.getByRole('button',{name:new RegExp('^'+t('Income'))}).click();
+  await form.getByPlaceholder(language==='ar'?'معاش أو أي مصاري قبضتها':'Salary or any money you received').waitFor();
+  await page.keyboard.press('Escape');
   async function status(container,state,label){
    const chip=container.locator(`[data-record-status="${state}"]`).filter({hasText:t(label)});
    await chip.waitFor();
@@ -62,14 +86,14 @@ try{
   const message=page.locator('#companion-question');
   await message.fill(language==='ar'?'وين قائمة المراجعة؟':'Where is Needs review?');
   await message.press('Enter');
-  await page.locator('.companion-reply-sections').getByText(language==='ar'?'اختر الفئة لاحقًا':'Choose a category later',{exact:false}).waitFor();
+  await page.locator('.companion-reply-sections').getByText(language==='ar'?'كمّل الإيصالات المصوّرة':'Finish scanned receipt',{exact:false}).waitFor();
   assert.equal(records.entries.length,beforeHelp);
   await page.locator('.companion-bottom-tools button').nth(2).click();
   const photo=page.locator('.companion-tools input[type=file]').last();
   const png=await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
   await photo.setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await form.waitFor();
-  await status(form.locator('.modal-heading'),'draft','Draft to review');
+  await form.locator('.modal-heading [data-record-status="draft"]').getByText(t('Finish scanned receipt ({count})',{count:1}),{exact:true}).waitFor();
   assert.equal(await form.locator('[name=title]').inputValue(),title);
   assert.equal(await form.locator('[name=amount]').inputValue(),'12.5');
   await form.locator('.modal-heading button').click();
@@ -77,13 +101,20 @@ try{
   await page.reload();
   if(width<=700)await page.locator('.sidebar-toggle').click();
   await page.locator('.sidebar').getByRole('button',{name:'Money',exact:true}).click();
-  const queue=page.locator('.money-review');
-  await queue.locator('summary').click();
+  const finish=t('Finish scanned receipt ({count})',{count:1});
+  const queue=page.locator('.money-review').filter({hasText:t('Needs review')});
+  const receipts=page.locator('.money-review').filter({hasText:finish});
+  await receipts.locator('summary').click();
   assert.equal(await queue.getByText('Old Other expense',{exact:true}).count(),0);
-  await queue.getByRole('button',{name:t('Review receipt'),exact:true}).click();
-  await status(form.locator('.modal-heading'),'draft','Draft to review');
+  await receipts.getByRole('button',{name:t('Review receipt'),exact:true}).click();
+  await form.locator('.modal-heading [data-record-status="draft"]').getByText(finish,{exact:true}).waitFor();
   assert.equal(await form.locator('[name=title]').inputValue(),title);
-  assert.equal(await form.locator('[name=category]').inputValue(),'');
+  assert.equal(await form.locator('[name=category]:checked').count(),0);
+  assert.equal(await form.locator('.expense-category-chips').first().locator('input').count(),6);
+  assert.equal(await form.locator('.expense-category-chip').first().innerText(),'Frequent category');
+  await form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
+  assert.equal(records.entries.some(item=>item.title===title),false);
+  await form.locator('.expense-category-chip').first().click();
   await form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
   await form.waitFor({state:'hidden'});
   await status(page.locator('.toast'),'workspace','Saved to workspace');
@@ -97,21 +128,24 @@ try{
    return matches;
   }),true);
   assert.equal(records.entries.filter(entry=>entry.title===title).length,1);
-  const row=queue.locator('.money-review-row').filter({hasText:title});
+  await receipts.waitFor({state:'hidden'});
+  const row=queue.locator('.money-review-row').filter({hasText:legacy.title});
   if(await queue.getAttribute('open')===null)await queue.locator('summary').click();
   await row.getByRole('button',{name:t('Review category'),exact:true}).click();
   assert.equal(await form.locator('[name=category]').inputValue(),'Other');
   await form.getByRole('button',{name:t('Confirm review'),exact:true}).click();
   await row.waitFor({state:'hidden'});
   const entry=records.entries.find(item=>item.title===title);
-  assert.equal(entry.reviewed,true);
-  assert.equal(entry.category_review_requested,false);
+  assert.equal(records.entries.find(item=>item.id===legacy.id).reviewed,true);
+  assert.equal(entry.category_review_requested,undefined);
   assert.equal(entry.amount,12.5);
   await page.locator('.transaction-register .card-heading').getByRole('button',{name:t('Expense'),exact:true}).click();
   const deliberateOther='Intentional Other '+title;
   await form.locator('[name=title]').fill(deliberateOther);
   await form.locator('[name=amount]').fill('1.25');
-  await form.locator('[name=category]').selectOption('Other');
+  const other=form.locator('.expense-category-chip').filter({has:page.locator('input[value=Other]')});
+  if(!await other.count())await form.getByRole('button',{name:t('More'),exact:true}).click();
+  await other.click();
   await form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
   await form.waitFor({state:'hidden'});
   assert.equal(await queue.getByText(deliberateOther,{exact:true}).count(),0);
@@ -137,18 +171,34 @@ try{
   await page.locator('.companion-launcher').click();
   await status(page.locator('.companion-reply').last(),'workspace','Saved to workspace');
 
+  await page.locator('.companion-panel-header button').last().click();
+  if(width===360)await page.locator('.phone-navigation').getByRole('button',{name:t('Reports'),exact:true}).click();
+  else await page.locator('.sidebar').getByRole('button',{name:'Reports',exact:true}).click();
+  const report=page.locator('.report-overview');
+  await report.getByRole('combobox',{name:t('Overview period')}).selectOption('date');
+  await report.locator('input[type=date]').fill(reportDate);
+  const categories=report.locator('.report-spending-categories');
+  await categories.waitFor();
+  assert.deepEqual(await categories.locator('dt').allTextContents(),[...reportCategories.slice(2).reverse(),t('Other')]);
+  assert.deepEqual(await categories.locator('dd bdi:first-child').allTextContents(),['$8.00','$7.00','$6.00','$5.00','$4.00','$3.00','$3.00']);
+  const percent=new Intl.NumberFormat(language==='ar'?'ar-LB':'en',{style:'percent',maximumFractionDigits:1});
+  assert.deepEqual(await categories.locator('.report-category-share').allTextContents(),[8,7,6,5,4,3,3].map(amount=>percent.format(amount/36)));
+  assert.equal(await categories.evaluate(node=>node.previousElementSibling.matches('.report-metrics')),true);
+  assert.equal(await categories.evaluate(node=>Boolean(node.nextElementSibling.querySelector('.report-review-chart'))),true);
+
   if(width===360){
-   await page.locator('.companion-panel-header button').last().click();
    await page.locator('.phone-add').click();
    await status(form.locator('.modal-heading'),'draft','Draft to review');
-   await form.getByRole('button',{name:new RegExp(t('Expense'))}).click();
+   await form.getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
   }else{
+   await page.locator('.companion-launcher').click();
    await page.locator('.companion-bottom-tools button').nth(2).click();
    await page.locator('.companion-add-grid').getByRole('button',{name:language==='ar'?'مصروف':'Expense',exact:true}).click();
   }
   await status(form.locator('.modal-heading'),'draft','Draft to review');
   await form.locator('[name=title]').fill(`Offline ${title}`);
   await form.locator('[name=amount]').fill('2.50');
+  await form.locator('.expense-category-chip').first().click();
   await context.setOffline(true);
   await form.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
   await form.waitFor({state:'hidden'});

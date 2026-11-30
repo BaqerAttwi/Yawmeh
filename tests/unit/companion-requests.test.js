@@ -23,7 +23,7 @@ test('new workspace help understands English, Arabic and Arabizi examples',()=>{
    assert.equal(result.action,undefined,phrase);
   }
  }
- assert.match(ask('Where is Needs review?').answer,/Choose a category later.*Old expenses/);
+ assert.match(ask('Where is Needs review?').answer,/Finish scanned receipt.*Needs review/);
  assert.match(ask('The amount is wrong on a saved transaction').answer,/Cancel and re-enter/);
  assert.match(ask('Where is Needs review?',{role:'user',permissions:['tasks']}).answer,/does not have Money access/);
  assert.match(ask('Where is Calendar?',{role:'user',permissions:['tasks']}).answer,/tabs.*Calendar/);

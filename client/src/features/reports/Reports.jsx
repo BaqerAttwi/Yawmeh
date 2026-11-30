@@ -225,6 +225,21 @@ function ReportExplanation({api,area,start,end,period}){
  </section>;
 }
 
+function SpendingCategories({categories,total,display,language}){
+ const t=workspaceText(language);
+ const percent=new Intl.NumberFormat(language==='ar'?'ar-LB':'en',{style:'percent',maximumFractionDigits:1});
+ const top=categories.filter(([name])=>name!=='Other').slice(0,6).map(([name,,amount])=>[name,amount]);
+ const remaining=total-top.reduce((sum,[,amount])=>sum+amount,0);
+ const rows=remaining?[...top,['Other',remaining]]:top;
+ return <section className="report-spending-categories" aria-labelledby="report-spending-categories-title">
+  <h3 id="report-spending-categories-title">{t('Spending by category')}</h3>
+  <dl>{rows.map(([name,amount])=><div key={name}>
+   <dt dir="auto">{t(name)}</dt>
+   <dd><bdi>{display(amount)}</bdi><bdi className="report-category-share">{percent.format(amount/total)}</bdi></dd>
+  </div>)}</dl>
+ </section>;
+}
+
 function ReportSummary({area,overview,display,expenseCategories,language,children}){
  const t=workspaceText(language);
  const {summary,recommendation}=summarizeReport(area,overview,display,expenseCategories[0],t);
@@ -247,7 +262,7 @@ function ReportSummary({area,overview,display,expenseCategories,language,childre
      <li><strong>Count open tasks by due date.</strong> A task counts as overdue if it is still open and its due date has passed.</li>
     </>}</ol>
     {expenseCategories.length>0&&<ReportReviewChart title="Largest spending categories" scale={overview.expenses}
-     series={expenseCategories.map(([name,,total])=>[name,total,'expense'])}
+     series={expenseCategories.slice(0,5).map(([name,,total])=>[name,total,'expense'])}
      display={total=>`${display(total)} · ${reportPercent.format(total/overview.expenses)}`}/>}
     <div className="report-next-step"><h3>How to improve</h3><p>{recommendation}</p></div>
    </div>
@@ -271,7 +286,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  const overview=workspaceOverview(area,data,user,{start,end,current,currency});
  const period=overview?friendlyDateRange(start,end,current,language):'';
  const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
-  ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0).slice(0,5):[];
+  ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0):[];
  const display=value=>formatMoney(value,currency,catalog);
  const metrics=overview&&(area==='money'
   ?[['Income',display(overview.income)],['Spent',display(overview.expenses)],['Income minus spending',display(overview.net)]]
@@ -299,6 +314,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     <label className="field"><span>End date</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
    </div>}
    {overview?<><dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    {expenseCategories.length>0&&<SpendingCategories categories={expenseCategories} total={overview.expenses} display={display} language={language}/>}
     {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
       {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end].join('|')} api={reportAPI} area={area} start={start} end={end} period={period}/>}
      </ReportSummary>

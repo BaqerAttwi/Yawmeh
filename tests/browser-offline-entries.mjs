@@ -109,6 +109,7 @@ try{
     const dialog=page.getByRole('dialog');
     await dialog.locator('[name=title]').fill('Expense over balance');
     await dialog.locator('[name=amount]').fill('20');
+    await dialog.locator('.expense-category-chip').first().click();
     await dialog.getByRole('button',{name:/^(Save transaction|احفظ العملية)$/}).click();
     if(width<=700)await page.locator('.toast [data-record-status="device"]').waitFor();
     else await visibleStatus(page.locator('.toast offline-status-row'),'Saved offline · will sync when you’re back online');

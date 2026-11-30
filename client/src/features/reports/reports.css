@@ -82,3 +82,16 @@
 .report-period-layout {margin-inline:var(--space-5);margin-block-end:var(--space-4)}
 .report-period-layout>.report-chart {margin:0}
 .report-period-budget-title {margin:0;color:var(--text-muted);overflow-wrap:anywhere}
+.report-spending-categories {padding-block:var(--space-3);border-block-end:1px solid var(--border)}
+.report-spending-categories h3 {font-size:var(--fs-base);margin:0 0 var(--space-2)}
+.report-spending-categories dl {margin:0}
+.report-spending-categories dl>div {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:var(--space-2);
+ align-items:baseline;padding-block:var(--space-2);border-block-start:1px solid var(--border);
+}
+.report-spending-categories dt {overflow-wrap:anywhere}
+.report-spending-categories dd {
+ display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-2);
+ margin:0;font-variant-numeric:tabular-nums;text-align:end;
+}
+.report-category-share {min-inline-size:3.25rem;color:var(--text-muted)}

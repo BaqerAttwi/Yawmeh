@@ -180,8 +180,8 @@ html:has(.app-shell) {
     --phone-launcher-clearance:0px;
     scroll-padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance));
   }
-  html:has(.app-shell .companion-dock) {--phone-launcher-clearance:calc(64px + var(--space-6))}
-  /* The measured navigation includes the safe-area inset. Padding keeps the last row clear of both overlays. */
+  html:has(.app-shell .companion-dock) {--phone-launcher-clearance:calc(64px + var(--space-2) * 2 + 1px)}
+  /* The measured navigation includes the safe-area inset. Reserve the launcher rail, too. */
   .app-shell main {padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance))}
   .phone-navigation {
     position:fixed;inset-inline:0;inset-block-end:0;z-index:42;display:grid;grid-auto-flow:column;

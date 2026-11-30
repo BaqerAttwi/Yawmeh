@@ -30,14 +30,14 @@ const topics=[
  {
   id:'review',access:'money',
   match:/needs review|review queue|category review|uncategorized expenses?|(?:old|past) expenses.*\bother\b|\bother\b.*\b(?:queue|review)\b|why.*receipt.*draft|بحاجه الى مراجعه|بحاجة الى مراجعة|قائمه المراجعه|قائمة المراجعة|مصاريف غير مصنفة|kif.*review queue/u,
-  en:'Open Money → Transactions → Needs review. You’ll find unfinished receipt drafts from this browser and new expenses saved with Choose a category later. Open an item to review it, or discard an unwanted receipt draft. Old expenses and entries explicitly filed under Other stay out of the queue.',
-  ar:'افتح المال ← المعاملات ← بحاجة إلى مراجعة. بتلاقي مسودات الإيصالات بهالمتصفح والمصاريف الجديدة اللي حفظتها بخيار اختر الفئة لاحقًا. افتح العملية للمراجعة أو تجاهل مسودة الإيصال. المصاريف القديمة والعمليات اللي اخترتلها أخرى ما بتظهر هون.',
+  en:'Open Money → Transactions. Use Finish scanned receipt to reopen or discard an unfinished scan on this browser. Needs review appears when a saved expense still needs a category. Expenses explicitly filed under Other stay out of that queue.',
+  ar:'افتح المال ← المعاملات. من «كمّل الإيصالات المصوّرة» فيك تكمّل أو تحذف مسودّة بهالمتصفّح. «بحاجة إلى مراجعة» بتظهر إذا في مصروف محفوظ بعده بلا فئة. المصاريف اللي اخترتلها «أخرى» ما بتظهر بهالقائمة.',
  },
  {
   id:'receipt',access:'money',
   match:/\b(?:how|where|can i|can you|help|recover|resume|find|scan|snap|upload)\b.*\breceipt\b|\breceipt (?:drafts?|scan|photo)\b|(?:كيف|وين|فيني|امسح|صور|ارفع).*ايصال|(?:kif|wein|bade).*\breceipt\b/u,
-  en:'In Companion, open Quick add → Scan a receipt and take or choose a photo. When the AI connection is available, Yawmeh can read the shop, total, currency, and item lines. Check the suggested categories and verify any tax, service charge, or discount before saving. Reopen an unfinished draft under Money → Transactions → Needs review on this browser. Yawmeh keeps the extracted draft fields. It does not store the photo.',
-  ar:'من المساعد افتح «إضافة» ← «مسح إيصال» وصوّر الإيصال أو اختار صورة. إذا اتصال الذكاء الاصطناعي متاح، يومِه بيقرا المحل والمجموع والعملة والبنود. راجع الفئات والضريبة والخدمة والحسم قبل الحفظ. إذا سكّرت النموذج، بتلاقي المسودّة تحت «المال» ← «المعاملات» ← «بحاجة إلى مراجعة» بهالمتصفّح. يومِه بيحتفظ بتفاصيل المسودّة، والصورة ما بتنحفظ.',
+  en:'Open Add → Scan receipt and take or choose a photo. When the AI connection is available, Yawmeh can read the shop, total, currency, and item lines. Check the suggested categories and verify any tax, service charge, or discount before saving. Reopen an unfinished draft under Money → Transactions → Finish scanned receipt on this browser. Yawmeh keeps the extracted draft fields. It does not store the photo.',
+  ar:'افتح «أضف» ← «صوّر إيصال» وصوّر الإيصال أو اختار صورة. إذا اتصال الذكاء الاصطناعي متاح، يومِه بيقرا المحل والمجموع والعملة والبنود. راجع الفئات والضريبة والخدمة والحسم قبل الحفظ. إذا سكّرت النموذج، بتلاقي المسودّة تحت «المال» ← «المعاملات» ← «كمّل الإيصالات المصوّرة» بهالمتصفّح. يومِه بيحتفظ بتفاصيل المسودّة، والصورة ما بتنحفظ.',
  },
  {
   id:'ledger',access:'money',
@@ -48,8 +48,8 @@ const topics=[
  {
   id:'categories',access:'money',
   match:/\b(?:how|where|can i|can you|which|what)\b.*\b(?:custom categor(?:y|ies)|categorize|expense categor(?:y|ies)|transaction categor(?:y|ies)|choose a category)\b|\b(?:add|choose|create|pick)s+(?:as+)?(?:customs+)?category\b|\bcategory picker\b|(?:كيف|وين|فيني|اختار|ضيف).*(?:فئة|فئه|تصنيف)|\b(?:kif|wein).*categor(?:y|ies)\b/u,
-  en:'When you log or edit an expense, open Category. Choose a common category, reuse one you’ve used before, or pick Add a custom category. Other is a deliberate choice. On a new expense, Choose a category later adds it to Needs review.',
-  ar:'وقت تسجّل أو تعدّل مصروف، افتح الفئة. اختَر فئة جاهزة أو فئة استعملتها قبل، أو اضغط أضف فئة مخصصة. أخرى اختيار عادي. إذا اخترت اختر الفئة لاحقًا بمصروف جديد، بيظهر تحت بحاجة إلى مراجعة.',
+  en:'Choose a category before saving an expense. Pick one of your frequent categories, or open More to choose Other or add a custom category. You can still change a saved expense’s category from its Edit form.',
+  ar:'اختار فئة قبل ما تحفظ المصروف. فيك تختار من الفئات اللي بتستعملها أكتر شي، أو تفتح «المزيد» لتختار «أخرى» أو تضيف فئة خاصة. فيك تغيّر فئة مصروف محفوظ من نموذج التعديل.',
  },
  {
   id:'edit',access:'money',

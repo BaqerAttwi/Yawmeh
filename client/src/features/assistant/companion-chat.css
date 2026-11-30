@@ -110,7 +110,12 @@
 
 @media(max-width:700px){
  .app-shell.sidebar-closed .sidebar>.companion-dock {
-  inset-inline-end:var(--space-2);inset-block-end:calc(var(--phone-bar-clearance) + var(--space-2));inline-size:auto;
+  inset-inline:0;inset-block-end:var(--phone-bar-clearance);inline-size:auto;
+  block-size:var(--phone-launcher-clearance);align-items:flex-end;justify-content:center;
+  padding-inline:var(--space-2);box-sizing:border-box;border-block-start:1px solid var(--border);background:var(--surface);
+ }
+ .app-shell.sidebar-closed .sidebar>.companion-dock:has(.companion-chat-panel) {
+  background:transparent;border-color:transparent;pointer-events:none;
  }
  .app-shell .sidebar>.companion-dock>.companion-launcher {
   inline-size:64px;block-size:64px;min-block-size:64px;padding:0;
@@ -125,6 +130,7 @@
  .companion-panel-header .companion-header-avatar {inline-size:44px;block-size:44px;border-radius:50%}
  .companion-panel-header .companion-header-tagline {display:block;overflow-wrap:anywhere}
  .app-shell .sidebar .companion-chat-panel.companion-redesign {
+  pointer-events:auto;
   inset-inline:var(--space-2);inline-size:auto;max-inline-size:none;
   inset-block-end:calc(var(--phone-bar-clearance) + var(--space-2));
   block-size:calc(var(--companion-viewport-height,100dvh) - var(--phone-bar-clearance) - var(--space-4));

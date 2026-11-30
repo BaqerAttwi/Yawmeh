@@ -181,7 +181,7 @@ try {
   }
   async function checkPhoneScroll(){
    if(width>700)return;
-   const {position,innerScroll,last,launcherTop,launcherBottom,barTop}=await page.evaluate(async()=>{
+   const {position,innerScroll,last,railTop,railBottom,launcherTop,launcherBottom,barTop,padding,viewport}=await page.evaluate(async()=>{
     const main=document.querySelector('.main-shell>main');
     const content=main.querySelector('.workspace-page-content');
     const dock=document.querySelector('.sidebar-closed .companion-launcher');
@@ -190,17 +190,20 @@ try {
     window.scrollTo(0,document.documentElement.scrollHeight);
     await new Promise(requestAnimationFrame);
     const launcher=dock.getBoundingClientRect();
+    const rail=dock.closest('.companion-dock').getBoundingClientRect();
     const result={
      position:window.scrollY,innerScroll:main.scrollTop,last:content.getBoundingClientRect().bottom,
-     launcherTop:launcher.top,launcherBottom:launcher.bottom,barTop:nav.getBoundingClientRect().top,
+     railTop:rail.top,railBottom:rail.bottom,launcherTop:launcher.top,launcherBottom:launcher.bottom,
+     barTop:nav.getBoundingClientRect().top,padding:parseFloat(getComputedStyle(main).paddingBlockEnd),viewport:innerHeight,
     };
     window.scrollTo(0,start);
     return result;
    });
    assert.ok(position>0,'The document scrolls on phones');
    assert.equal(innerScroll,0,'Main does not have an inner vertical scroll');
-   assert.ok(last<=launcherTop+1,'The last content scrolls above the Companion');
-   assert.ok(launcherBottom<=barTop,'The Companion floats above the bottom navigation');
+   assert.ok(last<=railTop+1,'The last content scrolls above the Companion rail');
+   assert.ok(launcherTop>=railTop&&launcherBottom<=railBottom&&Math.abs(railBottom-barTop)<=1);
+   assert.ok(Math.abs(padding-(viewport-railTop))<=1,'Page padding matches the phone rail and navigation');
   }
   for(const tab of ['Today','Dashboard','Calendar','Weekly review','History']){
    await page.locator('.overview-tabs').getByRole('button',{name:t(tab),exact:true}).click();
@@ -211,6 +214,7 @@ try {
     const actions=page.locator('.today-actions>.button-row');
     assert.equal(await actions.locator('button').count(),width<=700?0:3);
     if(width<=700){
+     assert.equal(await page.locator('.today-actions').evaluate(node=>getComputedStyle(node).marginBlockStart),'0px');
      await page.locator('.phone-navigation').getByRole('button',{name:t('Home'),exact:true}).waitFor();
      await page.locator('.phone-add').click();
      const menu=page.locator('.quick-add-dialog[open]');

@@ -67,9 +67,9 @@
 }
 
 @media (max-width: 700px) {
-  .today-actions > .button-row > button {
-    flex: 1 1 auto;
-  }
+  .today-actions {margin-block:0}
+  .today-actions:empty {display:none}
+  .today-actions > .quick-purchase-card:first-child {margin-block-start:0}
 
   .app-shell .toast {
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));

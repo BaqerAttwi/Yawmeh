@@ -79,7 +79,7 @@ export const workspaceGuides=[
   ['Check tax, service and discount, then use Spread the difference across items if needed. Save after the split matches the total.','راجع الضريبة والخدمة والحسم، ووزّع الفرق عالبنود إذا لازم. احفظ بس يتطابق المجموع.'],
  ]},
  {id:'review',group:'money',needs:'money',title:['Work through Needs review','راجع المسودّات والمصاريف اللي بدها مراجعة'],match:/needs review|review queue|uncategorized|category later|receipt draft|مسودة.*ايصال|بحاجة الى مراجعة|قائمة المراجعة|بلا فئة/u,where:money('transactions'),steps:[
-  ['Open Money → Transactions → Needs review to find receipt drafts on this browser and expenses saved for later categorization.','افتح «المال» ← «المعاملات» ← «بحاجة إلى مراجعة» لتلاقي مسودّات الإيصالات والمصاريف اللي تركت فئتها لبعدين.'],
+  ['In Money → Transactions, open Finish scanned receipt for unfinished scans on this browser or Needs review for expenses that still need a category.','بـ«المال» ← «المعاملات»، افتح «كمّل الإيصالات المصوّرة» للمسودّات بهالمتصفّح، أو «بحاجة إلى مراجعة» للمصاريف اللي بعدها بلا فئة.'],
   ['Open a row, confirm the category or finish the receipt form, then save. Discard a draft you no longer need.','افتح السطر وأكّد الفئة أو كمّل نموذج الإيصال واحفظ. فيك تحذف المسودّة إذا ما عدت بحاجة إلها.'],
  ]},
  {id:'transactions',group:'money',needs:'money',title:['Filter transactions and compare balances','رشّح المعاملات وقارن الأرصدة'],match:/filter.*transaction|search.*transaction|balances by currency|cash available|remaining.*budget|ارصدة العملات|الرصيد النقدي|فتش.*معاملة/u,where:money('transactions'),steps:[
