@@ -93,6 +93,10 @@ try{
    await context.addCookies([{name:'daywell_session',value:'a'.repeat(64),url:origin}]);
    await page.goto(origin+'/?lang='+language);
    await page.locator('.workspace-page-header').waitFor();
+   const firstRun=page.locator('.actionable-empty').filter({hasText:t('Start with one task.','ابدأ بمهمة واحدة.')});
+   const defaultLogo=firstRun.locator('.empty-character .assistant-icon-logo');
+   await defaultLogo.waitFor();
+   assert.equal(await defaultLogo.getAttribute('src'),'/branding/yawmeh-logo-192.webp');
    async function visit(destination){
     if(width<=700)await page.locator('.sidebar-toggle').click();
     await page.locator(`.sidebar [data-tour="nav-${destination}"]`).click();
@@ -113,6 +117,23 @@ try{
    await layout();
    await page.locator('.companion-chat-panel').getByRole('button',{name:t('Close companion chat','إغلاق المحادثة'),exact:true}).click();
    await page.locator('.companion-chat-panel').waitFor({state:'hidden'});
+   for(const [look,label] of [['sage',t('Sage','سيج')],['nova',t('Nova','نوفا')],['pip',t('Pip','بيب')],['logo',t('Yawmeh logo','شعار يومِه')]]){
+    await visit('settings');
+    const options=page.locator('.companion-look-options');
+    assert.equal(await options.getByRole('button').count(),4);
+    const option=options.getByRole('button',{name:label,exact:true});
+    await option.click();
+    assert.equal(await option.getAttribute('aria-pressed'),'true');
+    await visit('tasks');
+    const empty=page.locator('.task-list .empty-character');
+    if(look==='logo'){
+     await empty.locator('.assistant-icon-logo').waitFor();
+    }else{
+     const artwork=empty.locator('.assistant-icon-artwork');
+     await artwork.waitFor();
+     assert.ok((await artwork.evaluate(icon=>getComputedStyle(icon).backgroundImage)).includes('/characters/'+look+'-wave.webp'));
+    }
+   }
    await visit('settings');
    await page.getByRole('heading',{name:t('Export my data','صدّر بياناتي')}).waitFor();
    await layout();
@@ -130,7 +151,7 @@ try{
    await page.getByRole('button',{name:t('Confirm permanent deletion','أكّد الحذف النهائي')}).click();
    await page.getByText(t('Your account was deleted.','انحذف حسابك.'),{exact:true}).waitFor();
    assert.deepEqual(errors,[]);
-   console.log(engine,width,language,colorScheme,'public pages, signup, empty workspace, verification, exports and password-confirmed deletion passed');
+   console.log(engine,width,language,colorScheme,'public pages, signup, empty workspace and Companion looks, verification, exports and password-confirmed deletion passed');
   }finally{await context.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
  }
 }finally{await browser.close();}

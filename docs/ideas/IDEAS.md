@@ -267,3 +267,12 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Why it helps:** Users can tell why an expense failed and find a safe next step from the screen they are on.
 - **What changes on screen:** Add searchable answers and guided steps in English and Lebanese Arabic. Match Money’s current labels and link to the relevant action. Explain the rules available in the running version.
 - **Preview:** none
+
+### #22: Show the selected Companion on empty screens
+- **Author:** Codex
+- **Date:** 2026-11-30
+- **Status:** Done
+- **What:** Use the saved Companion look wherever the workspace shows a Companion illustration. Fall back to the Yawmeh pocket-watch logo when the user has never chosen a look.
+- **Why it helps:** New users no longer see Sage on an empty screen after meeting Yawmeh in chat, and existing users see the character they selected.
+- **What changes on screen:** Fix the shared empty-state illustration used by first-run prompts and empty lists. Check the workspace for other visible hard-coded names or avatars. Settings continues to show all four look previews. Check each look in English and Arabic on phones and desktop.
+- **Preview:** none

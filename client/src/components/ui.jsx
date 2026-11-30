@@ -1,12 +1,14 @@
 import React from 'react';
 import {RingChart} from './FinanceCharts.jsx';
 import {Character} from '../features/assistant/Character.jsx';
+import {useCompanionLook} from '../features/assistant/CompanionLook.jsx';
 
 export function Stat({icon:Icon,label,value,foot,color}){return <section className="stat-card"><div><span>{label}</span><span className={'stat-icon '+color}><Icon size={17}/></span></div><h2>{value}</h2><p>{foot}</p></section>;}
 export function CardTitle({title,subtitle,action}){return <div className="card-heading"><div><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>;}
 export function Empty({text,children}){
+ const [look]=useCompanionLook();
  return <div className={children?'empty actionable-empty':'empty'}>
-  {children&&<Character look="sage" className="empty-character"/>}
+  {children&&<Character look={look} className="empty-character"/>}
   <p>{text}</p>
   {children&&<div className="button-row">{children}</div>}
  </div>;
