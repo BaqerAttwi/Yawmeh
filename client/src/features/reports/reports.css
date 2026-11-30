@@ -41,7 +41,7 @@
 .report-chart-key{display:flex;flex-wrap:wrap;gap:var(--space-3);margin:var(--space-2) 0 var(--space-3)}
 .report-chart-key span{display:flex;align-items:center;gap:5px}
 .report-chart-key span:before{content:'';height:8px;width:8px;border-radius:2px;background:var(--income)}
-.report-chart-key span+span:before{background:var(--expense)}
+.report-chart-key span+span:before{background:var(--chart-expense)}
 .report-review-chart.report-chart{margin:0;min-width:0}
 .report-review-chart dl{display:grid;gap:11px;margin:10px 0 0}
 .report-review-value{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-1) 10px;overflow-wrap:anywhere}

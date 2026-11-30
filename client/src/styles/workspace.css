@@ -304,7 +304,9 @@ html:has(.app-shell) {
 .app-shell .progress-track {height:6px;background:var(--surface-2)}
 .app-shell .progress-track>div {background:var(--primary)}
 .app-shell .progress-track>div.near {background:var(--warning)}
-.app-shell .progress-track>div.over {background:var(--danger)}
+.app-shell .progress-track>div.over {background:var(--expense)}
+.budget-over-label {color:var(--expense);font-weight:600}
+.app-shell progress.budget-over-progress {accent-color:var(--expense)}
 .donut {position:relative;transform:none;background:transparent}
 .donut svg {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:7;pointer-events:none}
 .donut svg circle:first-child {stroke:var(--surface-2)}
@@ -358,9 +360,8 @@ html:has(.app-shell) {
   .app-shell .topbar {position:relative;flex:none;padding-inline:var(--space-2);gap:var(--space-1)}
   .app-shell .topbar-leading,.app-shell .topbar-actions {gap:var(--space-1)}
   .app-shell .topbar-leading {flex:1 1 0}
-  .app-shell .topbar .breadcrumb {display:block;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs)}
-  .app-shell .topbar .breadcrumb>svg {display:none}
-  .app-shell .topbar .breadcrumb>span {font-size:var(--fs-xs)}
+  .app-shell .topbar .breadcrumb {display:none}
+  .app-shell .topbar .language-switch,.app-shell .topbar .launcher-wrap>button.avatar {min-inline-size:44px;min-block-size:44px}
   .topbar-actions>.topbar-notifications {display:none}
   .app-shell .topbar .sync-status span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .app-shell .topbar .sync-status {min-width:24px;min-height:32px;justify-content:center}
@@ -382,17 +383,23 @@ html:has(.app-shell) {
   :is(.app-shell,.login-page) button {touch-action:manipulation}
   .app-shell .date-range {flex-wrap:wrap;max-inline-size:100%;gap:var(--space-1)}
   .app-shell .date-range input {flex:0 1 7rem;inline-size:7rem;min-inline-size:0;max-inline-size:100%}
-  .app-shell .workspace-tab-bar .workspace-tabs {
-    scrollbar-width:none;padding-inline-end:var(--space-4);
-    mask-image:linear-gradient(var(--tab-fade-direction,90deg),var(--text) calc(100% - var(--space-2)),transparent);
-  }
-  .workspace-tabs:dir(rtl) {--tab-fade-direction:270deg}
+  .app-shell .workspace-tab-bar .workspace-tabs {scrollbar-width:none}
   .workspace-tabs::-webkit-scrollbar {display:none}
   .app-shell .filterbar .segmented {flex-wrap:nowrap}
   .app-shell .filterbar .segmented button {font-size:var(--fs-xs)}
   .app-shell .quick-purchase-card .quick-items {grid-template-columns:minmax(0,1fr)}
   .today-lead,.today-money-summary {grid-template-columns:minmax(0,1fr)}
 }
+
+.workspace-tabs {--tab-fade-direction:90deg;--tab-fade-start:var(--text);--tab-fade-end:var(--text)}
+.workspace-tabs:dir(rtl) {--tab-fade-direction:270deg}
+.workspace-tabs[data-fade-start] {--tab-fade-start:transparent}
+.workspace-tabs[data-fade-end] {--tab-fade-end:transparent}
+.workspace-tabs:is([data-fade-start],[data-fade-end]) {
+  mask-image:linear-gradient(var(--tab-fade-direction),var(--tab-fade-start),var(--text) 14px,var(--text) calc(100% - 14px),var(--tab-fade-end));
+}
+.today-add-dialog {inline-size:min(100% - 32px,23rem)}
+.today-add-dialog .transaction-choices {grid-template-columns:1fr}
 .task-check[aria-disabled="true"] {cursor:not-allowed}
 @media(max-width:480px){
   .app-shell .topbar {block-size:auto;min-block-size:52px;padding-block:var(--space-1)}

@@ -14,7 +14,7 @@ export function InactiveAccount({onBack,created=false,verified=false,failed=fals
   }catch(error){setMessage(error.status===429?t('Too many requests. Try again later.','في طلبات كتير. جرّب بعدين.'):t('We couldn’t send the email. Try again.','ما قدرنا نبعت الإيميل. جرّب مرّة تانية.'));}
   finally{setBusy(false);}
  }
- return <main className="account-pending"><img src="/branding/yawmeh-logo-192.webp" width="80" height="80" alt="" decoding="async"/>
+ return <main className="account-pending"><img src="/branding/yawmeh-logo-128.webp" width="80" height="80" alt="" decoding="async"/>
  <h1>{created&&!approval?t('Check your email','تفقّد إيميلك'):t('You’re on the list','إنت عاللائحة')}</h1>
  {verified&&<p role="status">{t('Your email is verified.','تأكّدنا من إيميلك.')}</p>}
  {failed&&<p role="alert">{t('That verification link expired or was already used. You can request a new one below.','رابط التأكيد خلصت صلاحيّته أو استعملته قبل. فيك تطلب رابط جديد من تحت.')}</p>}

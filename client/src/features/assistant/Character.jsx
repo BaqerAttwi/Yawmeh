@@ -20,12 +20,12 @@ export function Character({state='idle',className='',look='logo',portrait=false}
  const Badge=state==='speaking'?Volume2:state==='guide'?Compass:['thinking','preparing'].includes(state)?Ellipsis:null;
  if(portrait)return <i aria-hidden="true" className="companion-portrait" data-state={state} data-look={artwork?'classic':'logo'}
   style={artwork?{backgroundImage:`url(/characters/${artwork}-wave.webp)`}:undefined}>
-  {!artwork&&<img className="assistant-icon-logo" src="/branding/yawmeh-logo-192.webp" alt="" decoding="async"/>}
+  {!artwork&&<img className="assistant-icon-logo" src="/branding/yawmeh-logo-64.webp" srcSet="/branding/yawmeh-logo-128.webp 2x" alt="" decoding="async"/>}
   {Badge&&<Badge className="assistant-icon-badge" strokeWidth={2}/>}
  </i>;
  return <i aria-hidden="true" className={`assistant-icon ${className}`} data-state={state} data-look={artwork?'classic':'logo'}>
   {artwork?<span className="assistant-icon-face assistant-icon-artwork" style={{backgroundImage:`url(/characters/${artwork}-wave.webp)`}}/>:
-   <img className="assistant-icon-face assistant-icon-logo" src="/branding/yawmeh-logo-192.webp" alt="" decoding="async"/>}
+   <img className="assistant-icon-face assistant-icon-logo" src="/branding/yawmeh-watch-64.webp" alt="" decoding="async"/>}
   {Badge&&<Badge className="assistant-icon-badge" strokeWidth={2}/>}
  </i>;
 }

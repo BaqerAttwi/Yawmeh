@@ -51,7 +51,18 @@ try{
     });
     assert.equal(currentTone,colorScheme);
    }
-   await page.goto(origin+'/?lang='+language);
+   const missing=await page.request.get(origin+'/missing-launch-page');
+   assert.equal(missing.status(),404);
+   assert.equal(missing.headers()['permissions-policy'],'camera=(self), microphone=(self), geolocation=(), payment=()');
+   const landing=await page.goto(origin+'/?lang='+language);
+   assert.equal(landing.status(),200);
+   assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),
+    'https://yawmeh.me/branding/og-1200x630'+(ar?'-ar':'')+'.png');
+   assert.ok(await page.locator('link[rel="alternate"][hreflang="ar"]').count());
+   await page.locator('.launch-hero').waitFor();
+   assert.equal(await page.locator('.launch-hero + .launch-demo').count(),1);
+   assert.equal(await page.locator('.launch-phone img').getAttribute('src'),'/guides/receipt.'+language+'.webp');
+   assert.ok((await page.locator('.launch-language').boundingBox()).height>=44);
    await page.getByRole('heading',{name:t('Your money and tasks, one calm place','مصرياتك ومهمّاتك، بمحلّ واحد')}).waitFor();
    await layout();
    assert.equal(await page.locator('video source').getAttribute('src'),'/guides/getting-started.'+language+'.mp4');
@@ -67,6 +78,10 @@ try{
    await page.getByRole('link',{name:t('Sign in','سجّل دخول'),exact:true}).click();
    await page.getByRole('heading',{name:t('Welcome back.','أهلا فيك من جديد')}).waitFor();
    await layout();
+   if(width<=700){
+    const toggle=await page.locator('.login-public-links>a').boundingBox();
+    assert.ok(toggle.width>=44&&toggle.height>=44);
+   }
    await page.goBack();
    await page.getByRole('link',{name:t('Request access','اطلب دخول')}).click();
    await page.getByRole('heading',{name:t('Create your account','اعمل حسابك')}).waitFor();
@@ -96,7 +111,7 @@ try{
    const firstRun=page.locator('.actionable-empty').filter({hasText:t('Start with one task.','ابدأ بمهمة واحدة.')});
    const defaultLogo=firstRun.locator('.empty-character .assistant-icon-logo');
    await defaultLogo.waitFor();
-   assert.equal(await defaultLogo.getAttribute('src'),'/branding/yawmeh-logo-192.webp');
+   assert.equal(await defaultLogo.getAttribute('src'),'/branding/yawmeh-watch-64.webp');
    async function visit(destination){
     if(width<=700)await page.locator('.sidebar-toggle').click();
     await page.locator(`.sidebar [data-tour="nav-${destination}"]`).click();

@@ -2,9 +2,7 @@ import './styles/tokens.css';
 import './styles/offline.css';
 import './lib/theme.js';
 import {applyPalette,getPalette} from './lib/palette.js';
-import {entrySchema,schemas} from '../../shared/validation.js';
-import {captureSchema} from '../../shared/daily.js';
-import {today} from '../../shared/domain.js';
+import {today} from '../../shared/local-date.js';
 import {canSyncOffline,newOfflineEntry,offlineAccount,offlineTitle,pendingEntries,queueChanged,storeOfflineEntry,syncOfflineEntries} from './lib/offline-entries.js';
 import {request} from './lib/request.js';
 import {offlineStatus} from './lib/offline-status.js';
@@ -107,6 +105,13 @@ function bind(element,kind,parse,reset){
     }
   });
 }
+// Native inputs check dates, amount bounds and lengths. The API validates the queued
+// payload again at sync. Check whitespace-only input here before it enters the queue.
+function requiredText(value){
+ const text=value.trim();
+ if(!text)throw new Error('Enter some text before saving.');
+ return text;
+}
 if(account)intro.textContent=t('New records stay on this device and sync when you reconnect. Transaction balances are checked at sync.');
 if(account?.currencies?.length){
   const fields=form.elements;
@@ -116,17 +121,17 @@ if(account?.currencies?.length){
   fields.date.defaultValue=fields.date.max=today();
   bind(form,'entries',raw=>{
     const currency=account.currencies.find(item=>item.code===raw.currency);
-    const missingCategory=!raw.category.trim();
-    const value=entrySchema.parse({...raw,category:raw.category.trim()||'Other',unit_rate:currency?.rate,
-      ...(raw.type==='expense'&&missingCategory?{category_review_requested:true}:{})});
-    if(value.date>today())throw new Error('Transactions cannot be dated in the future.');
-    return value;
+    if(!currency||!Number.isFinite(currency.rate)||currency.rate<=0)throw new Error('Choose a currency with an exchange rate.');
+    if(raw.date>today())throw new Error('Transactions cannot be dated in the future.');
+    const category=raw.category.trim();
+    return {...raw,title:requiredText(raw.title),amount:Number(raw.amount),saved:0,note:raw.note.trim(),category:category||'Other',unit_rate:currency.rate,
+      ...(raw.type==='expense'&&!category?{category_review_requested:true}:{})};
   },()=>{fields.date.value=fields.date.max=today();});
 }
 if(account?.tasks){
   task.elements.due.defaultValue=today();
-  bind(task,'tasks',raw=>schemas.tasks.parse({...raw,priority:'medium'}),()=>{task.elements.due.value=today();});
-  bind(note,'inbox',raw=>({...captureSchema.parse(raw),captured_on:today()}));
+  bind(task,'tasks',raw=>({...raw,title:requiredText(raw.title),priority:'medium',note:''}),()=>{task.elements.due.value=today();});
+  bind(note,'inbox',raw=>({text:requiredText(raw.text),captured_on:today()}));
 }
 updatePending();
 window.addEventListener(queueChanged,updatePending);

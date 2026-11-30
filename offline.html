@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <title>Offline capture · yawmeh.me</title>
 </head>
 <body class="offline-capture">
@@ -26,7 +26,7 @@
     <form id="task" hidden>
       <h2 data-offline-text>Task</h2>
       <label><span data-offline-text>Task name</span><input name="title" required maxlength="160"></label>
-      <label><span data-offline-text>Due date</span><input name="due" type="date" min="1000-01-01" required></label>
+      <label><span data-offline-text>Due date</span><input name="due" type="date" min="1000-01-01" max="9999-12-31" required></label>
       <button data-offline-text>Save task on this device</button>
       <offline-status-row hidden></offline-status-row>
     </form>

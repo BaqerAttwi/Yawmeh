@@ -3,7 +3,7 @@ import React,{useMemo,useState} from 'react';
 import {CalendarDays,Plus} from 'lucide-react';
 import {monthlyMoney} from '../../../../shared/monthly-money.js';
 import {formatMoney} from '../../../../shared/currency.js';
-import {PeriodChart,periodAxisWidth} from '../../components/FinanceCharts.jsx';
+import {LocalPeriodChart,PeriodChart,periodAxisWidth} from '../../components/FinanceCharts.jsx';
 import {MoneyPeriodSummary} from '../../components/MoneyPeriodSummary.jsx';
 import './monthly-money.css';
 
@@ -14,7 +14,7 @@ const compactMoney=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD
 const date=month=>new Date(month.start+'T00:00:00Z');
 const metrics=[['expenses','Total spent'],['savings','Saved from income'],['limit','Monthly limit']];
 const display=value=>value===null?'No limit':Number.isFinite(value)?formatMoney(value):'Unavailable';
-const series=[{key:'expenses',name:'Total spent',color:'var(--expense)'},{key:'savings',name:'Saved from income',color:'var(--savings)'}];
+const series=[{key:'expenses',name:'Total spent',color:'var(--chart-expense)'},{key:'savings',name:'Saved from income',color:'var(--savings)'}];
 const isOverBudget=month=>Number.isFinite(month.limit)&&month.expenses>month.limit;
 
 export function MonthlyMoney({language,data,current,end,onSetLimit,onManage,showSummary=false}){
@@ -31,11 +31,12 @@ export function MonthlyMoney({language,data,current,end,onSetLimit,onManage,show
   const remaining=month.limit===null?null:month.limit-month.expenses;
   const budgetUsed=month.limit>0&&Number.isFinite(month.expenses)?month.expenses/month.limit: null;
   const over=isOverBudget(month),anyOver=chartData.some(item=>item.over);
+  const Chart=showSummary?PeriodChart:LocalPeriodChart;
   const limitAction=month.budget?<button type="button" className="secondary" onClick={onManage}>{t("Manage budgets")}</button>:
     <button type="button" className="primary" onClick={()=>onSetLimit({title:monthName+' spending limit',start:month.start,end:month.end})}><Plus size={15}/>{t("Set monthly limit")}</button>;
-  const budgetProgress=budgetUsed!==null&&<div className="monthly-money-budget-use" data-over={budgetUsed>=1} data-near={budgetUsed>=.8&&budgetUsed<1}>
-    <span>{t("{percent}% of monthly budget spent",{percent:Math.round(budgetUsed*100)})}</span>
-    <progress aria-label={t("Monthly budget used")} value={Math.min(budgetUsed,1)} max={1}/>
+  const budgetProgress=budgetUsed!==null&&<div className="monthly-money-budget-use" data-over={over} data-near={budgetUsed>=.8&&!over}>
+    <span className={over?'budget-over-label':undefined}>{over?t('{amount} over budget',{amount:formatMoney(-remaining)}):t("{percent}% of monthly budget spent",{percent:Math.round(budgetUsed*100)})}</span>
+    <progress className={over?'budget-over-progress':undefined} aria-label={t("Monthly budget used")} value={Math.min(budgetUsed,1)} max={1}/>
   </div>;
   return <section className="card monthly-money" aria-labelledby="monthly-money-title">
     <header className="monthly-money-header">
@@ -78,7 +79,7 @@ export function MonthlyMoney({language,data,current,end,onSetLimit,onManage,show
       <div className="monthly-money-highlight" aria-hidden="true" style={{insetInlineStart:periodAxisWidth}}>
         <span style={{gridColumn:months.indexOf(month)+1}}/>
       </div>
-      <PeriodChart key={months.at(-1).key} data={chartData} series={series} format={display} axis={value=>compactMoney.format(value/100)}
+      <Chart key={months.at(-1).key} data={chartData} series={series} format={display} axis={value=>compactMoney.format(value/100)}
        tooltipLabel={key=>fullMonth.format(date({start:key+'-01'}))} label="Monthly expenses, savings, and limits" limitLabel="Monthly limit"
        domain={[0,ceiling]} onSelect={select} externalLabels height={176} dismissTooltip={showSummary}/>
       <div className="monthly-money-columns" style={{paddingInlineStart:periodAxisWidth}} role="group" aria-label="Select a month">

@@ -1,5 +1,6 @@
 import {Empty} from '../../components/ui.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
+import {friendlyDate} from '../../lib/friendly-date.js';
 import {CurrencyReport} from '../../components/CurrencyReport.jsx';
 import {nativeEntries,formatMoney,currencyCatalog} from '../../../../shared/currency.js';
 import {Reschedule} from '../daily/DailyLife.jsx';
@@ -12,13 +13,9 @@ import {hasAccess} from '../../../../shared/access.js';
 import {schemas,goalMoveSchema} from '../../../../shared/validation.js';
 import {TaskCategoryBreakdown} from '../tasks/TaskCategories.jsx';
 const money=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(value/100);
-const taskDueFormats={
- en:new Intl.DateTimeFormat('en',{month:'short',day:'numeric',timeZone:'UTC'}),
- ar:new Intl.DateTimeFormat('ar',{month:'short',day:'numeric',numberingSystem:'latn',timeZone:'UTC'}),
-};
 const label=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 
-export function PlanningTaskRow({language,task,parts,hasNext,busy,onToggle,onCategory,onRecurrence,onAddSubtask,onToggleSubtask,onSaveDetail,onReschedule,
+export function PlanningTaskRow({language,current=today(),task,parts,hasNext,busy,onToggle,onCategory,onRecurrence,onAddSubtask,onToggleSubtask,onSaveDetail,onReschedule,
  actions,context,titleAs:Title='strong',disableToggle=false}){
  const t=workspaceText(language);
  const [expanded,setExpanded]=useState(false),[title,setTitle]=useState('');
@@ -27,7 +24,7 @@ export function PlanningTaskRow({language,task,parts,hasNext,busy,onToggle,onCat
  const [showCompletion,setShowCompletion]=useState(false);
  const checkUnavailable=busy||disableToggle||(complete&&hasNext);
  const done=parts.filter(part=>part.completed).length;
- const due=taskDueFormats[language==='ar'?'ar':'en'].format(new Date(task.due+'T00:00:00Z'));
+ const due=friendlyDate(task.due,current,language);
  const dueText=task.scheduled_time?t('Due {date} at {time}',{date:due,time:task.scheduled_time.slice(0,5)}):t('Due {date}',{date:due});
  useEffect(()=>{
   setShowCompletion(complete&&!previouslyComplete.current);

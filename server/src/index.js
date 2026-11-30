@@ -5,7 +5,10 @@ import {pool} from './database/connection.js';
 import {existsSync} from 'node:fs';
 import {launchHealth} from './modules/system/launch-health.js';
 
-validateProductionSecurity();
+try{validateProductionSecurity();}catch(error){
+ console.error(`Yawmeh startup refused: ${error.message}`);
+ process.exit(1);
+}
 if(process.env.NODE_ENV==='production'&&!existsSync(new URL('../../dist/index.html',import.meta.url)))throw new Error('Production frontend is missing. Run npm run build before starting.');
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3001);

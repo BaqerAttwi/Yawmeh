@@ -32,6 +32,7 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
  const app=express();
  const indexFile=new URL('../../dist/index.html',import.meta.url);
  const index=existsSync(indexFile)?readFileSync(indexFile,'utf8'):null;
+ const notFound=readFileSync(new URL('../../client/public/404.html',import.meta.url),'utf8');
  // Authorize the static before-paint script without enabling arbitrary inline scripts.
  const appearanceScript=index?.match(/<script id="appearance-bootstrap">([\s\S]*?)<\/script>/)?.[1];
  const scriptSources=["'self'"];
@@ -42,7 +43,11 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
  app.set('trust proxy',trustProxy);
  app.disable('x-powered-by');
  app.use(health.monitor);
- app.use(helmet({contentSecurityPolicy:{directives:{'style-src':["'self'","'unsafe-inline'",'https://fonts.googleapis.com'],'font-src':["'self'",'https://fonts.gstatic.com'],'script-src':scriptSources,'media-src':["'self'",'blob:'],'upgrade-insecure-requests':null}}}));
+ app.use(helmet({contentSecurityPolicy:{directives:{'style-src':["'self'","'unsafe-inline'"],'font-src':["'self'"],'script-src':scriptSources,'media-src':["'self'",'blob:'],'upgrade-insecure-requests':null}}}));
+ app.use((req,res,next)=>{
+   res.set('Permissions-Policy','camera=(self), microphone=(self), geolocation=(), payment=()');
+   next();
+ });
  app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
  app.use('/api',rateLimit({windowMs:60000,limit:120,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many requests. Wait a minute and try again.'}}));
  app.use('/api',protectMutation);
@@ -154,9 +159,27 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
      res.set('Cache-Control',hasCookie?'private, no-store':'no-cache');
      res.vary('Cookie');
      res.vary('Sec-Fetch-Site');
-     res.type('html').send(index.replace('id="root"',`id="root" data-check-session="${checkSession}" data-has-session-cookie="${hasCookie}" data-google-signin="${auth.publicOptions().google}"`));
+     const path=req.path==='/index.html'?'/':req.path.replace(/\/$/,'')||'/';
+     const origin='https://yawmeh.me';
+     const arabic=req.query.lang==='ar';
+     const canonical=origin+path+(arabic?'?lang=ar':'');
+     const en=origin+path,ar=origin+path+'?lang=ar';
+     let html=index.replace('id="root"',`id="root" data-check-session="${checkSession}" data-has-session-cookie="${hasCookie}" data-google-signin="${auth.publicOptions().google}"`)
+       .replace(/(<link rel="canonical" href=")[^"]+"/,`$1${canonical}"`)
+       .replace(/(<meta property="og:url" content=")[^"]+"/,`$1${canonical}"`)
+       .replace(/(hreflang="en" href=")[^"]+"/,`$1${en}"`)
+       .replace(/(hreflang="ar" href=")[^"]+"/,`$1${ar}"`)
+       .replace(/(hreflang="x-default" href=")[^"]+"/,`$1${origin+path}"`);
+     if(arabic)html=html.replace('<html lang="en">','<html lang="ar" dir="rtl">')
+       .replaceAll('og-1200x630.png','og-1200x630-ar.png')
+       .replace('Yawmeh pocket-watch logo and a sample split receipt on a phone','شعار ساعة يومِه وإيصال تجريبي مقسّم عالتليفون')
+       .replace('href="/manifest.webmanifest"','href="/manifest.ar.webmanifest"')
+       .replaceAll('Yawmeh — Your money and tasks, one calm place','يومِه — مصرياتك ومهمّاتك، بمحلّ واحد')
+       .replaceAll('Track money in USD and LBP, scan and split receipts, and plan your day in English or Lebanese Arabic.','تابع مصرياتك بالدولار والليرة، صوّر الإيصالات وقسّمها، ونظّم نهارك.');
+     res.type('html').send(html);
    }
-   app.get('/index.html',serveIndex);
+   app.get(['/','/index.html','/sign-in','/privacy','/terms'],serveIndex);
+   app.get('/404.html',(req,res)=>res.status(404).type('html').send(notFound));
    app.use(express.static(fileURLToPath(new URL('../../dist/',import.meta.url)),{
      index:false,
      setHeaders(res,path){
@@ -164,8 +187,8 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
        else if(path.endsWith('sw.js'))res.setHeader('Cache-Control','no-cache');
      },
    }));
-   app.get('/{*path}',serveIndex);
  }
+ app.use((req,res)=>res.status(404).type('html').send(notFound));
  app.use((error,req,res,next)=>{
    if(error.type==='entity.parse.failed'||error instanceof URIError)return res.status(400).json({error:'The request contains invalid JSON or an invalid URL.'});
    if(error.type==='entity.too.large')return res.status(413).json({error:'This request is too large. Shorten the text and try again.'});

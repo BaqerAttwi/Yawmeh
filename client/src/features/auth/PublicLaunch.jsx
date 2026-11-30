@@ -1,5 +1,6 @@
 import React,{useEffect} from 'react';
 import {GuideVideo} from '../demo/GuideVideo.jsx';
+import {setManifestLanguage} from '../../lib/manifest-language.js';
 import './public-launch.css';
 
 export function publicLanguage(){
@@ -16,6 +17,7 @@ export function usePublicLanguage(active=true){
   if(!active)return;
   document.documentElement.lang=language;
   document.documentElement.dir=language==='ar'?'rtl':'ltr';
+  setManifestLanguage(language);
  },[active,language]);
  return language;
 }
@@ -39,13 +41,19 @@ export function PublicLaunch({page='home',language,signupMode='approval'}){
  const ar=language==='ar',t=(en,ara)=>ar?ara:en;
  const next=ar?'en':'ar',url=page==='home'?'/':'/'+page;
  const legal=page==='privacy'?privacy:terms;
- return <main className="public-launch"><header className="launch-header"><a className="brand" href={'/?lang='+language}><img src="/branding/yawmeh-logo-192.webp" width="40" height="40" alt="" decoding="async"/>yawmeh.me</a><a href={url+'?lang='+next} lang={next}>{ar?'English':'العربيّة'}</a></header>
+ return <main className="public-launch"><header className="launch-header"><a className="brand" href={'/?lang='+language}><img src="/branding/yawmeh-watch-64.webp" width="40" height="40" alt="" decoding="async"/>{t('Yawmeh','يومِه')}</a><a className="launch-language secondary" href={url+'?lang='+next} lang={next}>{ar?'English':'العربيّة'}</a></header>
  {page==='home'?<>
-  <section className="launch-hero"><h1>{t('Your money and tasks, one calm place','مصرياتك ومهمّاتك، بمحلّ واحد')}</h1><div className="launch-links"><a className="primary" href={'/sign-in?request=1&lang='+language}>{signupMode==='open'?t('Create an account','اعمل حساب'):t('Request access','اطلب دخول')}</a><a className="secondary" href={'/sign-in?lang='+language}>{t('Sign in','سجّل دخول')}</a></div></section>
+  <section className="launch-hero">
+   <div><h1>{t('Your money and tasks, one calm place','مصرياتك ومهمّاتك، بمحلّ واحد')}</h1>
+    <div className="launch-links"><a className="primary" href={'/sign-in?request=1&lang='+language}>{signupMode==='open'?t('Create an account','اعمل حساب'):t('Request access','اطلب دخول')}</a><a className="secondary" href={'/sign-in?lang='+language}>{t('Sign in','سجّل دخول')}</a></div>
+    <p className="launch-trust">{t('Private by account · Works offline · Free during early access','حسابك خاصّ فيك · بيشتغل بلا إنترنت · مجّاني بالدخول المبكر')}</p>
+   </div>
+   <figure className="launch-phone"><img src={'/guides/receipt.'+language+'.webp'} width="390" height="820" alt={t('Sample receipt split into categories in Yawmeh','إيصال تجريبي مقسّم لفئات بيومِه')} decoding="async"/></figure>
+  </section>
+  <section className="launch-demo"><h2>{t('See Yawmeh in action','شوف كيف بيشتغل يومِه')}</h2><GuideVideo id="getting-started" language={language}/></section>
   <section className="launch-benefits" aria-label={t('What you can do','شو فيك تعمل')}>
    {[[t('Track money in USD and LBP','تابع مصرياتك بالدولار والليرة'),t('See what came in, what went out and what you set aside.','شوف قديش دخل وصرفت ووفّرت.')],[t('Scan and split receipts','صوّر الإيصال وقسّمه'),t('Review each item and put it in the right category.','راجع كلّ غرض وحطّه بالفئة المناسبة.')],[t('Plan your day and tasks','نظّم نهارك ومهمّاتك'),t('See what’s next and what you’ve finished.','شوف شو عندك بعد وشو خلّصت.')]].map(([title,body])=><article key={title}><h2>{title}</h2><p>{body}</p></article>)}
   </section>
-  <section className="launch-demo"><h2>{t('See Yawmeh in action','شوف كيف بيشتغل يومِه')}</h2><GuideVideo id="getting-started" language={language}/></section>
   <section className="launch-benefits" aria-label={t('Built for everyday use','للاستعمال اليومي')}><article><h2>{t('English and Arabic','إنكليزي وعربي')}</h2><p>{t('Switch between English and Lebanese Arabic.','بدّل بين الإنكليزي والعربي اللبناني.')}</p></article><article><h2>{t('Works offline','بيشتغل بلا إنترنت')}</h2><p>{t('Record entries while offline and sync when you reconnect.','سجّل بلا إنترنت وزامِن بس يرجع الاتصال.')}</p></article><article><h2>{t('Private by account','حسابك إلك')}</h2><p>{t('Your workspace is tied to your account.','مساحتك مربوطة بحسابك.')}</p></article></section>
   <section hidden aria-label="[PRICING]">[PRICING]</section>
  </>:<article className="launch-legal"><h1>{page==='privacy'?t('Privacy policy','سياسة الخصوصيّة'):t('Terms of use','شروط الاستعمال')}</h1><p role="note">{t('Draft, to be reviewed','مسوّدة للمراجعة')} · [COMPANY NAME] · [CONTACT EMAIL]</p>{legal.map(([en,ara,body,bodyAr])=><section key={en}><h2>{t(en,ara)}</h2><p>{t(body,bodyAr)}</p></section>)}</article>}

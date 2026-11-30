@@ -19,6 +19,8 @@ async function manifestColors(){
   return {theme_color:themeColor,background_color:lightBackground};
 }
 
+const arabicManifest={name:'يومِه',short_name:'يومِه',description:'مصرياتك ومهمّاتك، بمحلّ واحد.',lang:'ar',dir:'rtl',start_url:'/?lang=ar'};
+
 const brandMetadata={
   name:'brand-metadata',
   async transformIndexHtml(html){
@@ -28,18 +30,22 @@ const brandMetadata={
       .replace('__BRAND_DARK_BG__',darkBackground);
   },
   configureServer(server){
-    server.middlewares.use('/manifest.webmanifest',async(_req,res,next)=>{
+    const serveManifest=arabic=>async(_req,res,next)=>{
       try{
         const template=JSON.parse(await readFile(resolve(server.config.publicDir,'manifest.webmanifest'),'utf8'));
         res.setHeader('Content-Type','application/manifest+json');
-        res.end(JSON.stringify({...template,...await manifestColors()}));
+        res.end(JSON.stringify({...template,...await manifestColors(),...(arabic?arabicManifest:{})}));
       }catch(error){next(error);}
-    });
+    };
+    server.middlewares.use('/manifest.webmanifest',serveManifest(false));
+    server.middlewares.use('/manifest.ar.webmanifest',serveManifest(true));
   },
   async writeBundle({dir}){
     const path=resolve(dir,'manifest.webmanifest');
     const manifest=JSON.parse(await readFile(path,'utf8'));
-    await writeFile(path,JSON.stringify({...manifest,...await manifestColors()},null,2)+'\n');
+    const themed={...manifest,...await manifestColors()};
+    await writeFile(path,JSON.stringify(themed,null,2)+'\n');
+    await writeFile(resolve(dir,'manifest.ar.webmanifest'),JSON.stringify({...themed,...arabicManifest},null,2)+'\n');
   },
 };
 

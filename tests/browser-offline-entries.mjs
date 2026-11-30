@@ -102,7 +102,10 @@ try{
     await summary.getByText(t('Synced · works offline'),{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('yawmeh:offline-entry:')).length),0);
     await context.setOffline(true);
-    await page.getByRole('button',{name:t('Log expense'),exact:true}).click();
+    if(width<=700){
+     await page.locator('.today-actions').getByRole('button',{name:t('Add'),exact:true}).click();
+     await page.locator('.today-add-dialog').getByRole('button',{name:new RegExp(t('Expense'))}).click();
+    }else await page.getByRole('button',{name:t('Log expense'),exact:true}).click();
     const dialog=page.getByRole('dialog');
     await dialog.locator('[name=title]').fill('Expense over balance');
     await dialog.locator('[name=amount]').fill('20');

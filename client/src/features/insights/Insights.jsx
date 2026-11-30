@@ -23,7 +23,7 @@ export function BudgetAlerts({language,data,isPhone}){
  const urgent=alerts.filter(b=>b.level==='urgent').length;
  const warning=alerts.length-urgent;
  const notices=alerts.map(b=><div key={b.id} className={'budget-notice '+b.level}>
-   <strong className="budget-notice-status"><CircleAlert size={17} aria-hidden="true"/>{t(b.level==='urgent'?'Limit reached':'Approaching your limit')} · {b.title}{b.category&&' · '+t(b.category)}</strong>
+   <strong className="budget-notice-status"><CircleAlert size={17} aria-hidden="true"/>{b.spent>b.limit?t('{amount} over budget',{amount:money(b.spent-b.limit)}):t(b.level==='urgent'?'Limit reached':'Approaching your limit')} · {b.title}{b.category&&' · '+t(b.category)}</strong>
    <MoneyPeriodSummary heading={moneyPeriodHeading(t,language,b.start,b.end,'USD')} rows={[
     {key:'spent',label:t('Spent'),value:money(b.spent),color:b.level==='urgent'?'var(--danger)':'var(--warning)'},
     {key:'limit',label:t('Limit'),value:money(b.limit)},

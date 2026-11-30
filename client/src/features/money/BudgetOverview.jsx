@@ -19,7 +19,8 @@ export function BudgetOverview({language,data,start,end,onManage}){
         const known=Number.isFinite(ratio);
         return <div className="budget-overview-row" key={budget.id}>
           <div><span>{budget.title}{budget.category&&<small> · {t(budget.category)}</small>}</span><span>{formatMoney(spent)} / {formatMoney(limit)}</span></div>
-          {known&&<div className="progress-track" role="img" aria-label={Math.round(ratio*100)+'% of budget used'}><div className={ratio>=1?'over':ratio>=.8?'near':undefined} style={{width:Math.min(100,ratio*100)+'%'}}/></div>}
+          {known&&<div className="progress-track" role="img" aria-label={t('{percent}% of monthly budget spent',{percent:Math.round(ratio*100)})}><div className={spent>limit?'over':ratio>=.8?'near':undefined} style={{width:Math.min(100,ratio*100)+'%'}}/></div>}
+          {spent>limit&&<small className="budget-over-label">{t('{amount} over budget',{amount:formatMoney(spent-limit)})}</small>}
         </div>;
       })}
     </div>

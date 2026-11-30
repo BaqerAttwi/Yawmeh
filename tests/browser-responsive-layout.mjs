@@ -113,7 +113,7 @@ try {
   }
   await page.goto(url+'/sign-in?lang='+(rtl?'ar':'en'));
   await page.getByRole('heading',{name:rtl?'أهلا فيك من جديد':'Welcome back.'}).waitFor();
-  await checkLogo('.login-story .brand-logo','yawmeh-logo-512.webp',512);
+  await checkLogo('.login-story .brand-logo','yawmeh-logo-128.webp',128);
   assert.deepEqual(await page.locator('link[rel="icon"]').evaluateAll(icons=>icons.map(icon=>[icon.getAttribute('href'),icon.type,icon.sizes.value])),[
    ['/branding/favicon-32.png','image/png','32x32'],
    ['/branding/favicon-48.png','image/png','48x48'],
@@ -133,6 +133,11 @@ try {
   assert.equal(tabRows,1,'Overview tabs share one horizontal row');
   assert.equal(await page.getByRole('dialog',{name:'Start here'}).count(),0);
   if(width<=700){
+   for(const control of ['.topbar .language-switch','.launcher-wrap>button.avatar']){
+    const bounds=await page.locator(control).boundingBox();
+    assert.ok(bounds.width>=44&&bounds.height>=44);
+   }
+   assert.equal(await page.locator('.topbar .breadcrumb').isVisible(),false);
    await check('Phone navigation','.phone-navigation');
    await page.locator('.phone-add').click();
    const quickAdd=page.getByRole('dialog',{name:t('Quick add')});
@@ -140,7 +145,7 @@ try {
    await page.keyboard.press('Escape');
    await quickAdd.waitFor({state:'hidden'});
   }
-  await checkLogo('.sidebar .brand-logo','yawmeh-logo-192.webp',192);
+  await checkLogo('.sidebar .brand-logo','yawmeh-watch-64.webp',64);
   if(look){
    const launcher=page.locator('.companion-launcher');
    await launcher.waitFor();
@@ -158,7 +163,7 @@ try {
    await page.emulateMedia({reducedMotion:'no-preference'});
    assert.deepEqual(await portrait.evaluate(element=>[getComputedStyle(element).animationName,getComputedStyle(element,'::after').animationName]),['none','companion-idle']);
    await page.emulateMedia({reducedMotion:'reduce'});
-  }else await checkLogo('.companion-launcher .assistant-icon-logo','yawmeh-logo-192.webp',192);
+  }else await checkLogo('.companion-launcher .assistant-icon-logo','yawmeh-watch-64.webp',64);
   await check('Top bar','.topbar');
   for(const [label,toggle,popup] of [
    ['Sync','.sync-status','.sync-menu .topbar-popover'],
@@ -203,6 +208,16 @@ try {
     assert.match(await page.locator('.page-date').textContent(),/\p{Script=Arabic}/u);
    }
    if(tab==='Today'){
+    const actions=page.locator('.today-actions>.button-row');
+    assert.equal(await actions.locator('button').count(),width<=700?1:3);
+    if(width<=700){
+     await actions.getByRole('button',{name:t('Add'),exact:true}).click();
+     const menu=page.locator('.today-add-dialog[open]');
+     await menu.waitFor();
+     assert.deepEqual(await menu.locator('.transaction-choices strong').allTextContents(),['Expense','Income','Task'].map(label=>t(label)));
+     await page.keyboard.press('Escape');
+     await menu.waitFor({state:'hidden'});
+    }
     for(const {title,icon,price} of purchases){
      const purchase=page.locator('.quick-purchase-card button').filter({hasText:title});
      const badge=purchase.locator('span').first();
@@ -237,7 +252,7 @@ try {
     const alert=page.locator('.budget-notice.urgent').first();
     await alert.getByRole('progressbar').waitFor();
     const expected=await alert.evaluate(node=>{
-     const probe=document.createElement('span');probe.style.color='var(--danger)';node.append(probe);
+     const probe=document.createElement('span');probe.style.color='var(--expense)';node.append(probe);
      const color=getComputedStyle(probe).color;probe.remove();return color;
     });
     assert.equal(await alert.getByRole('progressbar').evaluate(node=>getComputedStyle(node).accentColor),expected);

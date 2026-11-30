@@ -66,7 +66,8 @@
   --info: var(--text-muted);
   --info-soft: var(--surface-2);
   --income: light-dark(var(--positive), #7cc4a3);
-  --expense: var(--slate-blue);
+  --expense: var(--danger);
+  --chart-expense: var(--slate-blue);
   --expense-text: var(--slate-blue-text);
   --savings: var(--brass);
   --savings-text: var(--brass-text);

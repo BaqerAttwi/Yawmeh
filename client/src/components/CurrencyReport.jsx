@@ -66,7 +66,7 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
   </div>
   {showPeriodSummary?<div className="money-period-chart-layout currency-period-layout">
    <MoneyPeriodSummary heading={moneyPeriodHeading(t,language,start,end,display)} rows={[
-    {key:'spent',label:t('Spent'),value:t(formatMoney(values.spent,display,catalog)),color:'var(--expense)'},
+    {key:'spent',label:t('Spent'),value:t(formatMoney(values.spent,display,catalog)),color:'var(--chart-expense)'},
     {key:'saved',label:t('Saved'),value:t(formatMoney(values.saved,display,catalog)),color:'var(--savings)'},
    ]}/>
    {chart}

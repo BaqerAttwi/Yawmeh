@@ -1,5 +1,5 @@
 import React,{useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {Bar,CartesianGrid,ComposedChart,Line,Pie,PieChart,Rectangle,XAxis,YAxis} from 'recharts';
+import {Bar,CartesianGrid,ComposedChart,Line,Rectangle,XAxis,YAxis} from 'recharts';
 import {ChartContainer,ChartTooltip,ChartTooltipContent} from './Chart.jsx';
 
 const grid='var(--border)';
@@ -81,20 +81,5 @@ export function ValueChart({data,format,axis=moneyAxis,label,scale}){
     <ChartTooltip content={<ChartTooltipContent format={format}/>} cursor={{fill:'var(--surface-2)',fillOpacity:.6}} isAnimationActive={false} reverseDirection={{x:rtl,y:false}}/>
     <Bar dataKey="value" name={label} shape={props=><Rectangle {...props} fill={props.payload.color} radius={rtl?[3,0,0,3]:[0,3,3,0]}/>} {...motion}/>
    </ComposedChart>
- </ChartContainer>;
-}
-
-export function RingChart({value,total,name,color,format}){
- const {ref,rtl,motion}=useChart();
- const displayed=Math.min(Math.max(value,0),total);
- const slices=total>0
-  ?[{name,value:displayed,amount:value,fill:color},{name:'Remaining',value:total-displayed,fill:'var(--surface-2)'}]
-  :[{name:'Remaining',value:1,fill:'var(--surface-2)'}];
- return <ChartContainer className="finance-ring" containerRef={ref} aria-hidden="true" data-interactive={Boolean(format)}>
-   <PieChart accessibilityLayer={false}>
-    <Pie data={slices}
-     dataKey="value" stroke="none" innerRadius="78%" outerRadius="94%" startAngle={90} endAngle={rtl?450:-270} {...motion}/>
-    {format&&total>0&&<ChartTooltip content={<ChartTooltipContent format={format}/>} isAnimationActive={false}/>}
-   </PieChart>
  </ChartContainer>;
 }

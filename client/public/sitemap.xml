@@ -1,6 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://yawmeh.me/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/privacy?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/privacy"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/privacy?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/privacy?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/privacy"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/terms?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/terms"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/terms?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/terms?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/terms"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/sign-in</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/sign-in"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/sign-in?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/sign-in"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/sign-in?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/sign-in"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/sign-in?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/sign-in"/>
   </url>
 </urlset>

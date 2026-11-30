@@ -1,4 +1,4 @@
-import {PeriodChart,ValueChart} from '../../components/FinanceCharts.jsx';
+import {PeriodChart,ReportValueChart as ValueChart} from '../../components/FinanceCharts.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Download,Plus} from 'lucide-react';
 import {Empty} from '../../components/ui.jsx';
@@ -63,7 +63,7 @@ function ReportTable({report,title,catalog,onAddItem,onAddRecord,language,busy})
  </>;
 }
 
-const cashFlowSeries=[{key:"income",name:"Income",color:"var(--income)"},{key:"expenses",name:"Expenses",color:"var(--expense)"}];
+const cashFlowSeries=[{key:"income",name:"Income",color:"var(--income)"},{key:"expenses",name:"Expenses",color:"var(--chart-expense)"}];
 function CashFlowChart({report,currency,catalog,language}){
  const rows=report.rows.slice(-12).filter(([,income,expenses])=>Number.isFinite(income)&&Number.isFinite(expenses));
  if(!rows.some(([,income,expenses])=>income>0||expenses>0))return null;

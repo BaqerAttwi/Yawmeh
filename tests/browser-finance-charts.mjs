@@ -9,7 +9,7 @@ import {demoData} from '../client/src/features/demo/data.js';
 import {memoryDatabase} from './helpers/memory-db.js';
 
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
-const {chromium}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
+const {chromium,webkit}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
 const user={id:1,name:'Chart Tester',email:'charts@test.local',role:'user',active:true,permissions:['money','tasks'],current_rate:89000};
 const records=Object.fromEntries(Object.entries(demoData()).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,value.map(row=>({...row,user_id:1}))]));
 const previousMonthEnd=new Date(records.budgets[0].start+'T00:00:00Z');
@@ -24,7 +24,8 @@ const url=`http://127.0.0.1:${server.address().port}`;
 const screenshotDir=process.env.CHART_SCREENSHOT_DIR;
 let browser;
 try{
-  browser=await chromium.launch({headless:true,channel:'msedge'});
+  const engine=process.env.LAYOUT_BROWSER||'msedge';
+  browser=engine==='webkit'?await webkit.launch():await chromium.launch({headless:true,channel:engine});
   if(screenshotDir)await mkdir(screenshotDir,{recursive:true});
   for(const width of [1280,360])for(const scheme of ['light','dark'])for(const rtl of [false,true]){
     const t=workspaceText(rtl?'ar':'en');
@@ -36,11 +37,14 @@ try{
     page.setDefaultTimeout(10000);
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(url);
+    await page.locator('.today-lead').waitFor();
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(entry=>entry.name.includes('/RechartsViews-'))),false);
     await page.locator('.overview-tabs').getByRole('button',{name:t('Dashboard'),exact:true}).click();
     const monthly=page.getByRole('region',{name:t('Monthly money')});
     if(width<=700)await page.locator('.budget-notices-compact summary').click();
     const alert=page.locator('.budget-notice').filter({hasText:'Grocery budget alert'});
-    await alert.getByText(t('Limit reached'),{exact:false}).waitFor();
+    await alert.locator('.budget-notice-status').waitFor();
+    assert.ok((await alert.locator('.budget-notice-status').textContent()).includes(rtl?'تخطّيت الميزانية':'over budget'));
     await alert.locator('.budget-notice-status .lucide-circle-alert').waitFor();
     const alertSummary=alert.locator('.money-period-summary');
     assert.deepEqual(await alertSummary.locator('dt').allTextContents(),[t('Spent'),t('Limit')]);
@@ -50,7 +54,7 @@ try{
     const monthButtons=monthly.getByRole('group',{name:'Select a month'}).getByRole('button');
     const chart=monthly.locator('.finance-chart');
     await chart.locator('.recharts-surface').waitFor();
-    const chartColors=()=>chart.evaluate(el=>['--primary','--income','--expense','--savings','--budget-limit','--danger'].map(token=>getComputedStyle(el).getPropertyValue(token)));
+    const chartColors=()=>chart.evaluate(el=>['--primary','--income','--chart-expense','--savings','--budget-limit','--danger'].map(token=>getComputedStyle(el).getPropertyValue(token)));
     const originalChartColors=await chartColors();
     const summary=monthly.locator('.money-period-summary');
     const budget=summary.locator('.money-period-status');
@@ -92,7 +96,7 @@ try{
     const highlight=await monthly.locator('.monthly-money-highlight span').boundingBox();
     const selectedButton=await monthButtons.nth(4).boundingBox();
     assert.ok(highlight&&selectedButton&&Math.abs(highlight.x+highlight.width/2-selectedButton.x-selectedButton.width/2)<1);
-    const bar=chart.locator('.recharts-bar-rectangle path[fill="var(--expense)"]:visible').last();
+    const bar=chart.locator('.recharts-bar-rectangle path[fill="var(--chart-expense)"]:visible').last();
     await bar.hover();
     await chart.getByRole('status').getByText(/\$\d/).first().waitFor();
     assert.equal(await chart.getAttribute('data-slot'),'chart');
@@ -122,7 +126,7 @@ try{
     await page.getByText(t('More dashboard details'),{exact:true}).click();
     const currency=page.getByRole('heading',{name:t('Money report'),exact:true}).locator('xpath=ancestor::section[1]');
     await currency.getByText(t('Chart breakdown'),{exact:true}).click();
-    await currency.locator('.recharts-surface').waitFor();
+    await currency.locator('.finance-light-values').waitFor();
 
     async function go(name){
       if(width<=700)await page.locator('.sidebar-toggle').click();
@@ -153,7 +157,7 @@ try{
     let dialog=page.locator('dialog[open]');
     await dialog.locator('[name=amount]').fill('500');
     await dialog.locator('[name=saved]').fill('200');
-    await dialog.locator('.finance-detail-chart .recharts-surface').waitFor();
+    await dialog.locator('.finance-detail-chart .finance-light-values').waitFor();
     await dialog.getByRole('button',{name:/^(Cancel|إلغاء|إلغِ)$/}).click();
 
     await go('Overview');
@@ -164,16 +168,16 @@ try{
     await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
     assert.equal(await page.locator('.budget-notices').count(),0);
     const summaryCards=page.locator('.today-money-summary > section');
-    assert.equal(await summaryCards.count(),2);
+    assert.equal(await summaryCards.count(),width<=700?1:2);
     await page.locator('.today-lead .spending-breakdown summary').waitFor();
     const positions=await summaryCards.evaluateAll(items=>items.map(item=>item.getBoundingClientRect().y));
-    assert.equal(positions.every(y=>y===positions[0]),width>700);
+    assert.ok(positions.every(y=>y===positions[0]));
     await summaryCards.first().getByRole('progressbar').waitFor();
     assert.equal(await page.locator('.today-more').getAttribute('open'),null);
     await page.locator('.today-more>summary').click();
     await page.locator('.spending-breakdown summary').click();
-    await page.locator('.spending-breakdown .recharts-surface').waitFor();
-    await page.locator('.today-metrics .recharts-pie-sector').first().waitFor();
+    await page.locator('.spending-breakdown .finance-light-values').waitFor();
+    await page.locator('.today-metrics .finance-light-ring').first().waitFor();
 
     async function checkPeriodLayout(summary,figure){
       const [a,b]=await Promise.all([summary.boundingBox(),figure.boundingBox()]);
@@ -193,7 +197,7 @@ try{
     assert.deepEqual(await weeklySummary.locator('dt').allTextContents(),[t('Spent'),t('Saved')]);
     const weeklyChart=weekly.locator('.currency-report-chart');
     await weeklyChart.getByText(t('Chart breakdown'),{exact:true}).click();
-    await weeklyChart.locator('.recharts-surface').waitFor();
+    await weeklyChart.locator('.finance-light-values').waitFor();
     await checkPeriodLayout(weeklySummary,weeklyChart);
 
     await go('Reports');

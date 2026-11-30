@@ -6,7 +6,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   const page=await fetch(OFFLINE,{cache:'reload'});
   if(!page.ok)throw new Error('Offline form unavailable');
   const html=await page.clone().text();
-  const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match=>match[1]);
+  const assets=[...html.matchAll(/(?:src|href)="(\/(?:assets|fonts)\/[^"]+)"/g)].map(match=>match[1]);
   if(!assets.length)throw new Error('Offline form assets unavailable');
   await cache.addAll(assets);
   await cache.put(OFFLINE,page);
