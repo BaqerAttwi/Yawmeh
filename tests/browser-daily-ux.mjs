@@ -144,7 +144,7 @@ try {
   assert.ok(await chat.locator('#companion-question').inputValue());
   await chat.getByRole('button',{name:'Close companion chat',exact:true}).click();
   const purchase=live.locator('.today-actions').getByRole('button',{name:/Log Morning coffee/});
-  assert.match(await purchase.innerText(),/4\.50 USD/);
+  assert.match(await purchase.innerText(),/\$4\.50/);
   const refresh=()=>live.waitForResponse(response=>new URL(response.url()).pathname==='/api/data');
   await Promise.all([refresh(),purchase.click()]);
   await live.getByRole('button',{name:'Undo',exact:true}).waitFor();

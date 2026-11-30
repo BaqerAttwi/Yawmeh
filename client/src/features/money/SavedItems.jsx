@@ -1,12 +1,13 @@
 import {workspaceText} from '../../lib/workspace-text.js';
 import React from 'react';
-import {Plus,ShoppingBag} from 'lucide-react';
+import {Plus} from 'lucide-react';
 import {cents} from '../../../../shared/domain.js';
-import {formatMoney} from '../../../../shared/currency.js';
+import {currencyOf,formatMoney} from '../../../../shared/currency.js';
 import {CardTitle} from '../../components/ui.jsx';
+import {SavedItemIcon} from './SavedItemIcon.jsx';
 import './saved-items.css';
 
-export function SavedItems({language,items,categories,busy,needsRefresh,onAdd,onLog,onAdjust}){
+export function SavedItems({language,items,categories,catalog,busy,needsRefresh,onAdd,onLog,onAdjust}){
  const t=workspaceText(language);
 
  const groups=new Map(categories.map(category=>[category,[]]));
@@ -23,7 +24,7 @@ export function SavedItems({language,items,categories,busy,needsRefresh,onAdd,on
     <button type="button" className="secondary" aria-label={t("Add item to {category}",{category})} disabled={busy} onClick={()=>onAdd(category)}><Plus size={15} aria-hidden="true"/>{t("Add item")}</button>
    </div>
    {rows.length>0&&<div className="tile-grid">{rows.map(item=><div className="item-tile" key={item.id}>
-    <ShoppingBag size={23}/><h3>{item.title}</h3><h2>{formatMoney(cents(item.amount))} <small>USD</small></h2>
+    <SavedItemIcon category={item.category} size={23}/><h3>{item.title}</h3><h2><bdi>{formatMoney(cents(item.amount),currencyOf(item),catalog)}</bdi></h2>
     <div className="button-row">
      <button type="button" className="primary" aria-label={t("Log {item}",{item:item.title})} disabled={busy||needsRefresh} onClick={()=>onLog(item)}><Plus size={15}/>{t("Log purchase")}</button>
      <button type="button" className="text-button" aria-label={t("Adjust {item} purchase",{item:item.title})} disabled={busy} onClick={()=>onAdjust(item)}>{t("Adjust purchase")}</button>

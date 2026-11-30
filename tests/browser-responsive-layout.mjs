@@ -15,7 +15,13 @@ const data=demoData();
 const records=Object.fromEntries(Object.entries(data).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,value.map(row=>({...row,user_id:1}))]));
 const longBudgetTitle='A_Long_Unbroken_Budget_Label_That_Must_Wrap_Inside_Its_Panel';
 const longItemTitle='قهوةومشترياتلجميعأفرادالعائلةفيعطلةنهايةالأسبوع';
-records.items.unshift({...records.items[0],id:999,title:longItemTitle,amount:123456.78});
+const purchases=[
+ {id:999,title:longItemTitle,amount:123456.78,currency:'LBP',category:'Health',icon:'heart-pulse',price:'LBP 123,456.78'},
+ {id:1000,title:'Cafe test item',amount:4.50,category:'Café',icon:'coffee',price:'$4.50'},
+ {id:1001,title:'Grocery test item',amount:12,currency:'USD',category:'Groceries',icon:'shopping-basket',price:'$12.00'},
+ {id:1002,title:'Other test item',amount:7,currency:'USD',category:'A custom category',icon:'shopping-bag',price:'$7.00'},
+];
+records.items.unshift(...purchases.map(({icon,price,...item})=>({...item,user_id:1})));
 records.budgets.push({id:999,user_id:1,title:longBudgetTitle,amount:95000000,start:data.budgets[0].start,end:data.budgets[0].end});
 records.budgets.push({id:998,user_id:1,title:longItemTitle,amount:100,start:data.budgets[0].start,end:data.budgets[0].end});
 records.entries.push({...records.entries[3],id:997,title:longItemTitle,amount:-100,currency:'USD',exchange_rate:89000},
@@ -196,6 +202,21 @@ try {
    if(rtl&&(tab==='Today'||tab==='Dashboard')){
     assert.match(await page.locator('.page-date').textContent(),/\p{Script=Arabic}/u);
    }
+   if(tab==='Today'){
+    for(const {title,icon,price} of purchases){
+     const purchase=page.locator('.quick-purchase-card button').filter({hasText:title});
+     const badge=purchase.locator('span').first();
+     await badge.locator(`svg.lucide-${icon}`).waitFor();
+     assert.equal((await purchase.locator('small').innerText()).replace(/\s+/g,' '),price);
+     assert.ok(await badge.evaluate(node=>{
+      const center=node.getBoundingClientRect(),art=node.querySelector('svg').getBoundingClientRect();
+      const css=getComputedStyle(node);
+      return css.display==='grid'&&css.alignItems==='center'&&css.justifyItems==='center'&&
+       Math.abs(center.x+center.width/2-art.x-art.width/2)<1&&
+       Math.abs(center.y+center.height/2-art.y-art.height/2)<1;
+     }),'The item icon is centered inside its badge');
+    }
+   }
    if(rtl&&tab==='Today'){
     const purchase=page.locator('.quick-purchase-card button').filter({hasText:longItemTitle});
     assert.equal(await purchase.locator('small').getAttribute('dir'),'ltr');
@@ -232,6 +253,17 @@ try {
     assert.equal(await negative.textContent(),'−$100.00');
     if(width<=700)assert.equal(await page.locator('.transaction-toolbar .search-box input').getAttribute('placeholder'),t('Search…'));
     await checkPhoneScroll();
+   }
+   if(tab==='Items'){
+    for(const {title,icon,price} of purchases){
+     const tile=page.locator('.saved-item-category .item-tile').filter({has:page.getByRole('heading',{name:title,exact:true})});
+     await tile.locator(`svg.lucide-${icon}`).waitFor();
+     assert.equal((await tile.locator('h2').innerText()).replace(/\s+/g,' '),price);
+    }
+    await page.getByRole('button',{name:t('Adjust {item} purchase',{item:longItemTitle}),exact:true}).click();
+    const form=page.locator('dialog[open]');
+    assert.equal(await form.locator('select[name="currency"]').inputValue(),'LBP');
+    await form.getByRole('button',{name:t('Cancel'),exact:true}).click();
    }
    await check('Money / '+tab);
   }

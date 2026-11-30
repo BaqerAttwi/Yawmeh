@@ -26,6 +26,11 @@
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
+.quick-items button>span {
+  display: grid;
+  place-items: center;
+}
 .today-actions {
   margin-block: var(--space-4);
 }

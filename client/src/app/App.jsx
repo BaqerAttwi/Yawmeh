@@ -35,6 +35,7 @@ import {CompanionLook,CompanionLookProvider,useCompanionLook} from '../features/
 import {companionName} from '../features/assistant/Character.jsx';
 import {CompanionGuide} from '../features/demo/CompanionGuide.jsx';
 import {SavedItems} from '../features/money/SavedItems.jsx';
+import {SavedItemIcon} from '../features/money/SavedItemIcon.jsx';
 import {CompanionChangeReview} from '../features/assistant/CompanionChangeReview.jsx';
 import {RecordStatus} from '../features/assistant/RecordStatus.jsx';
 import {useRecordReviewViewport} from '../features/assistant/useRecordReviewViewport.js';
@@ -60,7 +61,7 @@ import '../styles/insights.css';
 import React,{lazy,Suspense,useState,useEffect,useRef,useMemo} from 'react';
 import {flushSync} from 'react-dom';
 
-import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,Coffee,ShoppingBag,Repeat,Mail,Check,LogOut,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
+import {LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,ShoppingBag,Repeat,Mail,Check,LogOut,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
 import {balances,cents,today,periodSummary,checkEntry,expensePayment,settleEntry,nextRenewal,daysUntil,DEFAULT_TASK_CATEGORIES,taskCategory} from '../../../shared/domain.js';
 import {demoData} from '../features/demo/data.js';
 import {entrySchema,expenseItem,schemas,taskCategorySchema} from '../../../shared/validation.js';
@@ -354,9 +355,10 @@ function Workspace({session}){
  }
  function logSavedPurchase(item){
    if(!can('money')||mutationBusy.current)return;
+   const currency=currencyOf(item);
    return addEntry({
-     type:'expense',title:item.title,amount:item.amount,category:item.category,date:current,currency:'USD',
-   },`${item.title} recorded · ${money(cents(item.amount))} USD`,true);
+     type:'expense',title:item.title,amount:item.amount,category:item.category,date:current,currency,
+   },`${item.title} recorded · ${formatMoney(cents(item.amount),currency,currencyCatalog(data.settings))}`,true);
  }
  function add(table,value){try{value=schemas[table].parse(value);}catch(e){setError(e.issues.map(i=>i.message).join('; '));return false;}return change({path:'/'+table,value,offlineEntry:offlineTasks&&table==='tasks',demo:d=>{const {subtasks,...record}=value;const id=randomId();d[table].unshift({...record,id,...(table==='tasks'?{completed:0}:{}),...(table==='subscriptions'?{active:1}:{})});if(table==='tasks')d.subtasks.push(...subtasks.map(title=>({id:randomId(),task_id:id,title,completed:0})));return {id};}});}
  function toggleTask(t){return change({path:'/tasks/'+t.id,method:'PATCH',value:{completed:!t.completed},demo:d=>completeDemoTask(d,t.id,!t.completed,current),message:t.completed?'Task reopened':t.recurrence&&t.recurrence!=='none'?'Done! Your next occurrence is ready.':'One more thing done. Nice work!'});}
@@ -551,11 +553,12 @@ function Workspace({session}){
      });
    });
  }
+ const purchaseCatalog=currencyCatalog(data.settings);
  const quickPurchases=data.items?.length>0&&<section className="quick-card quick-purchase-card">
    <h3>{t("Quick purchases")}</h3><p>{t("Tap an item to record one purchase today.")}</p>
-   <div className="quick-items">{data.items.slice(0,4).map((item,i)=><button type="button" key={item.id} className="secondary" disabled={busy||needsRefresh} onClick={()=>logSavedPurchase(item)}>
-     <span>{i===0?<Coffee size={18}/>:<ShoppingBag size={18}/>}</span>
-     <strong>{t("Log {item}",{item:item.title})}</strong><small dir="ltr"><bdi>{money(cents(item.amount))} USD</bdi></small>
+   <div className="quick-items">{data.items.slice(0,4).map(item=><button type="button" key={item.id} className="secondary" disabled={busy||needsRefresh} onClick={()=>logSavedPurchase(item)}>
+     <span><SavedItemIcon category={item.category} size={18}/></span>
+     <strong>{t("Log {item}",{item:item.title})}</strong><small dir="ltr"><bdi>{formatMoney(cents(item.amount),currencyOf(item),purchaseCatalog)}</bdi></small>
    </button>)}</div>
  </section>;
  const todaySpending=isToday&&can('money')&&<section className="card today-panel today-balance" aria-label={t("Your spending balance")}>
@@ -726,9 +729,9 @@ function Workspace({session}){
     feedbackId={toast?.entryId} busy={busy||needsRefresh} onEdit={editEntry} onAdd={()=>open('transactionChoice')} onGuide={showGuide}/>}
  {tab==='savings'&&<section className="card money-tab-panel"><CardTitle title={t("Savings activity")} subtitle={t("Withdrawals always include a reason and date. Transfers do not count as expenses.")} action={<div className="button-row"><button data-tour="add-savings" className="secondary" onClick={()=>open('opening')}>{t("Savings you already have")}</button><button className="primary" onClick={()=>open('withdrawal')}>{t("Withdraw savings")}</button></div>}/>{renderTransactions(filteredEntries.filter(e=>e.type==='withdrawal'||e.type==='opening'||(e.type==='income'&&e.saved>0)))}</section>}
  {tab==='goals'&&<><SavingsGoals language={language} data={data} busy={busy} error={error} clearError={()=>setError('')} onCreate={value=>add('goals',value)} onMove={moveGoal}/><Forecasts language={language} data={data} busy={busy} onSave={saveDetail}/></>}
- {tab==='items'&&<SavedItems language={language} items={data.items} categories={[...new Set([...categories,...data.entries.filter(entry=>entry.type==='expense'&&entry.category).map(entry=>entry.category)])]}
+ {tab==='items'&&<SavedItems language={language} items={data.items} catalog={purchaseCatalog} categories={[...new Set([...categories,...data.entries.filter(entry=>entry.type==='expense'&&entry.category).map(entry=>entry.category)])]}
   busy={busy} needsRefresh={needsRefresh} onAdd={category=>open('item',category?{category}:{})}
-  onLog={logSavedPurchase} onAdjust={item=>open('expense',{...item,currency:'USD'})}/>}
+  onLog={logSavedPurchase} onAdjust={item=>open('expense',{...item,currency:currencyOf(item)})}/>}
  {tab==='budgets'&&<section className="card money-tab-panel"><CardTitle title={t("Spending limits")} subtitle={t("USD limit · Other currencies converted at saved rates")} action={<button data-tour="add-budget" className="primary" onClick={()=>open('budget')}><Plus size={15}/>{t("New budget")}</button>}/><div className="tile-grid">{data.budgets.map(budget=>{const spent=budgetSpending(data.entries,budget),limit=cents(budget.amount);return <div className="item-tile" key={budget.id}><span className="eyebrow">{dateLabel(budget.start)} — {dateLabel(budget.end)}</span><h3>{budget.title}</h3>{budget.category&&<p>{t(budget.category)}</p>}<h2>{money(spent)} <small>/ {money(limit)}</small></h2><div className="progress-track"><div className={spent>=limit?'over':spent>=limit*.8?'near':undefined} style={{width:Math.min(spent/limit*100,100)+'%'}}/></div><p className={spent>limit?'urgent-text':'muted'}>{money(Math.abs(limit-spent))} {spent>limit?t("over budget"):t("remaining")}</p></div>;})}</div>{!data.budgets.length&&<Empty text={t("Try a $400 spending limit from your $700 income.")}/>}</section>}
  {tab==='subscriptions'&&<section className="card money-tab-panel"><CardTitle title={t("Subscriptions")} subtitle={t("Email reminders 3 days and 1 day before renewal.")} action={<button data-tour="add-subscription" className="primary" onClick={()=>open('subscription')}><Plus size={15}/>{t("Subscription")}</button>}/>{!data.connections?.email&&<div className="info-note"><Mail size={16}/>{t("Email delivery needs SMTP configuration and your email in Settings.")}{mode==='demo'?t(" Demo mode does not send emails."):''}</div>}<div className="tile-grid">{data.subscriptions.map((s,i)=><div className={'item-tile '+(!s.active?'paused':'')} key={s.id}><div className="tile-top"><span className="subscription-logo"><Repeat size={21}/></span><span className={'badge '+(s.active?'low':'medium')}>{s.active?t("Active"):t("Paused")}</span></div><h3>{s.title}</h3><h2>{money(cents(s.amount))}<small> / {t(s.cycle)}</small></h2><p className="muted">{t("Next renewal · {date}",{date:dateLabel(s.renewal)})}</p><div className="button-row"><button disabled={busy||!s.active} className="secondary" onClick={()=>open('renew',s)}>{t("Record payment")}</button><button disabled={busy} className="text-button" onClick={()=>setSubscriptionActive(s,!s.active)}>{s.active?t("Pause"):t("Resume")}</button></div></div>)}</div>{!data.subscriptions.length&&<Empty text={t("No subscriptions yet.")}><button type="button" className="secondary" onClick={()=>open('subscription')}>{t("Add subscription")}</button></Empty>}</section>}
  {tab==='subscriptions'&&<SubscriptionReview language={language} data={data} busy={busy} onSave={saveDetail}/>}
