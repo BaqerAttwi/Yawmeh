@@ -1,14 +1,52 @@
 import 'dotenv/config';
-import {spawn} from 'node:child_process';
+import {execFile,spawn} from 'node:child_process';
 import {existsSync,createWriteStream} from 'node:fs';
-import {mkdir,rename,unlink,stat,readdir} from 'node:fs/promises';
-import {basename,dirname} from 'node:path';
+import {mkdir,mkdtemp,rename,rm,unlink,stat,readdir} from 'node:fs/promises';
+import {basename,dirname,resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
+import {promisify} from 'node:util';
 import {createGzip} from 'node:zlib';
-import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-export async function backup(){
+const exec=promisify(execFile);
+const dumpName=database=>database+'-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z\\.sql\\.gz';
+
+export async function uploadBackup(target,database,env=process.env,run=exec){
+ const remote=env.BACKUP_REMOTE?.trim();
+ if(!remote)return;
+ const recipient=env.BACKUP_ENCRYPT_TO?.trim();
+ if(!recipient)throw new Error('Set BACKUP_ENCRYPT_TO before enabling remote backups.');
+ if(!/^[a-zA-Z0-9_][a-zA-Z0-9_. -]*:/.test(remote))throw new Error('BACKUP_REMOTE must name an rclone remote.');
+ if(!/^[a-zA-Z0-9_]+$/.test(database))throw new Error('Unsupported database name.');
+
+ const staging=await mkdtemp(resolve(dirname(target),'.remote-'));
+ const encrypted=resolve(staging,basename(target)+'.age');
+ async function execute(tool,args,failure){
+  // Child-process errors may contain arguments or remote diagnostics. Log a fixed message instead.
+  try{return await run(tool,args,{windowsHide:true});}
+  catch{throw new Error(failure);}
+ }
+ try{
+  await execute('age',['--encrypt','--recipient',recipient,'--output',encrypted,target],
+   'Backup encryption failed. Verify age is installed and the public recipient is valid.');
+  await execute('rclone',['copy','--',encrypted,remote],
+   'Encrypted backup upload failed. Check the rclone remote and its write access.');
+  const {stdout}=await execute('rclone',['lsf','--files-only','--',remote],
+   'Could not list remote backups. Check the rclone remote and its list access.');
+  const pattern=new RegExp('^'+dumpName(database)+'\\.age$');
+  const expired=[...new Set(stdout.split(/\r?\n/).filter(file=>pattern.test(file)))].sort().reverse().slice(14);
+  const destination=remote.endsWith(':')||remote.endsWith('/')?remote:remote+'/';
+  for(const file of expired){
+   await execute('rclone',['deletefile','--',destination+file],
+    'Could not prune old remote backups. Check the rclone remote and its delete access.');
+  }
+  console.log('Encrypted backup uploaded. Up to 14 remote copies retained.');
+ }finally{
+  await rm(staging,{recursive:true,force:true});
+ }
+}
+
+export async function backup({daily=false}={}){
  const root=fileURLToPath(new URL('../../',import.meta.url));
  const dir=resolve(root,'backups');await mkdir(dir,{recursive:true});
  const database=process.env.MYSQL_DATABASE||'daywell';
@@ -25,12 +63,14 @@ export async function backup(){
   if((await stat(temporary)).size<100)throw new Error('Backup output is unexpectedly small.');
   await rename(temporary,target);
   console.log('Backup created: '+target);
-  return target;
  }catch(error){child.kill();await unlink(temporary).catch(()=>{});throw error;}
+ if(daily)await pruneLocal(target,database);
+ await uploadBackup(target,database);
+ return target;
 }
-async function dailyBackup(){
- const target=await backup(),dir=dirname(target),database=process.env.MYSQL_DATABASE||'daywell';
- const pattern=new RegExp('^'+database+'-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z\\.sql\\.gz$');
+async function pruneLocal(target,database){
+ const dir=dirname(target);
+ const pattern=new RegExp('^'+dumpName(database)+'$');
  const cutoff=Date.now()-14*86400000;
  for(const file of await readdir(dir,{withFileTypes:true})){
   if(!file.isFile()||file.name===basename(target)||!pattern.test(file.name))continue;
@@ -39,6 +79,5 @@ async function dailyBackup(){
  }
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const run=process.argv.includes('--daily')?dailyBackup:backup;
- run().catch(error=>{console.error(error.message);process.exitCode=1;});
+ backup({daily:process.argv.includes('--daily')}).catch(error=>{console.error(error.message);process.exitCode=1;});
 }

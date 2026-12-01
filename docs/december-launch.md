@@ -43,6 +43,22 @@ sudo journalctl -u daywell-backup.service -n 30 --no-pager
 
 The job uses 03:15 Beirut time plus a randomized delay of up to 10 minutes. It removes matching dumps older than 14 days after a new dump succeeds. The backup directory must remain accessible only to the service account and administrators.
 
+### Optional encrypted off-server copies
+
+1. On the backup server, install the tools with `sudo apt-get install age rclone`. Create a named remote with `sudo -u daywell rclone --config /opt/daywell/backups/rclone.conf config`. Restrict that file to the `daywell` account (mode `0600`). Use a dedicated folder and grant the remote credentials permission to upload, list, and delete files there.
+2. On a trusted restore machine, run `age-keygen -o yawmeh-backup.key`. Store that private key securely off the backup server and copy only its public recipient (starting with `age1`). In `/etc/daywell/daywell.env`, set `BACKUP_REMOTE=yawmeh-remote:daily` to your actual remote and folder, `BACKUP_ENCRYPT_TO` to the public recipient, and `RCLONE_CONFIG=/opt/daywell/backups/rclone.conf`. The config path allows the service to refresh its credentials. Leaving `BACKUP_REMOTE` blank keeps local-only backups.
+3. Start a test run with `sudo systemctl start daywell-backup.service`. Verify the service log and that the remote has a matching `.sql.gz.age` file. The job retains the newest 14 matching encrypted copies for the configured database. Local backups keep their existing retention.
+4. Test a restore on a separate machine with access to the remote and private key. Download a copy to a private temporary directory, decrypt, then run the restore drill below against a scratch database using the decrypted `.sql.gz` file.
+
+```bash
+umask 077
+restore_dir="$(mktemp -d)"
+rclone copyto 'yawmeh-remote:daily/<backup-file>.sql.gz.age' "$restore_dir/backup.sql.gz.age"
+age --decrypt --identity /secure/path/yawmeh-backup.key \
+  --output "$restore_dir/backup.sql.gz" "$restore_dir/backup.sql.gz.age"
+gzip -t "$restore_dir/backup.sql.gz"
+```
+
 ## Restore into a separate schema first
 
 On a server where the database admin can use the local socket, set `backup` to an actual dump filename. Keep the drill database private.
