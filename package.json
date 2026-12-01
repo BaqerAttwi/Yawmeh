@@ -12,6 +12,7 @@
     "test:integration": "node --test tests/integration/*.test.js",
     "db:init": "node server/scripts/migrate.js",
     "check:setup": "node server/scripts/check-setup.js",
+    "check:default-admin": "node server/scripts/check-default-admin.js",
     "check:production": "node server/scripts/check-production.js",
     "db:backup": "node server/scripts/backup.js"
   },

@@ -213,10 +213,7 @@ CREATE TABLE IF NOT EXISTS `companion_usage` (
 ) ENGINE=InnoDB;
 
 -- Creates one initial administrator only when no admin or matching email exists.
--- Login details are in ADMIN-CREDENTIALS.local.txt, alongside this file.
-INSERT INTO users (name,email,reminder_email,password_hash,role,permissions,active)
-SELECT 'Administrator','admin@daywell.local','','scrypt:47feda2b86b5ae1aefaa6dc7576263ea:d114c7fcad748d7bcf71158708b5d4a19649d672ef4cb3f7cbe6a948817b1df6aa46330e9ad042532bcc8735fd4f8f467d0621e396d0e48bd3afd9653c5f694d','admin','["money","tasks","assistant"]',1
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE role='admin' OR email='admin@daywell.local');
+-- npm run db:init creates the administrator from ADMIN_EMAIL and ADMIN_PASSWORD in .env.
 
 
 CREATE TABLE IF NOT EXISTS `password_resets` (
