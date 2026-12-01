@@ -186,8 +186,8 @@ try{
   await status(page.locator('.companion-reply').last(),'workspace','Saved to workspace');
 
   await page.locator('.companion-panel-header button').last().click();
-  if(width===360)await page.locator('.phone-navigation').getByRole('button',{name:t('Reports'),exact:true}).click();
-  else await page.locator('.sidebar').getByRole('button',{name:'Reports',exact:true}).click();
+  if(width===360)await page.locator('.phone-navigation .sidebar-toggle').click();
+  await page.locator('.sidebar [data-tour="nav-reports"]').click();
   const report=page.locator('.report-overview');
   await report.getByRole('combobox',{name:t('Overview period')}).selectOption('date');
   await report.locator('input[type=date]').fill(reportDate);

@@ -177,7 +177,8 @@ try {
   }
   async function go(name){
    if(width<=700)await page.locator('.sidebar-toggle').click();
-   await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
+   if(name==='Reports')await page.locator('.sidebar [data-tour="nav-reports"]').click();
+   else await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
   }
   async function checkPhoneScroll(){
    if(width>700)return;

@@ -183,7 +183,8 @@ function ReportReviewChart({title,series,display,scale,money=true}){
   <dl>{series.map(([name,value])=><div key={name} className="report-review-value"><dt>{name}</dt><dd>{display(value)}</dd></div>)}</dl>
  </figure>;
 }
-function ReportExplanation({api,area,start,end,period}){
+function ReportExplanation({api,area,start,end,period,language}){
+ const t=(en,ar)=>language==='ar'?ar:en;
  const [answer,setAnswer]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState('');
  const active=useRef(null);
  useEffect(()=>()=>active.current?.abort(),[]);
@@ -195,9 +196,9 @@ function ReportExplanation({api,area,start,end,period}){
   setPending(true);
   setError('');
   try{
-   const result=await api('/companion/chat','POST',{question:'report',reportArea:area,reportFormat:'analysis',language:'en',avatar:'sage',start,end},
+   const result=await api('/companion/chat','POST',{question:'report',reportArea:area,reportFormat:'analysis',language:language==='ar'?'ar':'en',avatar:'sage',start,end},
     {timeoutMs:companionRequestTimeoutMs,signal:controller.signal});
-   if(!result.steps?.length||!result.recommendation)throw new Error('AI returned an incomplete explanation. You can try again.');
+   if((!result.steps?.length&&!result.summary)||!result.recommendation)throw new Error(t('AI returned an incomplete explanation. You can try again.','شرح الذكاء الاصطناعي ما كان كامل. فيك تجرّب مرّة تانية.'));
    if(!controller.signal.aborted)setAnswer(result);
   }catch(error){
    if(!controller.signal.aborted)setError(error.code==='provider_busy'?'Gemini is temporarily busy. You can try again shortly.':
@@ -207,20 +208,21 @@ function ReportExplanation({api,area,start,end,period}){
   }
  }
 
- return <section className="report-ai" aria-label="AI report explanation">
-  <p id="report-ai-data">{area==='money'?'Gemini reviews selected dates, totals, purchase names, categories, and prices.':'Gemini reviews selected dates, task counts, categories, and time estimates.'}</p>
+ return <section className="report-ai" aria-label={t('AI report explanation','شرح التقرير بالذكاء الاصطناعي')}>
+  <p id="report-ai-data">{area==='money'?t('Gemini reviews report dates, totals, income dates, budgets, upcoming bills, and spending details.','Gemini بيراجع تواريخ التقرير والمجاميع وتواريخ الدخل والميزانيّات والفواتير الجايي وتفاصيل المصاريف.'):t('Gemini reviews selected dates, task counts, categories, and time estimates.','Gemini بيراجع التواريخ وعدد المهام وفئاتها والوقت المتوقّع.')}</p>
   <button type="button" className="secondary" aria-describedby="report-ai-data" disabled={pending} onClick={explain}>
-   {answer?'Explain again':'Explain with AI'}
+   {answer?t('Explain again','اشرح مرّة تانية'):t('Explain with AI','اشرح بالذكاء الاصطناعي')}
   </button>
-  {pending&&<p role="status">Reviewing your records…</p>}
+  {pending&&<p role="status">{t('Reviewing your records…','عم نراجع سجلاتك…')}</p>}
   {error&&<p role="alert">{error}</p>}
   {answer&&<div className="report-ai-answer" aria-live="polite">
-   <h3>AI step-by-step explanation</h3>
+   <h3>{t('AI step-by-step explanation','شرح خطوة بخطوة')}</h3>
    <p>{period}</p>
+   {answer.summary&&<section><h4>{t('What happened','شو صار')}</h4><p>{answer.summary}</p></section>}
    <ol className="report-review-steps">{answer.steps.map(step=><li key={step.evidenceId}>
-    <strong>{step.title}</strong><p>{step.evidence}</p><p>{step.explanation}</p>
+    <strong>{step.title}</strong>{!answer.summary&&<p>{step.evidence}</p>}<p>{step.explanation}</p>
    </li>)}</ol>
-   <div className="report-next-step"><h3>What to try next</h3><p>{answer.recommendation}</p></div>
+   <div className="report-next-step"><h3>{t('One action for this week','خطوة لهالأسبوع')}</h3><p>{answer.recommendation}</p></div>
   </div>}
  </section>;
 }
@@ -316,7 +318,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
    {overview?<><dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
     {expenseCategories.length>0&&<SpendingCategories categories={expenseCategories} total={overview.expenses} display={display} language={language}/>}
     {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
-      {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end].join('|')} api={reportAPI} area={area} start={start} end={end} period={period}/>}
+      {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end,language].join('|')} api={reportAPI} area={area} start={start} end={end} period={period} language={language}/>}
      </ReportSummary>
      :<Empty text={t(area==='money'?'No income or expenses recorded for this period.':'No task activity recorded for this period.')}>
        <button type="button" className="secondary" disabled={busy} onClick={()=>onAddRecord(area)}>{t(area==='money'?'Add transaction':'Add task')}</button>

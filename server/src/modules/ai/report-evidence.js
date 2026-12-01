@@ -1,16 +1,72 @@
 import {currencyCatalog,currencyOf,entryCents,formatMoney} from '../../../../shared/currency.js';
+import {expenseAllocations} from '../../../../shared/expense-splits.js';
 import {taskCategory} from '../../../../shared/domain.js';
+import {addDays} from '../../../../shared/planner.js';
+import {priorMonthIncomeDate} from '../../../../shared/money-dates.js';
 import {buildWorkspaceReport,workspaceOverview} from '../../../../shared/workspace-reports.js';
 
 const cleanLabel=value=>String(value||'Other').replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim()||'Other';
-const label=value=>cleanLabel(value).slice(0,90);
+const label=value=>cleanLabel(value).replace(/[“”]/g,'').slice(0,90);
 const nameKey=value=>cleanLabel(value).normalize('NFKC').toLowerCase();
 const inPeriod=(date,start,end)=>date&&date>=start&&date<=end;
+const dayCount=(start,end)=>Math.round((Date.parse(end)-Date.parse(start))/86400000)+1;
+const percent=value=>Number.isFinite(value)?new Intl.NumberFormat('en',{style:'percent',maximumFractionDigits:1}).format(value):'unavailable';
+const difference=(now,previous)=>Number.isFinite(now)&&Number.isFinite(previous)&&previous!==0?percent((now-previous)/Math.abs(previous)):'unavailable';
+
+function moneyComparisons(data,user,range,overview,display){
+ const {start,end,current,currency}=range;
+ const through=end<current?end:current;
+ const elapsed=dayCount(start,through);
+ const canCompare=elapsed>0&&dayCount('1000-01-01',start)>elapsed;
+ const previous=canCompare?{...range,start:addDays(start,-elapsed),end:addDays(start,-1)}:null;
+ const before=previous?workspaceOverview('money',data,user,previous):null;
+ const entries=data.entries||[];
+ const incomeFor=(from,to)=>entries.filter(entry=>entry.type==='income'&&!entry.voided_on&&inPeriod(entry.date,from,to));
+ const savedFrom=rows=>rows.reduce((sum,entry)=>sum+entryCents(entry,currency,'saved'),0);
+ const income=incomeFor(start,through),saved=savedFrom(income);
+ const previousSaved=before?savedFrom(incomeFor(previous.start,previous.end)):null;
+ const evidence=[{id:'previous',detail:before?
+  `Previous ${elapsed}-day period, ${previous.start} to ${previous.end}: income ${display(before.income)}, spending ${display(before.expenses)}, difference ${display(before.net)}, allocated to savings ${display(previousSaved)}. Changes versus that period: income ${difference(overview.income,before.income)}, spending ${difference(overview.expenses,before.expenses)}, difference ${difference(overview.net,before.net)}, savings allocation ${difference(saved,previousSaved)}.`:
+  'A recorded-period comparison is unavailable.'}];
+ const dates=[...new Set(income.map(entry=>entry.date))].sort();
+ evidence.push({id:'income-dates',detail:dates.length?
+  `Income was recorded on ${dates.slice(0,18).join(', ')}.${dates.length>18?' Additional income dates omitted.':''}`:
+  'No income entries were recorded in the selected period.'});
+ const firstOfMonth=current.slice(0,7)+'-01';
+ const followOn=through<current?addDays(through,1):null;
+ const boundary=followOn?.endsWith('-01')&&entries.some(entry=>entry.type==='income'&&!entry.voided_on&&entry.date===followOn)?followOn:null;
+ const previousMonthEnd=priorMonthIncomeDate(firstOfMonth,[]);
+ const hasPreviousMonthIncome=previousMonthEnd&&entries.some(entry=>entry.type==='income'&&!entry.voided_on&&inPeriod(entry.date,previousMonthEnd.slice(0,7)+'-01',previousMonthEnd));
+ const salaryCheck=!income.length&&boundary?
+  `No income in this period, with income recorded on ${boundary} immediately after it. Check the receipt date; its pay period is unknown.`:
+  start===firstOfMonth&&!income.length&&priorMonthIncomeDate(current,entries)?
+   'No income recorded this month so far. If a payment is missing, check its actual receipt date before entering it.':
+   previousMonthEnd&&!hasPreviousMonthIncome&&dates.includes(firstOfMonth)?
+    `Income was recorded on ${firstOfMonth}, with no recorded income in the previous month. Check the actual receipt date; the payment’s pay period is unknown.`:'';
+ const purchases=entries.filter(entry=>entry.type==='expense'&&!entry.voided_on&&inPeriod(entry.date,start,through));
+ const uncategorized=purchases.reduce((sum,entry)=>{
+  if(entry.splits?.length)return sum+expenseAllocations(entry,currency).reduce((subtotal,line)=>subtotal+(!line.category?line.cents:0),0);
+  return sum+(!entry.category||(entry.category_review_requested&&!entry.reviewed&&entry.category==='Other')?entryCents(entry,currency):0);
+ },0);
+ evidence.push({id:'savings-rate',detail:`Allocated to savings from recorded income: ${display(saved)}. Savings rate: ${overview.income>0?percent(saved/overview.income):'unavailable without known income'}.`});
+ evidence.push({id:'uncategorized',detail:`Uncategorized spending: ${display(uncategorized)}; share of spending: ${overview.expenses>0?percent(uncategorized/overview.expenses):'unavailable'}.`});
+ const budgets=buildWorkspaceReport('budgets',data,user,{...range,start:current,end:current}).rows.slice(0,3).map(([title,from,end,limit,spent])=>
+  `“${label(title)}”: ${formatMoney(spent)} of ${formatMoney(limit)} used (${limit>0?percent(spent/limit):'unavailable'}); ${percent(dayCount(from,current)/dayCount(from,end))} of the budget period has elapsed, with ${dayCount(current,end)-1} days left until ${end}.`);
+ evidence.push({id:'budgets',detail:budgets.join(' ')||'No active spending budget today.'});
+ const bills=buildWorkspaceReport('renewals',data,user,{...range,start:current,end:addDays(current,13)}).rows.slice(0,6)
+  .map(([date,title,schedule,amount])=>`“${label(title)}” on ${date} for ${formatMoney(amount)} (${schedule.toLowerCase()}).`);
+ evidence.push({id:'bills',detail:bills.length?`Planned bills in the next 14 days: ${bills.join(' ')}`:'No planned bills in the next 14 days.'});
+ const implications=[evidence.find(row=>row.id==='savings-rate').detail,evidence.find(row=>row.id==='budgets').detail,salaryCheck].filter(Boolean);
+ evidence.push({id:'implications',detail:implications.join(' ')});
+ const oldCategories=new Map(previous?buildWorkspaceReport('expenses',data,user,previous).rows.map(([key,,amount])=>[key,amount]):[]);
+ return {evidence,previous,oldCategories};
+}
 
 function moneyEvidence(data,user,range,overview,display,catalog){
  const {income,expenses,net}=overview;
  const {start,end,current,currency}=range;
  const evidence=[{id:'totals',detail:`Recorded income ${display(income)}; spending ${display(expenses)}; difference ${display(net)}.`}];
+ const comparison=moneyComparisons(data,user,range,overview,display);
  const purchases=(data.entries||[]).filter(entry=>entry.type==='expense'&&!entry.voided_on&&inPeriod(entry.date,start,end)&&entry.date<=current);
  const groups=new Map();
  let largest;
@@ -43,10 +99,22 @@ function moneyEvidence(data,user,range,overview,display,catalog){
   const {purchase,amount}=largest;
   evidence.push({id:'largest',detail:`Largest purchase with a known report-currency value: “${label(purchase.title)}” on ${purchase.date} for ${display(amount)}.`});
  }
- const categories=buildWorkspaceReport('expenses',data,user,range).rows.filter(([, ,amount])=>Number.isFinite(amount)&&amount>0).slice(0,3);
- for(const [index,[name,count,amount]] of categories.entries()){
-  evidence.push({id:`category-${index+1}`,detail:`“${label(name)}” accounted for ${display(amount)} across ${count} purchases.`});
+ const categories=buildWorkspaceReport('expenses',data,user,range).rows;
+ for(const [index,[name,count,amount]] of categories.filter(([,,amount])=>Number.isFinite(amount)&&amount>0).slice(0,3).entries()){
+  const previous=comparison.oldCategories.get(name)??0;
+  evidence.push({id:`category-${index+1}`,detail:`“${label(name)}” accounted for ${display(amount)} across ${count} purchases.${comparison.previous?` Previous same-length period: ${display(previous)}; change ${display(amount-previous)} (${difference(amount,previous)}).`:''}`});
  }
+ if(comparison.previous){
+  const currentCategories=new Map(categories.map(([name,,amount])=>[name,amount]));
+  const drivers=[...new Set([...currentCategories.keys(),...comparison.oldCategories.keys()])].map(name=>{
+   const now=currentCategories.get(name)??0,previous=comparison.oldCategories.get(name)??0;
+   return {name,now,previous,change:now-previous};
+  }).filter(row=>Number.isFinite(row.change)&&row.change!==0)
+   .sort((a,b)=>Math.abs(b.change)-Math.abs(a.change)||a.name.localeCompare(b.name)).slice(0,2);
+  if(drivers.length)evidence.push({id:'drivers',detail:drivers.map(({name,now,previous,change})=>
+   `“${label(name)}”: ${display(now)} this period versus ${display(previous)} previously; change ${display(change)} (${difference(now,previous)}).`).join(' ')});
+ }
+ evidence.push(...comparison.evidence);
  return evidence;
 }
 

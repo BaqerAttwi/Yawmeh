@@ -4,7 +4,7 @@ import {formatMoney} from '../../../shared/currency.js';
 import {Field} from './ui.jsx';
 import {ValueChart} from './FinanceCharts.jsx';
 
-export function IncomeAllocation({initialAmount,currency,language,showExample=false,catalog}) {
+export function IncomeAllocation({initialAmount,currency,language,showExample=false,catalog,dateField}) {
  const [amount,setAmount]=useState(initialAmount==null?'':String(initialAmount));
  const [edited,setEdited]=useState({field:'saved',value:'0'});
  const ar=language==='ar';
@@ -19,8 +19,9 @@ export function IncomeAllocation({initialAmount,currency,language,showExample=fa
  const valid=total>0&&total<=99999999900&&remainder!==''&&
   Math.abs(Number(amount)*100-total)<0.00001&&Math.abs(Number(edited.value)*100-portion)<0.00001;
  return <>
-  {showExample&&<p className="info-note">{ar?'بلّش بدفعة وحدة قبضتها. الأرقام هون بس للتوضيح: إذا قبضت ١٥٠٠ ووفّرت ١٠٠٠، بيضلّ ٥٠٠ للصرف.':'Start with one payment you received. Example only: if you receive 1,500 and set aside 1,000, you have 500 to spend.'}</p>}
   <Field label={label('Total income received','إجمالي الدخل اللي قبضته')} name="amount" type="number" min="0.01" step="0.01" max="999999999" value={amount} onChange={event=>setAmount(event.target.value)} required/>
+  {dateField}
+  {showExample&&<p className="info-note">{ar?'بلّش بدفعة وحدة قبضتها. الأرقام هون بس للتوضيح: إذا قبضت ١٥٠٠ ووفّرت ١٠٠٠، بيضلّ ٥٠٠ للصرف.':'Start with one payment you received. Example only: if you receive 1,500 and set aside 1,000, you have 500 to spend.'}</p>}
   <div className="field-pair">
    <Field label={label('Allocate to savings','خصّص للادخار')} name="saved" type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='saved'?(showExample&&total===null&&edited.value==='0'?'':edited.value):remainder} onChange={edit('saved')} required/>
    <Field label={label('Spending money','مصاري للصرف')} type="number" min="0" max={amount||undefined} step="0.01" value={edited.field==='spending'?edited.value:remainder} onChange={edit('spending')} required/>

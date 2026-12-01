@@ -105,7 +105,8 @@ try{
    }
    async function go(name){
     if(mobile)await page.locator('.phone-navigation .sidebar-toggle').click();
-    await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
+    if(name==='Reports')await page.locator('.sidebar [data-tour="nav-reports"]').click();
+    else await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
    }
    const tab=name=>page.locator('.overview-tabs').getByRole('button',{name:t(name),exact:true}).click();
    const dashboard=page.locator('.monthly-money-dashboard-layout');

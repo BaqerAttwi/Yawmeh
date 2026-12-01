@@ -261,6 +261,22 @@ test('task analysis grounds suggestions in dates and estimates without sending t
  assert.doesNotMatch(payload,/Private project|Private appointment|Excluded task|2026-10-03/);
 });
 
+test('report analysis keeps supported Arabic numbers and drops unsupported sentences before returning them',async t=>{
+ const records={...data,entries:[{title:'Market',category:'Groceries',type:'expense',amount:50,currency:'USD',date:'2026-10-02'}]};
+ const intent={
+  summary:'المصروف ٥٠ دولار. وفّرت ٧٧٧ دولار.',
+  steps:[{evidenceId:'totals',title:'شو صار',explanation:'المصروف ٥٠ دولار. المصروف ٩٩٩ دولار.'}],
+  recommendation:'راجع المصروف هالأسبوع. رح تربح ٧٣٠ دولار.',
+ };
+ const f=await fixture(t,{intent,records});
+ const response=await f.call({...input,language:'ar',question:'report',reportArea:'money',reportFormat:'analysis',start:'2026-10-02',end:'2026-10-02'},{token:'b'});
+ assert.equal(response.status,200);
+ const report=await response.json();
+ assert.equal(report.summary,'المصروف ٥٠ دولار.');
+ assert.equal(report.steps[0].explanation,'المصروف ٥٠ دولار.');
+ assert.equal(report.recommendation,'راجع المصروف هالأسبوع.');
+});
+
 test('report summaries try Flash-Lite once during default model overload',async t=>{
  const advice={summary:'Review your report.',recommendation:'Pick a next task.',steps:[
   {title:'Check due dates',explanation:'Open the tasks due in this period.'},

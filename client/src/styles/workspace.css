@@ -185,7 +185,7 @@ html:has(.app-shell) {
   .app-shell main {padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance))}
   .phone-navigation {
     position:fixed;inset-inline:0;inset-block-end:0;z-index:42;display:grid;grid-auto-flow:column;
-    grid-auto-columns:minmax(0,1fr);align-items:center;min-block-size:var(--phone-navigation-size);
+    grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;min-block-size:var(--phone-navigation-size);
     padding:var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom,0px));
     border-block-start:1px solid var(--border);background:var(--surface);
   }
@@ -196,6 +196,11 @@ html:has(.app-shell) {
   }
   .phone-navigation:lang(ar) button {font-size:13px}
   .phone-navigation button[aria-current="page"] {background:var(--surface-2);color:var(--text);font-weight:600}
+  .phone-navigation [data-phone-page="overview"] {grid-column:1}
+  .phone-navigation [data-phone-page="money"] {grid-column:2}
+  .phone-navigation .phone-add {grid-column:3}
+  .phone-navigation [data-phone-page="tasks"] {grid-column:4}
+  .phone-navigation .sidebar-toggle {grid-column:5}
   .phone-navigation .phone-add svg {background:var(--brand);color:var(--on-brand);padding:3px;box-sizing:content-box;border-radius:50%}
   .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance) + var(--space-2))}
 }
@@ -207,6 +212,13 @@ html:has(.app-shell) {
 .receipt-scan-panel .companion-tools,.expense-scan .companion-tools {inline-size:100%}
 .expense-amount-currency {display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,auto);gap:var(--space-3);align-items:end}
 .expense-amount-currency :is(input,select) {min-inline-size:0;inline-size:100%}
+.money-date-field {display:grid;gap:var(--space-2);min-inline-size:0;margin:0;padding:0;border:0}
+.money-date-field legend {font-weight:600;margin-block-end:var(--space-2);padding:0}
+.money-date-field .button-row {flex-wrap:wrap;margin:0;gap:var(--space-2)}
+.money-date-field button[aria-pressed="true"] {background:var(--brand);color:var(--on-brand)}
+.money-date-field time,.money-date-hint p {color:var(--text-muted)}
+.money-date-hint {padding:var(--space-2) var(--space-3);background:var(--surface-2);border-radius:var(--radius-sm)}
+.money-date-hint p {margin:0 0 var(--space-2)}
 .dashboard-essentials {display:grid;gap:var(--space-3);margin-block:var(--space-4)}
 .dashboard-essentials:empty {display:none}
 .overview-disclosure {margin-block-start:var(--space-3);padding:var(--space-4) var(--space-5)}

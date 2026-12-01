@@ -4,7 +4,7 @@ import {checkUnassignedWithdrawal,reservedSavings} from '../../../shared/planner
 import {currencyCatalog,formatMoney,nativeEntries} from '../../../shared/currency.js';
 import {Field} from './ui.jsx';
 
-export function WithdrawalAmount({initialAmount,currency,language,data,current}) {
+export function WithdrawalAmount({initialAmount,currency,language,data,current,dateField}) {
  const [amount,setAmount]=useState(initialAmount==null?'':String(initialAmount));
  const ar=language==='ar';
  const t=(en,arabic)=>ar?arabic:en;
@@ -27,6 +27,7 @@ export function WithdrawalAmount({initialAmount,currency,language,data,current})
  }
  return <>
   <Field label={`${t('Amount','المبلغ')} (${currency})`} name="amount" type="number" min="0.01" max="999999999" step="0.01" value={amount} onChange={event=>setAmount(event.target.value)} required/>
+  {dateField}
   {onGoals>0&&<p className="form-hint">{t('On goals','محجوز للأهداف')}: <bdi>{format(onGoals)}</bdi>. {t('To use it, choose Take back from goal first.','إذا بدّك تستعمل هالمبلغ، اختار «رجّع من الهدف» بالأوّل.')}</p>}
   {ruleError&&<p className="error" role="alert">{t('This amount exceeds the savings you can withdraw in this currency. Savings reserved for goals may need to be released first.','المبلغ أكبر من المدخرات المتاحة للسحب بهالعملة. إذا في مدخرات محجوزة لهدف، حرّرها أول.')}</p>}
   {valid&&!ruleError&&<dl className="money-effect" aria-label={t('Before saving','قبل الحفظ')}>

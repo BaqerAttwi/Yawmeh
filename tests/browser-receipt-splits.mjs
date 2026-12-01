@@ -74,7 +74,8 @@ try{
   }
   async function go(name){
    if(width<=700)await page.locator('.phone-navigation .sidebar-toggle').click();
-   await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
+   if(name==='Reports')await page.locator('.sidebar [data-tour="nav-reports"]').click();
+   else await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
   }
   await page.locator(width<=700?'.phone-add':'.today-actions [data-tour="today-add"]').click();
   await form.locator('.transaction-choices button').filter({has:page.getByText(t('Expense'),{exact:true})}).click();

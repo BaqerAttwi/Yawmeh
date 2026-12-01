@@ -124,7 +124,7 @@ export const workspaceGuides=[
   ['In a live workspace with email configured, enable Report emails. Money has a Sunday report, and the first of the month brings a recap for your available apps.','بحساب فعلي مع إرسال الإيميل شغّال، فعّل تقارير البريد. تقرير المال بيجي الأحد، وبأوّل الشهر بيجي ملخّص للتطبيقات المتاحة إلك.'],
  ]},
  {id:'reports',group:'reports',needs:'tasksOrMoney',title:['Read and export a report','اقرأ تقرير وصدّره'],match:/report|csv|insights|analytics|التقارير|تقرير|تصدير/u,where:reports,video:'reports',steps:[
-  ['Open Reports and choose Money or Tasks according to your access. Set the overview period.','افتح «التقارير» واختار المال أو المهام حسب صلاحيتك، وحدّد فترة الملخّص.'],
+  ['On phones, tap More → Reports. Choose Money or Tasks according to your access, then set the overview period.','عالتليفون، كبس «المزيد» ← «التقارير». اختار المال أو المهام حسب صلاحيتك وحدّد فترة الملخّص.'],
   ['Open detailed reports, choose a report and date range, and choose a currency when offered.','افتح التقارير التفصيلية واختار التقرير والفترة والعملة إذا الخيار موجود.'],
   ['Choose Export CSV when the report has rows. If offered, Explain with AI requests an explanation for the selected report.','إذا بالتقرير في سطور، كبس «صدّر بصيغة CSV». وإذا خيار الشرح بالذكاء الاصطناعي متاح، فيك تطلب شرح للتقرير المختار.'],
  ]},
