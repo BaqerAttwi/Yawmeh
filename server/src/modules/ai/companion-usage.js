@@ -8,16 +8,19 @@ export async function launchAIStatus(db){
  return {day,total:counts[`day:${day}`]||0,chat:counts[`day:chat:${day}`]||0,receipt:counts[`day:receipt:${day}`]||0};
 }
 
-// Reserve before contacting Google. Attempts remain counted after failures so
-// retries, concurrent calls and process restarts cannot bypass the allowance.
+const monthScope=day=>`month:${day.slice(0,7)}`;
+const kindScopes=(userId,day,kind)=>[`day:${day}`,`day:${kind}:${day}`,`user:${userId}:${kind}:${day}`];
+
+// Reserve before contacting Google to enforce limits on concurrent requests.
 export function mysqlCompanionUsage(db){return {async reserve(userId,day,{daily,monthly},kind){
  const connection=await db.getConnection();
  try{
   await connection.beginTransaction();
-  const scopes=[[`month:${day.slice(0,7)}`,monthly],[`user:${userId}:${day}`,daily]];
+  const scopes=[[monthScope(day),monthly],[`user:${userId}:${day}`,daily]];
   if(kind){
    const [[settings]]=await connection.query('SELECT chat_daily,receipt_daily,global_daily FROM launch_settings WHERE id=1');
-   scopes.splice(1,1,[`day:${day}`,settings?.global_daily??100],[`day:${kind}:${day}`,5000],[`user:${userId}:${kind}:${day}`,settings?.[`${kind}_daily`]??daily]);
+   const [workspace,activity,user]=kindScopes(userId,day,kind);
+   scopes.splice(1,1,[workspace,settings?.global_daily??100],[activity,5000],[user,settings?.[`${kind}_daily`]??daily]);
   }
   for(const [scope,limit] of scopes){
    await connection.query('INSERT IGNORE INTO companion_usage(scope,requests) VALUES(?,0)',[scope]);
@@ -29,5 +32,14 @@ export function mysqlCompanionUsage(db){return {async reserve(userId,day,{daily,
    await connection.query('UPDATE companion_usage SET requests=requests+1 WHERE scope=?',[scope]);
   }
   await connection.commit();return true;
+ }catch(error){await connection.rollback();throw error;}finally{connection.release();}
+},async refundReceipt(userId,day){
+ const connection=await db.getConnection();
+ try{
+  await connection.beginTransaction();
+  for(const scope of [monthScope(day),...kindScopes(userId,day,'receipt')]){
+   await connection.query('UPDATE companion_usage SET requests=requests-1 WHERE scope=? AND requests>0',[scope]);
+  }
+  await connection.commit();
  }catch(error){await connection.rollback();throw error;}finally{connection.release();}
 }};}

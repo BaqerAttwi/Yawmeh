@@ -39,15 +39,84 @@ test('receipt scans require Money access and return only draft fields',async t=>
   assert.equal(reserved,1);
   assert.equal(calls[0].request.redirect,'error');
   const wire=JSON.parse(calls[0].request.body);
+  assert.equal(wire.generationConfig.maxOutputTokens,8192);
+  assert.deepEqual(wire.generationConfig.thinkingConfig,{thinkingLevel:'LOW'});
   assert.deepEqual(wire.contents,[{role:'user',parts:[{inlineData:{mimeType:'image/jpeg',data:image}}]}]);
   const categorySchema=wire.generationConfig.responseJsonSchema.properties.items.items.properties.category;
   const allowed=categorySchema.anyOf.find(option=>option.enum).enum;
   assert.equal(allowed.filter(name=>name==='Household supplies').length,1);
   assert.equal(allowed.filter(name=>name==='Groceries').length,1);
-  output={merchant:null,amount:3.333,currency:null};
-  assert.deepEqual(await (await send('a')).json(),{merchant:null,amount:null,currency:null});
-  output={...shop,card:'1234'};
-  assert.equal((await send('a')).status,503);
-  output={...shop,items:[{title:'Soap',amount:8,category:'Invented category'}]};
-  assert.equal((await send('a')).status,503);
+  output={merchant:'Corner Market',amount:3.333,currency:null};
+  assert.deepEqual(await (await send('a')).json(),{merchant:'Corner Market',amount:null,currency:null});
+  output={...shop,card:'1234',items:[
+    {...shop.items[0],extra:'not returned'},
+    {title:'Soap',amount:8,category:'Invented category'},
+    shop.items[1],
+  ]};
+  const tolerant=await send('a',{image,categories:['Household supplies']});
+  assert.equal(tolerant.status,200);
+  assert.deepEqual(await tolerant.json(),shop);
+});
+
+test('truncated or rate-limited receipts release allowances and large responses keep valid mismatched totals',async t=>{
+  const user={id:1,active:true,role:'user',permissions:['money']};
+  const counts=new Map();
+  const db={
+    async getConnection(){
+      const previous=new Map(counts);
+      return {async beginTransaction(){},async commit(){},async rollback(){
+        counts.clear();for(const [scope,value] of previous)counts.set(scope,value);
+      },release(){},async query(sql,[scope]=[]){
+        if(sql.startsWith('SELECT chat_daily'))return [[{receipt_daily:1,global_daily:10}]];
+        if(sql.startsWith('INSERT IGNORE')){if(!counts.has(scope))counts.set(scope,0);return [];}
+        if(sql.startsWith('SELECT requests'))return [[{requests:counts.get(scope)}]];
+        if(sql.includes('requests+1'))counts.set(scope,counts.get(scope)+1);
+        else if(sql.includes('requests-1')&&counts.get(scope)>0)counts.set(scope,counts.get(scope)-1);
+        else assert.fail('Unexpected allowance query');
+        return [];
+      }};
+    },
+  };
+  const receipt={merchant:'Maamoura Pharmacy',amount:50.50,currency:null,items:[
+    {title:'BD Microfine Plus 4mm 100pcs',amount:13,category:'Health'},
+    {title:'Accu-Chek Instant 50 strips',amount:38,category:'Health'},
+  ]};
+  let attempt=0;
+  const replies=[
+    ()=>Response.json({candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"merchant":"private receipt text'}]}}]}),
+    ()=>new Response('private provider error',{status:429}),
+    ()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'{"merchant":null,"amount":null,"currency":null,"items":[]}'}]}}]}),
+    ()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[
+      {thoughtSignature:'x'.repeat(70000),text:JSON.stringify(receipt)},
+    ]}}]}),
+  ];
+  const warn=t.mock.method(console,'warn',()=>{});
+  const server=createApp({db,authStore:{session:async()=>user},recoveryOptions:null,companionOptions:{
+    env:{COMPANION_AI_ENABLED:'true',GEMINI_API_KEY:'private-test-key'},
+    fetchAI:async()=>replies[attempt++](),
+  }}).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>{server.closeAllConnections();server.close();});
+  const url=`http://127.0.0.1:${server.address().port}/api/companion/receipt`;
+  const image=Buffer.from([255,216,255,255,217]).toString('base64');
+  const send=()=>fetch(url,{method:'POST',headers:{'content-type':'application/json',cookie:'daywell_session='+'a'.repeat(64)},body:JSON.stringify({image})});
+  for(const code of ['invalid_response','provider_quota','invalid_response']){
+    const response=await send();
+    assert.equal(response.status,503);
+    assert.equal((await response.json()).code,code);
+    assert.deepEqual([...counts.values()],[0,0,0,0]);
+  }
+  const success=await send();
+  assert.equal(success.status,200);
+  assert.deepEqual(await success.json(),receipt);
+  assert.deepEqual([...counts.values()],[1,1,1,1]);
+  const limit=await send();
+  assert.equal(limit.status,429);
+  assert.equal((await limit.json()).code,'allowance_reached');
+  assert.equal(attempt,4);
+  const lines=warn.mock.calls.map(({arguments:args})=>args.join(' ')).filter(line=>line.startsWith('[receipt-ai]'));
+  assert.equal(lines.length,4);
+  assert.match(lines[0],/code=invalid_response finishReason=MAX_TOKENS status=200 model=gemini-[\w.-]+ ms=\d+$/);
+  assert.match(lines[1],/code=provider_quota finishReason=- status=429/);
+  assert.ok(lines.every(line=>!line.includes('private')&&!line.includes(image)));
 });

@@ -47,11 +47,13 @@ export function ReceiptScan({available,busy,language,categories,onReview}){
       if(!controller.signal.aborted)onReview(result);
     }catch(failure){
       if(controller.signal.aborted)return;
-      setError(failure.message==='photo'
+      setError(failure.message==='photo'||failure.code==='invalid_image'
         ?t('Choose a readable photo under 25 MB.','اختار صورة واضحة حجمها أقل من ٢٥ ميغابايت.')
-        :failure.status===429&&failure.allowance?companionStatusMessage(failure.code,language,failure.allowance)
-        :failure.status===429?t('The scan limit was reached. Try again later or log the expense manually.','وصلت لحدّ المسح. جرّب بعدين أو سجّل المصروف بإيدك.')
-        :t('Couldn’t read the receipt. Try a clearer photo or log the expense manually.','ما قدرنا نقرا الإيصال. جرّب صورة أوضح أو سجّل المصروف بإيدك.'));
+        :failure.code==='invalid_response'?t('Couldn’t read this receipt. Try a closer photo with the total visible.','ما قدرنا نقرا هالإيصال. جرّب تصوّره من أقرب وخلّي المجموع مبين.')
+        :['timeout','request_timeout'].includes(failure.code)?t('That took too long. Try again.','أخد وقت أكتر من اللازم. جرّب مرّة تانية.')
+        :failure.status===429&&failure.code!=='provider_quota'?(failure.allowance?companionStatusMessage(failure.code,language,failure.allowance)
+          :t('The scan limit was reached. Try again later or log the expense manually.','وصلت لحدّ المسح. جرّب بعدين أو سجّل المصروف بإيدك.'))
+        :t('Scanning is busy right now. Try again in a few minutes.','مسح الإيصالات مشغول هلّق. جرّب بعد كم دقيقة.'));
     }finally{
       active.current=null;
       if(!controller.signal.aborted)setScanning(false);
