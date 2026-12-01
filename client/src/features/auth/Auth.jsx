@@ -94,7 +94,7 @@ export function AuthGate({children,prepareWorkspace}) {
       const data=await dataRequest;
       if(location.pathname==='/sign-in')history.replaceState(null,'','/');
       setSession({user:data.user,data,mode:'live'});
-    }catch(e){if(e.code==='ACCOUNT_INACTIVE'){setPendingEmail(credentials.email);setInactive(true);}else setError(t(e.message,e.status===429?'في محاولات كتير. جرّب بعدين.':e.status===401?'الإيميل أو كلمة السرّ غلط.':'ما قدرنا نسجّل دخول. جرّب بعدين.'));}
+    }catch(e){if(e.code==='ACCOUNT_INACTIVE'){setPendingEmail(credentials.email);setInactive(true);}else setError(t(e.message,e.status===429?'في محاولات كتير. جرّب بعدين.':e.status===401?'الإيميل أو كلمة السرّ غلط.':e.status===503?e.message:'ما قدرنا نسجّل دخول. جرّب بعدين.'));}
     finally{setLoading(false);setBusy(false);}
   }
   async function logout(){

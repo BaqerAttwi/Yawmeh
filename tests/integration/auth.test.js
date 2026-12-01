@@ -262,6 +262,27 @@ test('permission changes, disabling and password reset revoke sessions; admin ca
   assert.equal((await f.call('/admin/users/2',{cookie:admin,method:'PATCH',body:{permissions:['tasks'],active:false}})).status,200);
   assert.equal(f.users[1].active,false);
 });
+test('public error messages distinguish duplicate accounts from other records and hide database setup details',async t=>{
+ const f=await fixture(t),admin=await f.login('admin@test.local'),maya=await f.login('maya@test.local');
+ const duplicate=await f.call('/admin/users',{cookie:admin,method:'POST',
+  body:{name:'Duplicate',email:'maya@test.local',password:'new account password',permissions:['money']}});
+ assert.equal(duplicate.status,409);
+ assert.equal(duplicate.body.error,'An account with this email already exists.');
+ const original=f.db.query;
+ let code='ER_DUP_ENTRY';
+ f.db.query=(sql,args)=>{
+  if(sql==='INSERT INTO items SET ?')throw Object.assign(new Error('Internal database detail'),{code});
+  return original(sql,args);
+ };
+ const addItem=()=>f.call('/items',{cookie:maya,method:'POST',body:{title:'Coffee',amount:5,category:'Food & drinks'}});
+ const conflict=await addItem();
+ assert.equal(conflict.status,409);
+ assert.equal(conflict.body.error,'This record already exists.');
+ code='ECONNREFUSED';
+ const unavailable=await addItem();
+ assert.equal(unavailable.status,503);
+ assert.equal(unavailable.body.error,'Something went wrong. Please try again in a minute.');
+});
 test('cross-origin mutations are rejected before account creation or login',async t=>{
   const f=await fixture(t);assert.equal((await f.call('/auth/login',{method:'POST',origin:'https://unrelated.example',body:{email:'sam@test.local',password:f.password}})).status,403);
 });

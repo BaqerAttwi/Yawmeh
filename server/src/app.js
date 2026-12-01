@@ -198,10 +198,14 @@ export function createApp({db=pool,authStore=mysqlAuthStore(db),recoveryOptions=
      console.error('API error: missing entry_splits table. Run npm run db:init.');
      return res.status(503).json({code:'RECEIPT_SCHEMA_MISSING',error:'The workspace needs a database update for receipt items. Ask your administrator to apply the update, then reload.'});
    }
-   if(error.code==='ER_DUP_ENTRY')return res.status(409).json({error:'An account with this email already exists.'});
+   if(error.code==='ER_DUP_ENTRY'){
+     const createsAccount=req.method==='POST'&&['/api/auth/signup','/api/admin/users'].includes(req.path.toLowerCase().replace(/\/$/,''));
+     return res.status(409).json({error:createsAccount?'An account with this email already exists.':'This record already exists.'});
+   }
    const known=['Savings allocation','Please explain','This withdrawal','Insufficient spending','Active subscription','This renewal'];
    const safe=known.some(x=>error.message.startsWith(x));console.error('API error:',error.code||error.name);
-   res.status(safe?400:503).json({error:safe?error.message:'Service unavailable. Check MySQL configuration and run npm run db:init before signing in.'});
+   if(!safe)console.error('If the database is unavailable, check MySQL configuration and verify the schema is initialized with npm run db:init.');
+   res.status(safe?400:503).json({error:safe?error.message:'Something went wrong. Please try again in a minute.'});
  });
  return app;
 }
