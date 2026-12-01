@@ -369,7 +369,6 @@ const arabic={
  "Salary":"معاش",
  "Gift":"هدية",
  "Pick a date":"اختار تاريخ",
- "Use {date}":"استعمل {date}",
  "Is this last month's salary? Pick its real date so last month's report is right.":"هيدا معاش الشهر الماضي؟ اختار التاريخ اللي قبضته فيه ليطلع تقرير الشهر الماضي مظبوط.",
  "Category (required)":"الفئة (مطلوبة)",
  "Fewer categories":"فئات أقلّ",

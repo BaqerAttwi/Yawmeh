@@ -15,6 +15,7 @@ const records={entries:[
  {id:1,user_id:1,type:'income',title:'November income',date:'2026-11-27',currency:'USD',amount:1200,saved:200,category:'Salary'},
  {id:2,user_id:1,type:'expense',title:'November expense',date:'2026-11-28',currency:'USD',amount:50,category:'Groceries'},
 ]};
+const baseline=structuredClone(records.entries);
 const server=createApp({db:memoryDatabase(records,[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null}).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port;
@@ -48,8 +49,7 @@ try{
    await date.getByRole('button',{name:t('Yesterday'),exact:true}).click();
    assert.equal(await date.locator('[name=date]').inputValue(),'2026-12-02');
    if(name==='Income'){
-    await date.getByRole('button',{name:t('Use {date}',{date:calendarDate('2026-11-30',language,'2026-12-03')})}).click();
-    assert.equal(await date.locator('[name=date]').inputValue(),'2026-11-30');
+    await date.locator('.money-date-hint').waitFor();
     assert.deepEqual(await form.locator('[name=category] option').evaluateAll(options=>options.map(option=>option.value)),['Salary','Freelance','Gift','Other']);
     assert.equal(await form.locator('[name=category]').inputValue(),'Salary');
    }else assert.equal(await date.locator('.money-date-hint').count(),0);
@@ -59,7 +59,11 @@ try{
    await date.getByRole('button',{name:t('Today'),exact:true}).click();
    assert.equal(await date.locator('[name=date]').inputValue(),'2026-12-03');
    if(name==='Income'){
-    await date.getByRole('button',{name:t('Use {date}',{date:calendarDate('2026-11-30',language,'2026-12-03')})}).click();
+    await date.getByRole('button',{name:t('Pick a date'),exact:true}).click();
+    await date.locator('input[type=date]').fill('2026-11-30');
+    await date.getByRole('button',{name:t('Dismiss suggestion'),exact:true}).click();
+    assert.equal(await date.locator('.money-date-hint').count(),0);
+    assert.equal(await date.locator('[name=date]').inputValue(),'2026-11-30');
     await form.locator('[name=title]').fill('Salary date example');
     await form.locator('[name=amount]').fill('100');
     await form.locator('.modal-footer .primary').click();
@@ -90,11 +94,46 @@ try{
   await page.getByRole('button',{name:ar?'اشرح بالذكاء الاصطناعي':'Explain with AI'}).click();
   await page.getByRole('heading',{name:ar?'شو صار':'What happened'}).waitFor();
   assert.equal(sentLanguage,language);
+
+  async function startScenario(current){
+   records.entries.length=0;
+   await page.clock.setFixedTime(new Date(current+'T12:00:00Z'));
+   await page.goto(url);
+  }
+
+  async function saveIncome(title,chosenDate,{expectedHint=false}={}){
+   await add();
+   await form.locator('.transaction-choices button').filter({has:page.getByText(t('Income'),{exact:true})}).click();
+   const date=form.locator('.money-date-field');
+   await date.waitFor();
+   assert.equal(await date.locator('.money-date-hint').isVisible(),expectedHint);
+   if((await date.locator('[name=date]').inputValue())!==chosenDate){
+    await date.getByRole('button',{name:t('Pick a date'),exact:true}).click();
+    await date.locator('input[type=date]').fill(chosenDate);
+   }
+   await form.locator('[name=title]').fill(title);
+   await form.locator('[name=amount]').fill('25');
+   assert.equal(await form.getByRole('alert').count(),0);
+   const saved=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname==='/api/entries');
+   await form.locator('.modal-footer .primary').click();
+   assert.equal((await saved).status(),201);
+   await form.waitFor({state:'hidden'});
+   assert.equal(records.entries.find(entry=>entry.title===title)?.date,chosenDate);
+  }
+
+  await startScenario('2026-11-30');
+  for(const day of ['01','08','15','22','29'])await saveIncome('Weekly income '+day,'2026-11-'+day);
+  assert.equal(records.entries.length,5);
+  await startScenario('2026-11-15');
+  await saveIncome('Mid-month income','2026-11-15');
+  await startScenario('2026-11-03');
+  await saveIncome('First income, suggestion left open','2026-11-03',{expectedHint:true});
+
   assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await context.close();
-  records.entries.splice(2);
-  console.log(engine,width,language,'money dates, salary hint, AI report and navigation passed');
+  records.entries.splice(0,records.entries.length,...structuredClone(baseline));
+  console.log(engine,width,language,'money dates, advisory salary hint, income scenarios, and reports passed');
  }
 }finally{
  await browser?.close();

@@ -824,7 +824,7 @@ function EntryModal({data,scan,draftCount,modal,close,error,busy,current,addEntr
  const [payment,setPayment]=useState(null),confirmPayment=useRef(false);
  const categoriesUsed=workspaceMoneyCategories(data);
  const titleField=<Field label={t(type==='income'?'Income source':type==='withdrawal'?'Transfer name':type==='task'?'What would you like to do?':'Name')} name="title" defaultValue={initial.title||''} placeholder={t(type==='income'?'Salary or any money you received':'Give it a name')} required maxLength={160} autoFocus={type!=='expense'}/>;
- const dateField=<MoneyDateField current={current} date={initial.date} language={language} priorMonth={type==='income'?priorMonthIncomeDate(current,data.entries):null}/>;
+ const dateField=<MoneyDateField current={current} date={initial.date} language={language} showSalaryHint={type==='income'&&Boolean(priorMonthIncomeDate(current,data.entries))}/>;
  const financial=['expense','income','opening','withdrawal'].includes(type);
  function submitEntry(event){
   event.preventDefault();
