@@ -111,23 +111,23 @@
 @media(max-width:700px){
  .app-shell.sidebar-closed .sidebar>.companion-dock {
   inset-inline:0;inset-block-end:var(--phone-bar-clearance);inline-size:auto;
-  block-size:var(--phone-launcher-clearance);align-items:flex-end;justify-content:center;
-  padding-inline:var(--space-2);box-sizing:border-box;border-block-start:1px solid var(--border);background:var(--surface);
- }
- .app-shell.sidebar-closed .sidebar>.companion-dock:has(.companion-chat-panel) {
-  background:transparent;border-color:transparent;pointer-events:none;
+  block-size:var(--phone-launcher-clearance);align-items:flex-end;justify-content:flex-end;
+  padding-inline-end:var(--space-3);padding-block-end:var(--space-2);box-sizing:border-box;
+  border-block-start:0;background:transparent;pointer-events:none;
  }
  .app-shell .sidebar>.companion-dock>.companion-launcher {
-  inline-size:64px;block-size:64px;min-block-size:64px;padding:0;
-  justify-content:center;border:1px solid var(--border);border-radius:50%;background:var(--surface);
+  inline-size:56px;block-size:56px;min-block-size:56px;padding:0;
+  justify-content:center;border:0;border-radius:50%;background:transparent;pointer-events:auto;
  }
+ .app-shell .sidebar>.companion-dock>.companion-launcher:hover {background:transparent}
  .app-shell .sidebar>.companion-dock>.companion-launcher .companion-launcher-label {display:none}
  .companion-portrait {
   position:relative;display:grid;flex:none;inline-size:100%;block-size:100%;overflow:hidden;border-radius:50%;
   /* Four frames across, with the portrait showing the upper half of the first frame. */
   background-size:400% 200%;background-position:0 0;background-repeat:no-repeat;
+  filter:drop-shadow(0 4px 10px rgb(0 0 0 / .18));
  }
- .companion-panel-header .companion-header-avatar {inline-size:44px;block-size:44px;border-radius:50%}
+ .companion-panel-header .companion-header-avatar {inline-size:44px;block-size:44px;border-radius:50%;background:transparent}
  .companion-panel-header .companion-header-tagline {display:block;overflow-wrap:anywhere}
  .app-shell .sidebar .companion-chat-panel.companion-redesign {
   pointer-events:auto;

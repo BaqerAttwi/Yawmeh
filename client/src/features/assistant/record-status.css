@@ -10,6 +10,8 @@
  font-size:var(--fs-xs);font-weight:500;line-height:1.35;
 }
 .record-status svg {flex:none}
+button.record-status {min-block-size:44px;cursor:pointer}
+button.record-status:hover {background:var(--surface-2)}
 .record-status[data-record-status="workspace"] {
  background:var(--success-soft);border-color:var(--success);color:var(--text);
 }

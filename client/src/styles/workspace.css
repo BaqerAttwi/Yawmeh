@@ -177,18 +177,33 @@ html:has(.app-shell) {
     --workspace-tabs-inset:calc(env(safe-area-inset-top,0px) + 8px);
     --phone-navigation-size:calc(64px + env(safe-area-inset-bottom,0px));
     --phone-bar-clearance:max(var(--phone-navigation-size),var(--phone-bar-height,0px));
-    --phone-launcher-clearance:0px;
+    --phone-launcher-clearance:26px;
     scroll-padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance));
   }
-  html:has(.app-shell .companion-dock) {--phone-launcher-clearance:calc(64px + var(--space-2) * 2 + 1px)}
-  /* The measured navigation includes the safe-area inset. Reserve the launcher rail, too. */
+  html:has(.app-shell .companion-dock) {--phone-launcher-clearance:calc(56px + var(--space-2) * 2)}
+  /* The measured navigation includes the safe-area inset. Allow for the raised controls. */
   .app-shell main {padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance))}
   .phone-navigation {
     position:fixed;inset-inline:0;inset-block-end:0;z-index:42;display:grid;grid-auto-flow:column;
     grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;min-block-size:var(--phone-navigation-size);
     padding:var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom,0px));
-    border-block-start:1px solid var(--border);background:var(--surface);
+    --phone-add-center:4px;
+    border-block-start:0;background:transparent;isolation:isolate;
   }
+  .phone-navigation::before,.phone-navigation::after {
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  }
+  .phone-navigation::before {
+    inset-block-start:-1px;background:var(--border);
+    -webkit-mask:radial-gradient(circle at 50% calc(var(--phone-add-center) + 1px),transparent 36.6px,var(--black) 37px);
+    mask:radial-gradient(circle at 50% calc(var(--phone-add-center) + 1px),transparent 36.6px,var(--black) 37px);
+  }
+  .phone-navigation::after {
+    background:var(--surface);
+    -webkit-mask:radial-gradient(circle at 50% var(--phone-add-center),transparent 37.6px,var(--black) 38px);
+    mask:radial-gradient(circle at 50% var(--phone-add-center),transparent 37.6px,var(--black) 38px);
+  }
+  .phone-navigation:not(:has(.phone-add))::before,.phone-navigation:not(:has(.phone-add))::after {mask:none;-webkit-mask:none}
   .phone-navigation button {
     min-inline-size:0;min-block-size:52px;display:flex;flex-direction:column;gap:2px;
     padding:2px;border:0;border-radius:var(--radius-sm);background:transparent;
@@ -198,10 +213,24 @@ html:has(.app-shell) {
   .phone-navigation button[aria-current="page"] {background:var(--surface-2);color:var(--text);font-weight:600}
   .phone-navigation [data-phone-page="overview"] {grid-column:1}
   .phone-navigation [data-phone-page="money"] {grid-column:2}
-  .phone-navigation .phone-add {grid-column:3}
+  .phone-navigation .phone-add {
+    grid-column:3;justify-self:center;align-self:start;position:relative;z-index:2;
+    inline-size:60px;block-size:60px;min-block-size:60px;
+    margin-block-start:calc(var(--phone-add-center) - 30px - var(--space-1));
+    display:grid;place-items:center;padding:0;gap:0;border-radius:50%;
+    background:var(--brand);color:var(--on-brand);border:0;box-shadow:0 6px 16px rgb(0 0 0 / .18);
+  }
   .phone-navigation [data-phone-page="tasks"] {grid-column:4}
   .phone-navigation .sidebar-toggle {grid-column:5}
-  .phone-navigation .phone-add svg {background:var(--brand);color:var(--on-brand);padding:3px;box-sizing:content-box;border-radius:50%}
+  .phone-navigation .phone-add svg {inline-size:28px;block-size:28px;color:inherit}
+  .phone-navigation .phone-add:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
+  .phone-navigation .phone-add:disabled {opacity:.5;box-shadow:none}
+  .phone-navigation .phone-add[aria-expanded="true"] svg {transform:rotate(45deg)}
+  @media(prefers-reduced-motion:no-preference) {
+    .phone-navigation .phone-add {transition:transform .18s ease,box-shadow .18s ease}
+    .phone-navigation .phone-add:active {transform:scale(.92)}
+    .phone-navigation .phone-add svg {transition:transform .25s ease}
+  }
   .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance) + var(--space-2))}
 }
 
@@ -210,6 +239,8 @@ html:has(.app-shell) {
 }
 .receipt-scan-panel,.expense-scan {display:grid;gap:var(--space-2);justify-items:start;margin-block-end:var(--space-3)}
 .receipt-scan-panel .companion-tools,.expense-scan .companion-tools {inline-size:100%}
+.receipt-scan-panel .money-review-list {inline-size:100%;margin-block-start:0}
+dialog form[hidden] {display:none}
 .expense-amount-currency {display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,auto);gap:var(--space-3);align-items:end}
 .expense-amount-currency :is(input,select) {min-inline-size:0;inline-size:100%}
 .money-date-field {display:grid;gap:var(--space-2);min-inline-size:0;margin:0;padding:0;border:0}

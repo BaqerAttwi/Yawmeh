@@ -50,8 +50,11 @@ try{
   await page.goto(url);
   const form=page.locator('dialog[open]');
   const draftStatus=form.locator('.modal-heading [data-record-status="draft"]');
-  const savedDraft=t('Saved drafts ({count})',{count:1});
-  const openAdd=()=>page.locator(width===360?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  const savedDraft=t('Saved drafts ({count}) · Review',{count:1});
+  const openAdd=async()=>{
+   await page.locator(width===360?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+   if(width===360)await page.locator('[data-action="more"]').click();
+  };
   await openAdd();
   assert.equal(await draftStatus.count(),0);
   const actions=await form.locator('.transaction-choices strong').allTextContents();
@@ -103,7 +106,7 @@ try{
   await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
   assert.equal(await form.locator('[name=title]').inputValue(),title);
   assert.equal(await form.locator('[name=amount]').inputValue(),'12.5');
-  await form.locator('.modal-heading button').click();
+  await form.locator('.modal-heading button.icon-button').click();
   assert.equal(records.entries.filter(entry=>entry.title===title).length,0);
   await openAdd();
   await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
@@ -111,12 +114,12 @@ try{
   await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
   await page.keyboard.press('Escape');
   await page.reload();
-  if(width<=700)await page.locator('.sidebar-toggle').click();
-  await page.locator('.sidebar').getByRole('button',{name:'Money',exact:true}).click();
+  if(width<=700)await page.locator('[data-phone-page="money"]').click();
+  else await page.locator('.sidebar [data-tour="nav-money"]').click();
   const finish=t('Finish scanned receipt ({count})',{count:1});
   const queue=page.locator('.money-review').filter({hasText:t('Needs review')});
   const receipts=page.locator('.money-review').filter({hasText:finish});
-  await receipts.locator('summary').click();
+  assert.equal(await receipts.getAttribute('open'),'');
   assert.equal(await queue.getByText('Old Other expense',{exact:true}).count(),0);
   await receipts.getByRole('button',{name:t('Review receipt'),exact:true}).click();
   await draftStatus.getByText(savedDraft,{exact:true}).waitFor();
@@ -202,6 +205,7 @@ try{
 
   if(width===360){
    await page.locator('.phone-add').click();
+   await page.locator('[data-action="more"]').click();
    assert.equal(await draftStatus.count(),0);
    await form.getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
   }else{

@@ -104,6 +104,8 @@ try{
     await context.setOffline(true);
     if(width<=700){
      await page.locator('.phone-add').click();
+
+     await page.locator('[data-action="more"]').click();
      await page.locator('.quick-add-dialog').getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
     }else await page.getByRole('button',{name:t('Log expense'),exact:true}).click();
     const dialog=page.getByRole('dialog');

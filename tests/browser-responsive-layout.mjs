@@ -140,6 +140,7 @@ try {
    assert.equal(await page.locator('.topbar .breadcrumb').isVisible(),false);
    await check('Phone navigation','.phone-navigation');
    await page.locator('.phone-add').click();
+   await page.locator('[data-action="more"]').click();
    const quickAdd=page.getByRole('dialog',{name:t('Quick add')});
    await quickAdd.getByRole('button',{name:new RegExp(t('Add task'))}).waitFor();
    await page.keyboard.press('Escape');
@@ -157,7 +158,7 @@ try {
     await img.decode();
     return [new URL(img.src).pathname,img.naturalWidth,css.backgroundSize,css.backgroundPosition.split(' ').map(parseFloat),css.animationName];
    })]);
-   assert.deepEqual([size.width,size.height],[64,64]);
+   assert.deepEqual([size.width,size.height],[56,56]);
    assert.deepEqual(art,[`/characters/${look}-wave.webp`,768,'400% 200%',[0,0],'none']);
    assert.equal(await portrait.evaluate(element=>getComputedStyle(element,'::after').animationName),'none');
    await page.emulateMedia({reducedMotion:'no-preference'});
@@ -218,6 +219,7 @@ try {
      assert.equal(await page.locator('.today-actions').evaluate(node=>getComputedStyle(node).marginBlockStart),'0px');
      await page.locator('.phone-navigation').getByRole('button',{name:t('Home'),exact:true}).waitFor();
      await page.locator('.phone-add').click();
+     await page.locator('[data-action="more"]').click();
      const menu=page.locator('.quick-add-dialog[open]');
      await menu.waitFor();
      assert.equal(await menu.locator('.transaction-choices strong').first().textContent(),t('Scan receipt'));

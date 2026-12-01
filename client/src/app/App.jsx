@@ -23,7 +23,8 @@ import {moneyCategories} from '../features/money/MoneyCategoryField.jsx';
 import {ReceiptSplits,prepareReceiptLines} from '../features/money/ReceiptSplits.jsx';
 import {WorkspaceTabs} from '../components/WorkspaceTabs.jsx';
 import {budgetSpending,entryCategories,workspaceMoneyCategories} from '../../../shared/expense-splits.js';
-import {MoneyReviewQueue} from '../features/money/MoneyReviewQueue.jsx';
+import {PhoneQuickActions} from '../components/PhoneQuickActions.jsx';
+import {MoneyReviewQueue,ReceiptDraftList} from '../features/money/MoneyReviewQueue.jsx';
 import {TransactionRegister} from '../features/money/TransactionRegister.jsx';
 import {receiptDrafts,removeReceiptDraft,storeReceiptDraft} from '../lib/receipt-review.js';
 import {MonthlyMoney} from '../features/money/MonthlyMoney.jsx';
@@ -598,9 +599,12 @@ function Workspace({session}){
    const {name,icon:Icon}=pages[key];
    return <button type="button" data-phone-page={key} aria-current={page===key?'page':undefined} onClick={()=>go(key)}><Icon size={20} aria-hidden="true"/><span>{t(key==='overview'?'Home':name)}</span></button>;
  }
- function quickAdd(){
-   if(can('money'))open(can('tasks')?'quickChoice':'transactionChoice',{},language==='ar'?'ar':'en',undefined,{});
-   else if(can('tasks'))open('task',{due:current},language==='ar'?'ar':'en',undefined,{});
+ const draftOptions={drafts:receiptQueue,busy:busy||needsRefresh,onReceipt:reviewReceiptDraft,onDiscard:discardReceiptDraft};
+ function quickAdd(action){
+   const entryLanguage=language==='ar'?'ar':'en';
+   if(['scan','drafts','more'].includes(action)){
+     open(can('tasks')?'quickChoice':'transactionChoice',{quickPanel:action},entryLanguage,undefined,{});
+   }else open(action,action==='task'?{due:current}:{},entryLanguage,undefined,{});
  }
  function addReportRecord(area,report){
    const type=area==='tasks'?'task':({subscriptions:'subscription',items:'item',budgets:'budget'}[report]||'transactionChoice');
@@ -642,7 +646,7 @@ function Workspace({session}){
  {isPhone&&<nav ref={phoneNavigation} className="phone-navigation" aria-label={t('Phone navigation')}>
    {phonePage('overview')}
    {can('money')&&phonePage('money')}
-   {(can('money')||can('tasks'))&&<button type="button" className="phone-add" data-tour={isToday?'today-add':undefined} disabled={busy||needsRefresh} onClick={quickAdd}><Plus size={22} aria-hidden="true"/><span>{t('Add')}</span></button>}
+   {(can('money')||can('tasks'))&&<PhoneQuickActions language={language} money={can('money')} tasks={can('tasks')} canCheckScan={mode==='live'&&!offline&&can('money')} draftCount={receiptQueue.length} disabled={busy||needsRefresh} tour={isToday?'today-add':undefined} onChoose={quickAdd}/>}
    {can('tasks')&&phonePage('tasks')}
    <button type="button" ref={navigationToggle} className="sidebar-toggle" aria-label={t('Open navigation')} aria-current={page==='reports'?'page':undefined} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}><MoreHorizontal size={20} aria-hidden="true"/><span>{t('More')}</span></button>
  </nav>}
@@ -772,14 +776,18 @@ function Workspace({session}){
 
  {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides language={language||document.documentElement.lang} can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager language={language} mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(['transactionChoice','quickChoice'].includes(modal?.type))?<TransactionChoice scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} withMoney={can('money')} withTask={modal.type==='quickChoice'} draftCount={receiptQueue.length} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal draftCount={receiptQueue.length} key={modal.type+(modal.initial?.receipt?.draftId??(modal.initial?.receipt?'-receipt':''))} scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} data={data} modal={modal} onIncome={()=>open('income',{},modal.language)} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(['transactionChoice','quickChoice'].includes(modal?.type))?<TransactionChoice scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} withMoney={can('money')} withTask={modal.type==='quickChoice'} initialPanel={modal.initial.quickPanel} draftOptions={draftOptions} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal draftOptions={draftOptions} key={modal.type+(modal.initial?.receipt?.draftId??(modal.initial?.receipt?'-receipt':''))} scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} data={data} modal={modal} onIncome={()=>open('income',{},modal.language)} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
-function TransactionChoice({language,withTask,withMoney=true,scan,draftCount,onChoose,onClose}){
+function TransactionChoice({language,withTask,withMoney=true,scan,draftOptions,initialPanel,onChoose,onClose}){
  const t=workspaceText(language);
- const dialog=useRef(null),scanToggle=useRef(null),back=useRef(null);
- const [showScan,setShowScan]=useState(false);
+ const dialog=useRef(null),scanToggle=useRef(null),back=useRef(null),returnFocus=useRef(null);
+ const [panel,setPanel]=useState(initialPanel);
  useEffect(()=>{dialog.current.showModal();},[]);
- function toggleScan(next){setShowScan(next);requestAnimationFrame(()=>{(next?back:scanToggle).current?.focus();});}
+ function switchPanel(next,trigger){
+  if(trigger)returnFocus.current=trigger;
+  setPanel(next);
+  requestAnimationFrame(()=>{(next?back.current:returnFocus.current||scanToggle.current||dialog.current?.querySelector('.transaction-choices button'))?.focus();});
+ }
  const choices=withMoney?[
   ['expense','Expense','Record something you paid for.',ShoppingBag],
   ['subscription','Bill or subscription','Track a bill or recurring payment.',Repeat],
@@ -789,11 +797,12 @@ function TransactionChoice({language,withTask,withMoney=true,scan,draftCount,onC
  ]:[];
  return <dialog ref={dialog} className={withTask?'quick-add-dialog':undefined} dir={language==='ar'?'rtl':'ltr'} aria-labelledby="transaction-choice-title" onCancel={event=>{event.preventDefault();onClose();}}>
   <div className="modal-heading">
-   <div className="record-status-heading"><h2 id="transaction-choice-title">{t(showScan?'Scan receipt':withTask?'Quick add':'Add transaction')}</h2><RecordStatus language={language} draftCount={draftCount}/></div>
+   <div className="record-status-heading"><h2 id="transaction-choice-title">{t(panel==='drafts'?'Saved receipt drafts':panel==='scan'?'Scan receipt':withTask?'Quick add':'Add transaction')}</h2><RecordStatus language={language} draftCount={draftOptions.drafts.length} onReview={event=>switchPanel('drafts',event.currentTarget)}/></div>
    <button type="button" className="icon-button" aria-label={t("Close transaction options")} onClick={onClose}><X size={20}/></button>
   </div>
-  {showScan&&scan?<div className="receipt-scan-panel"><button ref={back} type="button" className="secondary" onClick={()=>toggleScan(false)}>{t('Back')}</button>{scan(language)}</div>:<div className="transaction-choices">
-   {scan&&<button ref={scanToggle} type="button" className="secondary" onClick={()=>toggleScan(true)}><Camera size={20} aria-hidden="true"/><span><strong>{t('Scan receipt')}</strong></span></button>}
+  {panel==='drafts'||panel==='scan'&&scan?<div className="receipt-scan-panel"><button ref={back} type="button" className="secondary" onClick={()=>switchPanel(null)}>{t('Back')}</button>
+    {panel==='drafts'?<ReceiptDraftList {...draftOptions} language={language}/>:scan(language)}</div>:<div className="transaction-choices">
+   {scan&&<button ref={scanToggle} type="button" className="secondary" onClick={event=>switchPanel('scan',event.currentTarget)}><Camera size={20} aria-hidden="true"/><span><strong>{t('Scan receipt')}</strong></span></button>}
    {withTask&&<button type="button" className="secondary" onClick={()=>onChoose('task',{},language)}><CheckSquare size={20} aria-hidden="true"/><span><strong>{t('Add task')}</strong><small>{t('Add something to your task list.')}</small></span></button>}
    {choices.map(([type,label,description,Icon])=><button key={type} type="button" className="secondary" onClick={()=>onChoose(type)}>
     <Icon size={20} aria-hidden="true"/><span><strong>{t(label)}</strong><small>{t(description)}</small></span>
@@ -802,8 +811,15 @@ function TransactionChoice({language,withTask,withMoney=true,scan,draftCount,onC
  </dialog>;
 }
 
-function EntryModal({data,scan,draftCount,modal,close,error,busy,current,addEntry,add,renew,balance,settings,taskCategories,recategorize,onIncome}){
+function EntryModal({data,scan,draftOptions,modal,close,error,busy,current,addEntry,add,renew,balance,settings,taskCategories,recategorize,onIncome}){
  const [look]=useCompanionLook();
+ const [showDrafts,setShowDrafts]=useState(false);
+ const draftBack=useRef(null),draftToggle=useRef(null);
+ function toggleDrafts(next,trigger){
+  if(trigger)draftToggle.current=trigger;
+  setShowDrafts(next);
+  requestAnimationFrame(()=>{(next?draftBack.current:draftToggle.current||dialog.current?.querySelector('[name=amount]'))?.focus();});
+ }
  const [language,setLanguage]=useState(modal.language||'en');const t=text=>formText(text,language);
  const {type,initial,review}=modal;
  const viewport=useRecordReviewViewport();
@@ -856,7 +872,7 @@ function EntryModal({data,scan,draftCount,modal,close,error,busy,current,addEntr
   const table={item:'items',budget:'budgets',subscription:'subscriptions'}[type];
   return add(table,{...value,...(type==='budget'?{category:value.category||null}:{}),amount:Number(value.amount)});
  }
- return <dialog className={review?"record-review-dialog"+(viewport?" record-review-keyboard":""):undefined} style={review&&viewport||undefined} dir={language==='ar'?'rtl':'ltr'} lang={language} ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="modal-heading"><div><span className="eyebrow">{t("YOUR EVERYDAY, ORGANIZED")}</span><div className="record-status-heading"><h2>{t(labels[type])}</h2>{type==='expense'?<RecordStatus language={language} draftCount={draftCount}/>:review&&<RecordStatus language={language}/>}</div></div><button className="icon-button" onClick={close} disabled={busy} aria-label={t("Close dialog")}><X size={20}/></button></div><div className="entry-language-switch" role="group" aria-label="Form language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" aria-pressed={language==='ar'} onClick={()=>setLanguage('ar')}>عربي</button></div><CreationGuide key={type} kind={type} language={language}/>{type==='expense'&&!initial.receipt&&scan&&<div className="expense-scan"><button type="button" className="secondary" aria-expanded={showScan} onClick={()=>setShowScan(value=>!value)}><Camera size={16} aria-hidden="true"/>{workspaceText(language)('Scan receipt')}</button>{showScan&&scan(language)}</div>}<form onSubmit={submitEntry} onChange={()=>{if(payment)setPayment(null);}}>
+ return <dialog className={review?"record-review-dialog"+(viewport?" record-review-keyboard":""):undefined} style={review&&viewport||undefined} dir={language==='ar'?'rtl':'ltr'} lang={language} ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="modal-heading"><div><span className="eyebrow">{t("YOUR EVERYDAY, ORGANIZED")}</span><div className="record-status-heading"><h2>{t(labels[type])}</h2>{type==='expense'?<RecordStatus language={language} draftCount={draftOptions.drafts.length} onReview={event=>toggleDrafts(true,event.currentTarget)}/>:review&&<RecordStatus language={language}/>}</div></div><button className="icon-button" onClick={close} disabled={busy} aria-label={t("Close dialog")}><X size={20}/></button></div><div className="entry-language-switch" role="group" aria-label="Form language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" aria-pressed={language==='ar'} onClick={()=>setLanguage('ar')}>عربي</button></div>{!showDrafts&&<CreationGuide key={type} kind={type} language={language}/>}{showDrafts&&<div className="receipt-scan-panel"><button ref={draftBack} type="button" className="secondary" onClick={()=>toggleDrafts(false)}>{workspaceText(language)('Back')}</button><ReceiptDraftList {...draftOptions} language={language} onReceipt={draft=>{setShowDrafts(false);draftOptions.onReceipt(draft);}}/></div>}{!showDrafts&&type==='expense'&&!initial.receipt&&scan&&<div className="expense-scan"><button type="button" className="secondary" aria-expanded={showScan} onClick={()=>setShowScan(value=>!value)}><Camera size={16} aria-hidden="true"/>{workspaceText(language)('Scan receipt')}</button>{showScan&&scan(language)}</div>}<form hidden={showDrafts} onSubmit={submitEntry} onChange={()=>{if(payment)setPayment(null);}}>
  {type==='expense'&&data.entries.every(entry=>entry.voided_on||entry.type==='opening')&&<div className="form-hint"><p>{t("Record what you have first, like salary or cash in hand, so Yawmeh knows what you can spend.")}</p><button type="button" className="secondary" disabled={busy} onClick={onIncome}>{t("Add income")}</button></div>}
  {type==='renew'?<><div className="info-note">{language==='ar'?<>{initial.title}: المبلغ المخطّط {money(cents(initial.amount))} USD. سجّل المبلغ الفعلي تحت. التجديد بينتقل من <bdi>{friendlyDate(initial.renewal,current,language)}</bdi> إلى <bdi>{friendlyDate(nextRenewal(initial.renewal,initial.cycle),current,language)}</bdi>.</>:<>{initial.title} is planned at {money(cents(initial.amount))} USD. Enter the actual payment below. This advances renewal from {friendlyDate(initial.renewal,current,language)} to {friendlyDate(nextRenewal(initial.renewal,initial.cycle),current,language)}.</>}</div><CurrencyFields language={language} settings={settings} currency={entryCurrency} setCurrency={setEntryCurrency}/><Field key={entryCurrency} label={t(`Amount paid (${entryCurrency})`)} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={entryCurrency==='USD'?initial.amount:''} required/></>:type==='taskCategory'?<><p className="category-edit-title">{initial.title}</p><TaskCategoryField language={language} categories={taskCategories} value={taskCategory(initial)}/></>:<> {type==='expense'&&<CurrencyFields language={language} settings={settings} currency={entryCurrency} setCurrency={setEntryCurrency} compact requireChoice={!!initial.receipt} afterAmount={dateField} amountField={<Field label={t(entryCurrency?`Amount (${entryCurrency})`:'Amount')} name="amount" type="number" min="0.01" step="0.01" max="999999999" defaultValue={initial.amount||''} onInput={initial.receipt?event=>setReceiptTotal(event.currentTarget.value):undefined} required autoFocus/>}/>}{!financial&&titleField}
  {type==='task'&&<Field language={language} label={t("Due date")} name="due" type="date" defaultValue={initial.due||current} required/>}

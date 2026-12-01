@@ -18,10 +18,9 @@
 }
 
 .assistant-icon[data-look="logo"] {
-  border: 3px solid transparent;
+  border: 0;
   border-radius: 50%;
-  background:
-    var(--surface-2);
+  background: transparent;
   color: var(--text);
 }
 
@@ -63,4 +62,9 @@
   width: auto;
   height: auto;
   background: transparent;
+}
+
+.companion-header-avatar .assistant-icon[data-look] {
+  background: transparent;
+  border-color: transparent;
 }

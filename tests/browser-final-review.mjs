@@ -135,12 +135,12 @@ try{
    await page.locator('.report-details>summary').click();
    const detail=page.locator('.report-details'),report=detail.locator('.money-period-summary');
    await detail.locator('select').first().selectOption('cash-flow');
-   await detail.getByRole('combobox',{name:'Report currency'}).selectOption('LBP');
+   await detail.getByRole('combobox',{name:t('Report currency')}).selectOption('LBP');
    await report.getByRole('heading',{name:/LBP/}).waitFor();
    await fits('Reports cash flow',report);
    await within('report amount',report.locator('dd').first(),report);
    await detail.locator('select').first().selectOption('budgets');
-   await detail.getByRole('combobox',{name:'Period',exact:true}).selectOption('last-month');
+   await detail.getByRole('combobox',{name:t('Period'),exact:true}).selectOption('last-month');
    await fits('Reports budget summary',report);
    await within('budget report title',report.locator('.report-period-budget-title'),report);
    await fits('reports budget table',detail.locator('.report-table-wrap'));
@@ -168,6 +168,7 @@ try{
    }
    if(mobile){
     await page.locator('.phone-add').click();
+    await page.locator('[data-action="more"]').click();
     await fits('phone Quick Add',form);
     await form.getByRole('button',{name:new RegExp(t('Expense'))}).click();
    }else{
@@ -176,7 +177,7 @@ try{
    }
    await fits('Quick Add form',form);
    await within('Quick Add confirmation',form.locator('.modal-footer .primary'),form);
-   await form.locator('.modal-heading button').click();
+   await form.locator('.modal-heading button.icon-button').click();
 
    await companionAdd();
    const png=await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
@@ -185,12 +186,11 @@ try{
    assert.equal(await form.locator('[name=title]').inputValue(),longTitle);
    assert.equal(await form.locator('[name=amount]').inputValue(),'987654321');
    await within('receipt confirmation',form.locator('.modal-footer .primary'),form);
-   await form.locator('.modal-heading button').click();
+   await form.locator('.modal-heading button.icon-button').click();
    await go('Money');
-   await page.locator('.money-review>summary').click();
-   const receipt=page.locator('.money-review-row').filter({hasText:longTitle}).first();
+   const receipt=page.locator('.money-review[open] .money-review-row').filter({hasText:longTitle}).first();
    await fits('long receipt title',receipt);
-   await within('receipt title status',receipt.locator('.record-status'),receipt);
+   await within('receipt title',receipt.locator('strong'),receipt);
    const moneyTab=name=>page.getByRole('group',{name:t('Money views')}).getByRole('button',{name:t(name),exact:true}).click();
    await moneyTab('Goals');
    const forecast=page.locator('section.card').filter({has:page.getByRole('heading',{name:t('When could you reach your goals?'),exact:true})});
@@ -205,14 +205,14 @@ try{
    const next=page.locator('.today-next-empty');
    await next.getByRole('button',{name:t('Add task'),exact:true}).click();
    await form.waitFor();
-   await form.locator('.modal-heading button').click();
+   await form.locator('.modal-heading button.icon-button').click();
    await tab('Dashboard');
    await fits('empty Dashboard',dashboard);
    await dashboard.getByText(t('No limit'),{exact:true}).waitFor();
    assert.equal(await page.locator('.budget-notice').count(),0);
    await tab('Weekly review');
    await fits('empty Weekly review',weeklySummary);
-   await page.getByText('No purchases recorded this week.',{exact:true}).waitFor();
+   await page.getByText(t('No purchases recorded this week.'),{exact:true}).waitFor();
    await go('Reports');
    await page.getByText(t('No income or expenses recorded for this period.'),{exact:true}).waitFor();
    await fits('empty Reports',page.locator('.report-overview'));

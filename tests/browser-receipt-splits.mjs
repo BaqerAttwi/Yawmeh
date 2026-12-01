@@ -78,11 +78,13 @@ try{
    else await page.locator('.sidebar').getByRole('button',{name,exact:true}).click();
   }
   await page.locator(width<=700?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  if(width<=700)await page.locator('[data-action="more"]').click();
   await form.locator('.transaction-choices button').filter({has:page.getByText(t('Expense'),{exact:true})}).click();
   assert.equal(await form.locator('.expense-amount-currency [name=currency]').inputValue(),'LBP');
   await page.keyboard.press('Escape');
   await form.waitFor({state:'hidden'});
   await page.locator(width<=700?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  if(width<=700)await page.locator('[data-action="more"]').click();
   const firstAction=form.locator('.transaction-choices button').first();
   assert.equal((await firstAction.innerText()).trim(),scanButton);
   await firstAction.click();
@@ -161,6 +163,7 @@ try{
   await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
   if(width<=700){
    await page.locator('.phone-add').click();
+   await page.locator('[data-action="more"]').click();
    await form.locator('.transaction-choices button').filter({has:page.getByText(t('Expense'),{exact:true})}).click();
   }else await page.locator('.today-actions .button-row').getByRole('button',{name:t('Log expense'),exact:true}).click();
   assert.equal(await form.locator('.expense-amount-currency [name=currency]').inputValue(),'USD');

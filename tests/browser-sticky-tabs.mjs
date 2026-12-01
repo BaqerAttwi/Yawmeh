@@ -48,7 +48,7 @@ try{
   await launcher.locator('.assistant-icon-logo').waitFor();
   if(width<=700){
    const box=await launcher.boundingBox();
-   assert.deepEqual([box.width,box.height],[64,64]);
+   assert.deepEqual([box.width,box.height],[56,56]);
   }
   await launcher.click();
   await learn.waitFor();

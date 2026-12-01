@@ -33,7 +33,10 @@ try{
   await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
   await page.goto(url);
   const form=page.locator('dialog[open]');
-  const add=()=>page.locator(width===360?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+  const add=async()=>{
+   await page.locator(width===360?'.phone-add':'.today-actions [data-tour="today-add"]').click();
+   if(width===360)await page.locator('[data-action="more"]').click();
+  };
   for(const name of ['Income','Savings you already have','Withdraw from savings','Expense']){
    await add();
    await form.locator('.transaction-choices button').filter({has:page.getByText(t(name),{exact:true})}).click();
@@ -73,7 +76,7 @@ try{
   }
   if(width===360){
    const navigation=page.locator('.phone-navigation');
-   assert.deepEqual(await navigation.locator('button span').allTextContents(),['Home','Money','Add','Tasks','More'].map(label=>t(label)));
+   assert.deepEqual(await navigation.locator(':scope>button').evaluateAll(buttons=>buttons.map(button=>button.classList.contains('phone-add')?button.getAttribute('aria-label'):button.textContent)),['Home','Money','Add','Tasks','More'].map(label=>t(label)));
    const centers=await navigation.locator('button').evaluateAll(buttons=>buttons.map(button=>{
     const {x,width}=button.getBoundingClientRect();return x+width/2;
    }));
