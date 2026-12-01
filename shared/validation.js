@@ -11,7 +11,7 @@ const entryNote=z.string().trim().max(2000);
 const expenseSplit=z.object({title:text,amount:money,category:category.unwrap()}).strict();
 const splitEdit=expenseSplit.omit({amount:true}).extend({line:z.number().int().min(1).max(maxReceiptLines)});
 export const entryDetailsSchema=z.object({
- title:text,category:category.unwrap(),note:entryNote,
+ title:text,category:category.unwrap(),note:entryNote,date:date.optional(),
  splits:z.array(splitEdit).min(1).max(maxReceiptLines)
   .refine(lines=>new Set(lines.map(line=>line.line)).size===lines.length,'Receipt items must be unique.').optional(),
 }).strict();

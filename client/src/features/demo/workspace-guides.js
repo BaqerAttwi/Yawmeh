@@ -86,13 +86,13 @@ export const workspaceGuides=[
   ['Open Money → Transactions and set the date range. Use search and the transaction type filter to find a record.','افتح «المال» ← «المعاملات» وحدّد الفترة. استعمل البحث ونوع المعاملة لتلاقي السجل.'],
   ['Use the currency summary to compare spending, savings and balances. Open the balance breakdown on Today to check where the numbers come from.','استعمل ملخّص العملات لتقارن الإنفاق والمدّخرات والأرصدة. افتح تفاصيل الرصيد بصفحة اليوم لتعرف من وين إجت الأرقام.'],
  ]},
- {id:'reverse',group:'money',needs:'money',title:['Correct a wrong amount, currency or date','صحّح مبلغ أو عملة أو تاريخ غلط'],match:/revers|undo.*transaction|wrong.*(?:amount|currency|date)|(?:edit|correct|change|fix).*(?:amount|currency|date).*(?:transaction|expense)|(?:مبلغ|عملة|تاريخ).*غلط|اعكس.*معاملة/u,where:overview('history'),steps:[
+ {id:'reverse',group:'money',needs:'money',title:['Correct a wrong amount or currency','صحّح مبلغ أو عملة غلط'],match:/revers|undo.*transaction|wrong.*(?:amount|currency)|(?:edit|correct|change|fix).*(?:amount|currency).*(?:transaction|expense)|(?:مبلغ|عملة).*غلط|اعكس.*معاملة/u,where:overview('history'),steps:[
   ['Find the transaction in History, choose Cancel and re-enter and write a correction reason.','لاقِ المعاملة بالسجل، اختار «ألغي وسجّل من جديد» واكتب السبب.'],
   ['Confirm the reversal and record the corrected transaction with the right amount, currency and date.','أكّد التراجع وسجّل المعاملة من جديد بالمبلغ والعملة والتاريخ الصح.'],
  ]},
- {id:'edit-transaction',group:'money',needs:'money',title:['Edit a transaction name, category or note','عدّل اسم معاملة أو فئتها أو ملاحظتها'],match:/(?:edit|rename|fix|change).*(?:transaction|expense|purchase|merchant|payee)|(?:transaction|expense).*(?:name|note|details)|(?:عدل|غير).*(?:معاملة|مصروف)/u,where:money('transactions'),steps:[
+ {id:'edit-transaction',group:'money',needs:'money',title:['Edit a transaction name, date, category or note','عدّل اسم معاملة أو تاريخها أو فئتها أو ملاحظتها'],match:/(?:edit|rename|fix|change).*(?:transaction|expense|purchase|merchant|payee)|(?:transaction|expense).*(?:name|date|note|details)|wrong.*date|(?:عدل|غير).*(?:معاملة|مصروف)|تاريخ.*غلط/u,where:money('transactions'),steps:[
   ['Find the row in Money → Transactions and choose Edit transaction.','لاقِ السطر بـ«المال» ← «المعاملات»، وكبس «عدّل المعاملة».'],
-  ['Change the name, category or note, then choose Save changes. For a wrong amount, currency or date, use the correction action in History.','غيّر الاسم أو الفئة أو الملاحظة واحفظ. إذا المبلغ أو العملة أو التاريخ غلط، استعمل التصحيح بالسجل.'],
+  ['Change the name, date, category or note, then choose Save changes. For a wrong amount or currency, use the correction action in History.','غيّر الاسم أو التاريخ أو الفئة أو الملاحظة واحفظ. إذا المبلغ أو العملة غلط، استعمل التصحيح بالسجل.'],
  ]},
  {id:'shortcut',group:'money',needs:'money',title:['Save a reusable purchase and log it again','احفظ عنصر وسجّل شراءه من جديد'],match:/saved item|reusable|purchase shortcut|frequent item|عناصر|عملية متكررة/u,where:money('items','add-item'),
   steps:form(['Open Money → Items and choose New item.','افتح «المال» ← «العناصر» وكبس «عنصر جديد».'],'item')},

@@ -16,12 +16,13 @@ export function mountInsights(app,db,transaction){
     });
   }
   app.patch('/api/entries/:id/details',requireAccess('money'),async(req,res)=>{
-    const {title,category,note,reviewed,splits}=entryReviewSchema.parse(req.body);
+    const {title,category,note,date,reviewed,splits}=entryReviewSchema.parse(req.body);
+    if(date&&date>today(process.env.TIMEZONE||'Asia/Beirut'))throw new PlannerError('Transactions cannot be dated in the future.');
     const clearReview=reviewed===true||category!=='Other';
     const id=Number(req.params.id);
     await transaction(req.user.id,async connection=>{
-      const [result]=await connection.query('UPDATE entries SET title=?,category=?,note=?,reviewed=IF(?,TRUE,reviewed),category_review_requested=IF(?,FALSE,category_review_requested) WHERE id=? AND user_id=? AND voided_on IS NULL',
-        [title,category,note,reviewed===true,clearReview,id,req.user.id]);
+      const [result]=await connection.query('UPDATE entries SET title=?,category=?,note=?,date=COALESCE(?,date),reviewed=IF(?,TRUE,reviewed),category_review_requested=IF(?,FALSE,category_review_requested) WHERE id=? AND user_id=? AND voided_on IS NULL',
+        [title,category,note,date??null,reviewed===true,clearReview,id,req.user.id]);
       if(!result.affectedRows)throw new PlannerError('Active record not found.',404);
       if(!splits)return;
       const [existing]=await connection.query('SELECT line_number FROM entry_splits WHERE entry_id=? AND line_number IN (?)',[id,splits.map(item=>item.line)]);

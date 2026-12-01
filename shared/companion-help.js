@@ -42,8 +42,8 @@ const topics=[
  {
   id:'ledger',access:'money',
   match:/\b(?:amount|currency|date|total)\b.*\b(?:wrong|mistake)\b.*\b(?:saved|transaction|expense|payment)\b|\b(?:wrong|correct|edit|fix|change|mistake)\b.*\b(?:amount|currency|date|total)\b.*\b(?:saved|transaction|expense|payment)\b|\b(?:saved|transaction|expense|payment)\b.*\b(?:wrong|correct|edit|fix|change|mistake)\b.*\b(?:amount|currency|date|total)\b|(?:مبلغ|عملة|تاريخ).*(?:معاملة|عملية|مصروف).*(?:غلط|خطا)|(?:صحح|عدل).*(?:مبلغ|عملة|تاريخ).*(?:معاملة|عملية|مصروف)/u,
-  en:'For a saved transaction with the wrong amount, currency, or date, go to Overview → History. Find it, use Cancel and re-enter, and enter a reason. Then record the corrected transaction. History keeps the original and its reversal reason.',
-  ar:'إذا المبلغ أو العملة أو التاريخ غلط بمعاملة محفوظة، روح على نظرة عامة ← السجل. لقّي المعاملة واختار «ألغي وسجّل من جديد» واكتب السبب. بعدين سجّل المعاملة الصحيحة. السجل بيحتفظ بالعملية الأصلية وسبب العكس.',
+  en:'To fix the date of a saved transaction, choose Edit transaction in Money → Transactions or in History. For the wrong amount or currency, open Overview → History, choose Cancel and re-enter, and give a reason. History keeps the original and the reason.',
+  ar:'لتصلّح تاريخ معاملة محفوظة، اضغط «عدّل المعاملة» بالمال ← المعاملات أو بالسجل. إذا المبلغ أو العملة غلط، افتح نظرة عامة ← السجل، اختار «ألغي وسجّل من جديد» واكتب السبب. السجل بيحتفظ بالمعاملة الأصلية والسبب.',
  },
  {
   id:'categories',access:'money',
@@ -54,8 +54,8 @@ const topics=[
  {
   id:'edit',access:'money',
   match:/^(?:edit|correct) transactions?$|\b(?:how|where|can i|can you|help me)\b.*\b(?:edit|rename|correct|change|fix)\b.*\b(?:transaction|expense|purchase|merchant|payee|payment)\b|\b(?:transaction|expense|purchase) (?:name|note|details)\b.*\bwrong\b|\bwrong (?:name|category|note)\b.*\b(?:expense|transaction|purchase)\b|(?:كيف|وين|فيني).*(?:عدل|غير|صحح|سمي).*(?:معاملة|عملية|مصروف|عملية شراء)|\b(?:kif|wein).*(?:edit|rename|ghayyer).*(?:transaction|expense|masrouf)\b/u,
-  en:'Open Money → Transactions, find the row, and choose Edit transaction. You can fix the name, category, or note, then select Save changes. The same action is available in Overview → History. For the wrong amount, currency, or date, use Cancel and re-enter in History, then enter the corrected record.',
-  ar:'افتح المال ← المعاملات واضغط عدّل المعاملة على السطر المطلوب. فيك تصلّح الاسم أو الفئة أو الملاحظة، وبعدين تضغط احفظ التعديلات. نفس الخيار موجود بـ نظرة عامة ← السجل. إذا الغلط بالمبلغ أو العملة أو التاريخ، اعكس المعاملة بالسجل وسجّلها من جديد.',
+  en:'Open Money → Transactions, find the row, and choose Edit transaction. You can fix the name, date, category, or note, then select Save changes. The same action is available in Overview → History. To correct an amount or currency, use Cancel and re-enter in History.',
+  ar:'افتح المال ← المعاملات واضغط «عدّل المعاملة» عالسطر المطلوب. فيك تصلّح الاسم أو التاريخ أو الفئة أو الملاحظة، وبعدين تضغط «احفظ التعديلات». نفس الخيار موجود بنظرة عامة ← السجل. لتصلّح مبلغ أو عملة، اختار «ألغي وسجّل من جديد» بالسجل.',
  },
  {
   id:'monthly',access:'money',

@@ -9,6 +9,7 @@ import {memoryDatabase} from '../helpers/memory-db.js';
 import {balances} from '../../shared/domain.js';
 import {nativeEntries} from '../../shared/currency.js';
 import {expenseAllocations} from '../../shared/expense-splits.js';
+import {buildWorkspaceReport} from '../../shared/workspace-reports.js';
 
 async function fixture(t) {
   const password='correct horse battery staple';
@@ -137,6 +138,37 @@ test('transaction detail edits validate fields and preserve ledger values',async
  assert.equal(f.records.entries[0].reviewed,true);
  f.records.entries[0].voided_on='2026-11-11';
  assert.equal((await edit(20,maya,details)).status,404);
+});
+test('editing a transaction date moves it between report months without changing its balance',async t=>{
+ const f=await fixture(t),cookie=await f.login('maya@test.local'),user=f.users[2];
+ const entry=f.records.entries[0];
+ Object.assign(entry,{date:'2025-11-30',currency:'LBP',amount:895000,saved:179000,exchange_rate:89500,
+  rate_snapshot:{USD:{rate:1},LBP:{rate:89500}},category:'Work',note:''});
+ const original=structuredClone(entry);
+ const balance=balances(f.records.entries,'LBP');
+ const totals=async(start,end)=>{
+  const response=await f.call('/data',{cookie});
+  assert.equal(response.status,200);
+  return buildWorkspaceReport('cash-flow',response.body,user,{start,end,current:'2025-12-31'}).rows;
+ };
+ const november=()=>totals('2025-11-01','2025-11-30');
+ const december=()=>totals('2025-12-01','2025-12-31');
+ const edit=date=>f.call('/entries/20/details',{cookie,method:'PATCH',body:{title:entry.title,category:entry.category,note:entry.note,date}});
+ assert.deepEqual(await november(),[['2025-11',1000,0,1000,200,0,0,800]]);
+ assert.deepEqual(await december(),[]);
+ assert.equal((await edit('2025-11-31')).status,400);
+ const future=await edit('9999-01-01');
+ assert.equal(future.status,400);
+ assert.equal(future.body.error,'Transactions cannot be dated in the future.');
+ assert.deepEqual(entry,original);
+ assert.equal((await edit('2025-12-01')).status,200);
+ assert.deepEqual(entry,{...original,date:'2025-12-01'});
+ assert.deepEqual(await november(),[]);
+ assert.deepEqual(await december(),[['2025-12',1000,0,1000,200,0,0,800]]);
+ assert.deepEqual(balances(f.records.entries,'LBP'),balance);
+ entry.voided_on='2025-12-02';
+ assert.equal((await edit('2025-11-30')).status,404);
+ assert.equal(entry.date,'2025-12-01');
 });
 test('receipt edits only update owned, active item names and categories',async t=>{
  const f=await fixture(t),maya=await f.login('maya@test.local'),admin=await f.login('admin@test.local');

@@ -9,7 +9,7 @@ import {MoneyCategoryField} from './MoneyCategoryField.jsx';
 import {ReceiptCategoryPicker} from './ReceiptSplits.jsx';
 import {moneyCategories} from '../../../../shared/expense-splits.js';
 
-export function TransactionDetailsDialog({entry,language,categories,busy,error,onClose,onSave,review=false}){
+export function TransactionDetailsDialog({entry,current,language,categories,busy,error,onClose,onSave,review=false}){
  const dialog=useRef(null);
  const [validation,setValidation]=useState('');
  const [items,setItems]=useState(()=>entry.splits||[]);
@@ -22,9 +22,12 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
   const edits=items.flatMap(({title,category},index)=>title===entry.splits[index].title&&category===entry.splits[index].category
    ?[]:[{line:index+1,title,category}]);
   const result=entryDetailsSchema.safeParse({...Object.fromEntries(new FormData(event.currentTarget)),...(edits.length?{splits:edits}:{})});
-  if(!result.success){setValidation(t('Enter a valid name, category and note.'));return;}
+  if(!result.success){setValidation(t(review?'Enter a valid name, category and note.':'Enter a valid name, date, category and note.'));return;}
+  const details=result.data;
+  if(details.date&&details.date>current){setValidation(t('Transactions cannot be dated in the future.'));return;}
+  if(details.date===entry.date)delete details.date;
   setValidation('');
-  void onSave(entry,review?{...result.data,reviewed:true}:result.data);
+  void onSave(entry,review?{...details,reviewed:true}:details);
  }
  return <dialog ref={dialog} dir={language==='ar'?'rtl':'ltr'} aria-labelledby="transaction-details-title"
   onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
@@ -36,6 +39,7 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
   </div>
   <form onSubmit={submit}>
    <Field label={t('Transaction name')} name="title" dir="auto" defaultValue={entry.title} maxLength={160} required/>
+   {!review&&<Field label={t('Date')} name="date" type="date" language={language} defaultValue={entry.date} max={current} required/>}
    {items.length?<><input type="hidden" name="category" value={entry.category||'Other'}/>
     <details className="receipt-splits receipt-edit-items">
      <summary>{t('Edit receipt items')}</summary>
@@ -48,8 +52,8 @@ export function TransactionDetailsDialog({entry,language,categories,busy,error,o
    </>:
     <MoneyCategoryField language={language} categories={categories} value={entry.category||'Other'}/>}
    <label className="field"><span>{t('Note (optional)')}</span><textarea name="note" dir="auto" defaultValue={entry.note||''} maxLength={2000} rows={3}/></label>
-   <p className="form-hint">{t('To correct the amount, currency, or date, reverse the transaction in History and enter it again.')}</p>
-   {(validation||error)&&<p className="error" role="alert">{validation||error}</p>}
+   <p className="form-hint">{t('To correct the amount or currency, reverse the transaction in History and enter it again.')}</p>
+   {(validation||error)&&<p className="error" role="alert">{validation||t(error)}</p>}
    <div className="modal-footer">
     <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
     <button type="submit" className="primary" disabled={busy}>{t(review?'Confirm review':'Save changes')}</button>

@@ -7,6 +7,7 @@ import {createApp} from '../server/src/app.js';
 import {demoData} from '../client/src/features/demo/data.js';
 import {workspaceText} from '../client/src/lib/workspace-text.js';
 import {memoryDatabase} from './helpers/memory-db.js';
+import {addDays} from '../shared/planner.js';
 
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium,webkit}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
@@ -242,6 +243,28 @@ try{
   assert.deepEqual(errors,[]);
   console.log(`Companion review, Quick Add, and receipts passed at ${width}px in ${language}, ${colorScheme}.`);
   await context.close();
+ }
+ if(process.env.VITE_PUBLIC_DEMO==='true'){
+  const demo=await browser.newPage({viewport:{width:360,height:850}});
+  await demo.goto(url+'/sign-in?lang=en');
+  await demo.getByRole('button',{name:'Try admin demo',exact:true}).click();
+  await demo.locator('[data-phone-page="money"]').click();
+  await demo.getByRole('button',{name:'Edit Monthly salary',exact:true}).click();
+  const dialog=demo.getByRole('dialog',{name:'Edit transaction',exact:true});
+  const date=dialog.locator('input[name=date]');
+  const salary=await demo.evaluate(()=>JSON.parse(localStorage.getItem('daywell-demo')).entries.find(entry=>entry.title==='Monthly salary'));
+  assert.equal(await date.inputValue(),salary.date);
+  const max=await date.getAttribute('max');
+  await date.fill(addDays(max,1));
+  assert.equal(await date.evaluate(input=>input.validity.rangeOverflow),true);
+  const corrected=addDays(salary.date,-1);
+  await date.fill(corrected);
+  await dialog.getByRole('button',{name:'Save changes',exact:true}).click();
+  await dialog.waitFor({state:'hidden'});
+  const saved=await demo.evaluate(()=>JSON.parse(localStorage.getItem('daywell-demo')).entries.find(entry=>entry.title==='Monthly salary'));
+  assert.deepEqual(saved,{...salary,date:corrected,category_review_requested:false});
+  await demo.close();
+  console.log('Editing a saved transaction date passed in the phone demo.');
  }
 }finally{
  await browser?.close();
