@@ -51,9 +51,11 @@ export function ReceiptScan({available,busy,language,categories,onReview}){
         ?t('Choose a readable photo under 25 MB.','اختار صورة واضحة حجمها أقل من ٢٥ ميغابايت.')
         :failure.code==='invalid_response'?t('Couldn’t read this receipt. Try a closer photo with the total visible.','ما قدرنا نقرا هالإيصال. جرّب تصوّره من أقرب وخلّي المجموع مبين.')
         :['timeout','request_timeout'].includes(failure.code)?t('That took too long. Try again.','أخد وقت أكتر من اللازم. جرّب مرّة تانية.')
-        :failure.status===429&&failure.code!=='provider_quota'?(failure.allowance?companionStatusMessage(failure.code,language,failure.allowance)
+        :['provider_request','provider_auth','model_unavailable'].includes(failure.code)?t('Receipt scanning is set up wrong. Please tell the owner.','إعدادات مسح الإيصالات فيها مشكلة. خبّر صاحب التطبيق.')
+        :['provider_quota','unavailable'].includes(failure.code)?t('Scanning is busy right now. Try again in a few minutes.','مسح الإيصالات مشغول هلّق. جرّب بعد كم دقيقة.')
+        :failure.status===429?(failure.allowance?companionStatusMessage(failure.code,language,failure.allowance)
           :t('The scan limit was reached. Try again later or log the expense manually.','وصلت لحدّ المسح. جرّب بعدين أو سجّل المصروف بإيدك.'))
-        :t('Scanning is busy right now. Try again in a few minutes.','مسح الإيصالات مشغول هلّق. جرّب بعد كم دقيقة.'));
+        :t('Receipt scanning is unavailable. Try again or log the expense manually.','مسح الإيصالات مش متاح. جرّب مرّة تانية أو سجّل المصروف بإيدك.'));
     }finally{
       active.current=null;
       if(!controller.signal.aborted)setScanning(false);

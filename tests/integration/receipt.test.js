@@ -13,7 +13,7 @@ test('receipt scans require Money access and return only draft fields',async t=>
   let output=shop,reserved=0;
   const db={query(){assert.fail('Receipt scanning must not access records');}};
   const options={
-    env:{COMPANION_AI_ENABLED:'true',GEMINI_API_KEY:'test-key'},
+    env:{COMPANION_AI_ENABLED:'true',GEMINI_API_KEY:'test-key',COMPANION_AI_MODEL:'gemini-3.5-flash-lite'},
     usage:{async reserve(){reserved++;return true;}},
     fetchAI:async(url,request)=>{
       calls.push({url,request});
@@ -40,10 +40,14 @@ test('receipt scans require Money access and return only draft fields',async t=>
   assert.equal(calls[0].request.redirect,'error');
   const wire=JSON.parse(calls[0].request.body);
   assert.equal(wire.generationConfig.maxOutputTokens,8192);
-  assert.deepEqual(wire.generationConfig.thinkingConfig,{thinkingLevel:'LOW'});
+  assert.equal(new URL(calls[0].url).pathname,'/v1beta/models/gemini-3.5-flash-lite:generateContent');
+  assert.equal(Object.hasOwn(wire.generationConfig,'thinkingConfig'),false);
   assert.deepEqual(wire.contents,[{role:'user',parts:[{inlineData:{mimeType:'image/jpeg',data:image}}]}]);
-  const categorySchema=wire.generationConfig.responseJsonSchema.properties.items.items.properties.category;
-  const allowed=categorySchema.anyOf.find(option=>option.enum).enum;
+  const schema=wire.generationConfig.responseJsonSchema;
+  assert.doesNotMatch(JSON.stringify(schema),/"(?:\$schema|additionalProperties|pattern|anyOf|enum)"\s*:/);
+  assert.deepEqual(schema.properties.currency,{type:['string','null']});
+  assert.deepEqual(schema.properties.items.items.properties.category,{type:['string','null']});
+  const allowed=JSON.parse(wire.systemInstruction.parts[1].text.slice('Allowed category names (data): '.length));
   assert.equal(allowed.filter(name=>name==='Household supplies').length,1);
   assert.equal(allowed.filter(name=>name==='Groceries').length,1);
   output={merchant:'Corner Market',amount:3.333,currency:null};
@@ -56,6 +60,58 @@ test('receipt scans require Money access and return only draft fields',async t=>
   const tolerant=await send('a',{image,categories:['Household supplies']});
   assert.equal(tolerant.status,200);
   assert.deepEqual(await tolerant.json(),shop);
+});
+
+test('a thinking-related 400 retries once under the same scan and redacts bounded provider diagnostics',async t=>{
+  const user={id:1,active:true,role:'user',permissions:['money']};
+  const key='server-test-key';
+  const image=Buffer.from([255,216,255,255,217]).toString('base64');
+  const receipt={merchant:'Corner Market',amount:10,currency:'USD'};
+  const reject=(message)=>Response.json({error:{status:'INVALID_ARGUMENT',message}},{status:400});
+  const answer=()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(receipt)}]}}]});
+  const replies=[
+    ()=>reject('Unsupported thinkingConfig\nfor the model.'),
+    answer,
+    ()=>reject('Unsupported thinkingConfig'),
+    ()=>reject(`Invalid responseJsonSchema\r\n${key} ${image} ${'words '.repeat(100)}`),
+  ];
+  const calls=[];
+  let reserves=0,refunds=0;
+  const warn=t.mock.method(console,'warn',()=>{});
+  const server=createApp({db:{},authStore:{session:async()=>user},recoveryOptions:null,companionOptions:{
+    env:{COMPANION_AI_ENABLED:'true',GEMINI_API_KEY:key,COMPANION_AI_MODEL:'gemini-3.8-flash'},
+    usage:{async reserve(){reserves++;return true;},async refundReceipt(){refunds++;}},
+    fetchAI:async(_url,request)=>{const reply=replies[calls.length];calls.push(request);return reply();},
+  }}).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>{server.closeAllConnections();server.close();});
+  const url=`http://127.0.0.1:${server.address().port}/api/companion/receipt`;
+  const send=()=>fetch(url,{method:'POST',headers:{'content-type':'application/json',cookie:'daywell_session='+'a'.repeat(64)},body:JSON.stringify({image})});
+  const success=await send();
+  assert.equal(success.status,200);
+  assert.deepEqual(await success.json(),receipt);
+  assert.equal(reserves,1);
+  assert.equal(refunds,0);
+  assert.equal(calls.length,2);
+  const first=JSON.parse(calls[0].body),retry=JSON.parse(calls[1].body);
+  assert.deepEqual(first.generationConfig.thinkingConfig,{thinkingLevel:'LOW'});
+  delete first.generationConfig.thinkingConfig;
+  assert.deepEqual(retry,first);
+  assert.equal(calls[1].signal,calls[0].signal);
+
+  const failure=await send();
+  assert.equal(failure.status,503);
+  assert.deepEqual(await failure.json(),{code:'provider_request',error:'Receipt scanning is set up wrong. Please tell the owner.'});
+  assert.equal(reserves,2);
+  assert.equal(refunds,1);
+  assert.equal(calls.length,4);
+  const lines=warn.mock.calls.map(({arguments:args})=>args.join(' ')).filter(line=>line.startsWith('[receipt-ai]'));
+  assert.equal(lines.length,2);
+  assert.match(lines[0],/reason="INVALID_ARGUMENT: Unsupported thinkingConfig for the model\." retry=succeeded$/);
+  const finalReason=JSON.parse(lines[1].slice(lines[1].indexOf(' reason=')+' reason='.length));
+  assert.match(finalReason,/^INVALID_ARGUMENT: Invalid responseJsonSchema \[redacted\] \[redacted\]/);
+  assert.equal(finalReason.length,300);
+  assert.doesNotMatch(lines.join(''),/[\r\n]/);
 });
 
 test('truncated or rate-limited receipts release allowances and large responses keep valid mismatched totals',async t=>{
