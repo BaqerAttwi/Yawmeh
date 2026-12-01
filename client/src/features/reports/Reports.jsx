@@ -7,7 +7,7 @@ import {Empty} from '../../components/ui.jsx';
 import {MoneyPeriodSummary,moneyPeriodHeading} from '../../components/MoneyPeriodSummary.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
 import {currencyCatalog,currencyLabel,formatMoney} from '../../../../shared/currency.js';
-import {buildWorkspaceReport,reportPreset,reportsFor,validReportRange,workspaceReportCsv,workspaceOverview} from '../../../../shared/workspace-reports.js';
+import {buildWorkspaceReport,moneyStatement,moneyStatementCsv,reportPreset,reportsFor,validReportRange,workspaceReportCsv,workspaceOverview} from '../../../../shared/workspace-reports.js';
 import {daysUntil} from '../../../../shared/domain.js';
 import {companionRequestTimeoutMs} from '../../../../shared/companion-status.js';
 import './reports.css';
@@ -23,7 +23,11 @@ const reportCounts=new Intl.NumberFormat('en-US');
 const reportPercent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
 
 function exportReport(report,name,start,end){
- const blob=new Blob(['\uFEFF',workspaceReportCsv(report)],{type:'text/csv;charset=utf-8'});
+ exportCsv(workspaceReportCsv(report),name,start,end);
+}
+
+function exportCsv(csv,name,start,end){
+ const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'});
  const url=URL.createObjectURL(blob);
  const link=document.createElement('a');
  link.href=url;
@@ -242,6 +246,50 @@ function SpendingCategories({categories,total,display,language}){
  </section>;
 }
 
+function StatementTable({table,label,display,language,t}){
+ const {columns,rows,footer}=table;
+ return <div className="statement-table-wrap" role="region" aria-label={label} tabIndex={0}>
+  <table className="statement-table" aria-label={label}>
+   <thead><tr>{columns.map(({label,currency})=><th key={label} scope="col" className={currency?'statement-number':undefined}>{t(label)}</th>)}</tr></thead>
+   <tbody>{rows.map((row,index)=><tr key={index}>{row.map((value,i)=>{
+    const column=columns[i];
+    return <td key={column.label} className={column.currency?'statement-number':undefined}>
+     {column.currency?<bdi>{display(value)}</bdi>:column.label==='Date'?<time dateTime={value}>{friendlyDate(value,undefined,language)}</time>:<bdi>{value||'—'}</bdi>}
+    </td>;
+   })}</tr>)}</tbody>
+   {footer&&<tfoot><tr><th scope="row" colSpan={2}>{t(footer[0])}</th>
+    {footer.slice(2).map((value,index)=><td key={index} className="statement-number"><bdi>{display(value)}</bdi></td>)}
+   </tr></tfoot>}
+  </table>
+ </div>;
+}
+
+function Statement({statement,display,language,isPhone}){
+ const t=workspaceText(language);
+ const money=value=>t(display(value));
+ const {summary,totals,income,spending,withdrawals,savings}=statement;
+ const table=section=><StatementTable table={section} label={t(section.title)} display={money} language={language} t={t}/>;
+ const section=part=>part.rows.length>0&&<section><h4>{t(part.title)}</h4>{table(part)}</section>;
+ const sentence=summary.map(([label,value])=>t(label,{amount:language==='ar'?'\u2066'+money(value)+'\u2069':money(value)})).join(' ');
+ return <section className="money-statement" aria-labelledby="money-statement-title">
+  <h3 id="money-statement-title">{t('Money statement')}</h3>
+  {sentence&&<p className="statement-summary">{sentence}</p>}
+  <StatementTable table={totals} label={t('Statement totals')} display={money} language={language} t={t}/>
+  {totals.rows[0].some(value=>!Number.isFinite(value))&&<p className="statement-rate-note">{t('Converted totals use each entry’s saved exchange rate. Totals with missing rates are unavailable.')}</p>}
+  {section(income)}
+  {spending.length>0&&<section className="statement-spending">
+   <h4>{t('Spending by category')}</h4>
+   {spending.map((category,index)=><details key={category.title} open={!isPhone||index<3}>
+    <summary><bdi>{t(category.title)}</bdi><bdi className="statement-number">{money(category.footer[2])}</bdi></summary>
+    {table(category)}
+   </details>)}
+   <div className="statement-spent-total"><strong>{t('Total spent')}</strong><bdi className="statement-number">{money(totals.rows[0][1])}</bdi></div>
+  </section>}
+  {section(withdrawals)}
+  {section(savings)}
+ </section>;
+}
+
 function ReportSummary({area,overview,display,expenseCategories,language,children}){
  const t=workspaceText(language);
  const {summary,recommendation}=summarizeReport(area,overview,display,expenseCategories[0],t);
@@ -273,7 +321,7 @@ function ReportSummary({area,overview,display,expenseCategories,language,childre
  </div>;
 }
 
-export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,language,busy,selectedArea}){
+export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,language,busy,selectedArea,isPhone}){
  const t=workspaceText(language);
  const reports=reportsFor(user);
  const [preset,setPreset]=useState('month');
@@ -286,6 +334,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  const catalog=currencyCatalog(data.settings);
  const currency=data.settings?.home_currency||'USD';
  const overview=workspaceOverview(area,data,user,{start,end,current,currency});
+ const statement=area==='money'?moneyStatement(data,user,{start,end,current,currency}):null;
  const period=overview?friendlyDateRange(start,end,current,language):'';
  const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
   ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0):[];
@@ -299,7 +348,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     <div><h2 id="report-overview-title">{t(area==='money'?'Money at a glance':'Tasks at a glance')}</h2>
      {overview&&<p>{period}</p>}
     </div>
-    <label className="field"><span>{t('Period')}</span><select aria-label={t('Overview period')} value={preset} onChange={event=>{
+    <div className="report-overview-controls"><label className="field"><span>{t('Period')}</span><select aria-label={t('Overview period')} value={preset} onChange={event=>{
      const next=event.target.value;
      setPreset(next);
      if(next==='date')setRange(reportPreset('today',current));
@@ -307,15 +356,19 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     }}>
      {overviewPresets.map(([id,label])=><option key={id} value={id}>{t(label)}</option>)}
     </select></label>
+     {area==='money'&&<button type="button" className="secondary" disabled={!statement}
+      onClick={()=>exportCsv(moneyStatementCsv(statement,t),'statement',start,end)}><Download size={16} aria-hidden="true"/>{t('Export statement')}</button>}
+    </div>
    </div>
    {preset==='date'&&<div className="report-filters">
-    <label className="field"><span>Report date</span><FriendlyDateInput language={language} value={start} onChange={event=>setRange({start:event.target.value,end:event.target.value})}/></label>
+    <label className="field"><span>{t('Report date')}</span><FriendlyDateInput language={language} value={start} onChange={event=>setRange({start:event.target.value,end:event.target.value})}/></label>
    </div>}
    {preset==='custom'&&<div className="report-filters">
-    <label className="field"><span>Start date</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
-    <label className="field"><span>End date</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
+    <label className="field"><span>{t('Start date')}</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
+    <label className="field"><span>{t('End date')}</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
    </div>}
-   {overview?<><dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+   {overview?<>{statement&&<Statement key={start+'|'+end} statement={statement} display={display} language={language} isPhone={isPhone}/>}
+    <dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
     {expenseCategories.length>0&&<SpendingCategories categories={expenseCategories} total={overview.expenses} display={display} language={language}/>}
     {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
       {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end,language].join('|')} api={reportAPI} area={area} start={start} end={end} period={period} language={language}/>}

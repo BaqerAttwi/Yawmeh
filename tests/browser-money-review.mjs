@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createApp} from '../server/src/app.js';
@@ -194,6 +195,21 @@ try{
   const report=page.locator('.report-overview');
   await report.getByRole('combobox',{name:t('Overview period')}).selectOption('date');
   await report.locator('input[type=date]').fill(reportDate);
+  const statement=report.getByRole('region',{name:t('Money statement'),exact:true});
+  const totals=statement.getByRole('table',{name:t('Statement totals'),exact:true});
+  assert.deepEqual(await totals.locator('tbody td').allTextContents(),['$0.00','$36.00','$0.00','$0.00','-$36.00']);
+  assert.equal((await statement.locator('.statement-summary').textContent()).replace(/[\u2066\u2069]/g,''),
+   t('You spent {amount}.',{amount:'$36.00'}));
+  assert.equal(await statement.locator('.statement-spending details[open]').count(),width===360?3:8);
+  await statement.getByText('Report example 7',{exact:true}).waitFor();
+  assert.equal(await statement.locator('.statement-spent-total bdi').textContent(),'$36.00');
+  assert.ok(await statement.evaluate(node=>node.getBoundingClientRect().width<=innerWidth&&
+   [...node.querySelectorAll('.statement-table-wrap')].every(wrap=>wrap.getBoundingClientRect().width<=innerWidth)));
+  const download=page.waitForEvent('download');
+  await report.getByRole('button',{name:t('Export statement')}).click();
+  const downloaded=await download;
+  assert.equal(downloaded.suggestedFilename(),`yawmeh-statement-${reportDate}-${reportDate}.csv`);
+  assert.match(await readFile(await downloaded.path(),'utf8'),/"2024-01-15","Report example 7",8/);
   const categories=report.locator('.report-spending-categories');
   await categories.waitFor();
   assert.deepEqual(await categories.locator('dt').allTextContents(),[...reportCategories.slice(2).reverse(),t('Other')]);

@@ -4,7 +4,7 @@ import {daySchema} from './daily.js';
 import {balances,cents,daysUntil,taskCategory} from './domain.js';
 import {annualCost,savingsForecast} from './insights.js';
 import {addDays,calendarEvents,weekStart} from './planner.js';
-import {budgetSpending,entryCategories,expenseCategoryTotals} from './expense-splits.js';
+import {budgetSpending,entryCategories,expenseAllocations,expenseCategoryTotals} from './expense-splits.js';
 
 export const workspaceReports=[
  {id:'comparison',area:'money',title:'Income and spending',description:'Compare this period with the preceding period of the same length.'},
@@ -58,6 +58,7 @@ const sortedBy=(rows,key)=>[...rows].sort((a,b)=>String(key(a)||'').localeCompar
 const amount=(label,currency)=>({label,currency});
 const result=(columns,rows,note)=>({columns:columns.map(column=>typeof column==='string'?{label:column}:column),rows,note});
 const total=(entries,currency,field='amount')=>entries.reduce((sum,entry)=>sum+entryCents(entry,currency,field),0);
+const recordedInPeriod=(entries,start,asOf)=>entries.filter(entry=>!entry.voided_on&&inRange(entry.date,start,asOf));
 
 function cashFlow(entries,currency){
  const byType=Object.fromEntries(groupBy(entries,entry=>entry.type));
@@ -71,7 +72,7 @@ export function workspaceOverview(area,data,user,{start,end,current,currency='US
  if(!['money','tasks'].includes(area)||!hasAccess(user,area)||!validReportRange(start,end))return null;
  const asOf=end<current?end:current;
  if(area==='money'){
-  const entries=(data.entries||[]).filter(entry=>!entry.voided_on&&inRange(entry.date,start,asOf));
+  const entries=recordedInPeriod(data.entries||[],start,asOf);
   const {income,expenses,net}=cashFlow(entries,currency);
   return {income,expenses,net,hasActivity:entries.some(entry=>entry.type==='income'||entry.type==='expense')};
  }
@@ -80,6 +81,43 @@ export function workspaceOverview(area,data,user,{start,end,current,currency='US
  const open=tasks.filter(task=>!task.completed&&inRange(task.due,start,end));
  const overdue=open.filter(task=>task.due<current).length;
  return {completed,open:open.length,overdue,hasActivity:completed+open.length>0};
+}
+
+export function moneyStatement(data,user,{start,end,current,currency='USD'}){
+ if(!hasAccess(user,'money')||!validReportRange(start,end))return null;
+ const asOf=end<current?end:current;
+ const entries=sortedBy(recordedInPeriod(data.entries||[],start,asOf),entry=>entry.date).reverse();
+ const byType=Object.fromEntries(groupBy(entries,entry=>entry.type));
+ const money=label=>amount(label,currency);
+ const sum=(rows,index)=>rows.reduce((value,row)=>value+row[index],0);
+ const table=(title,textColumn,rows,totalLabel='Total',extraColumn)=>{
+  const columns=['Date',textColumn,money('Amount')];
+  const footer=[totalLabel,null,sum(rows,2)];
+  if(extraColumn){columns.push(money(extraColumn));footer.push(sum(rows,3));}
+  return {title,...result(columns,rows),footer};
+ };
+ const income=table('Income','Name',(byType.income||[]).map(entry=>
+  [entry.date,entry.title,entryCents(entry,currency),entryCents(entry,currency,'saved')]),'Total','Put into savings');
+ const spending=groupBy((byType.expense||[]).flatMap(entry=>expenseAllocations(entry,currency).map(({category,cents},index)=>({
+  category,row:[entry.date,entry.splits?.[index]?.title||entry.title,cents],
+ }))),line=>line.category).map(([category,lines])=>table(category,'Item name',lines.map(line=>line.row),'Category total'));
+ spending.sort((a,b)=>(Number.isFinite(b.footer[2])?b.footer[2]:-Infinity)-
+  (Number.isFinite(a.footer[2])?a.footer[2]:-Infinity)||a.title.localeCompare(b.title));
+ const withdrawals=table('Taken from savings','Reason',(byType.withdrawal||[]).map(entry=>
+  [entry.date,entry.note,entryCents(entry,currency)]));
+ const savings=table('Put into savings','From income name',sortedBy([
+  ...income.rows.filter(row=>row[3]!==0).map(([date,name,,value])=>[date,name,value]),
+  ...(byType.opening||[]).map(entry=>[entry.date,entry.title||types.opening,entryCents(entry,currency)]),
+ ],row=>row[0]).reverse());
+ const received=income.footer[2],spent=spending.reduce((value,category)=>value+category.footer[2],0);
+ const put=savings.footer[2],taken=withdrawals.footer[2];
+ const totals=result(['Income','Spent','Put into savings','Taken from savings','Left over (income − spent)'].map(money),
+  [[received,spent,put,taken,received-spent]]);
+ const summary=[
+  ['Your income was {amount}.',received],['You spent {amount}.',spent],
+  ['You took {amount} from savings.',taken],['You put {amount} into savings.',put],
+ ].filter(([,value])=>Number.isFinite(value)&&value!==0);
+ return {summary,totals,income,spending,withdrawals,savings};
 }
 
 export function buildWorkspaceReport(id,data,user,{start,end,current,currency='USD'}){
@@ -198,16 +236,39 @@ function tasksReport(id,data,start,end,current){
    cancelledTasks.has(task)?'Cancelled':task.completed?'Completed':task.due<current?'Overdue':'Open',task.estimate_minutes||null,task.completed_on]));
 }
 
-export function workspaceReportCsv(report){
- const escape=value=>{
+function csvField(value){
   if(value==null)return '';
   if(typeof value==='number')return Number.isFinite(value)?String(value):'';
   const safe=/^\s*[=+\-@]|^[\t\r\n]/u.test(value.normalize('NFKC'))?"'"+value:value;
   return '"'+safe.replaceAll('"','""')+'"';
- };
- return [report.columns.map(column=>escape(column.label+(column.currency?' ('+column.currency+')':''))),
+}
+
+export function workspaceReportCsv(report){
+ return [report.columns.map(column=>csvField(column.label+(column.currency?' ('+column.currency+')':''))),
   ...report.rows.map(row=>row.map((value,index)=>{
    const column=report.columns[index];
-   return escape(typeof value==='number'&&(column.currency||column.native)?value/100:value);
+   return csvField(typeof value==='number'&&(column.currency||column.native)?value/100:value);
   }))].map(row=>row.join(',')).join('\r\n');
+}
+
+export function moneyStatementCsv(statement,t=value=>value){
+ const {totals,income,spending,withdrawals,savings}=statement;
+ const section=({columns,rows,footer},title)=>{
+  const values=footer?[...rows,[t(footer[0]),...footer.slice(1)]]:rows;
+  const table=workspaceReportCsv({
+   columns:columns.map(column=>({...column,label:t(column.label)})),
+   rows:values.map(row=>row.map(value=>Number.isNaN(value)?t('Unavailable (missing historical rate)'):value)),
+  });
+  return title?csvField(t(title))+'\r\n'+table:table;
+ };
+ return [
+  section(totals,'Statement totals'),
+  ...(income.rows.length?[section(income,income.title)]:[]),
+  ...(spending.length?[
+   csvField(t('Spending by category')),
+   ...spending.map(category=>section(category,category.title)),
+   section(result([amount('Total spent',totals.columns[1].currency)],[[totals.rows[0][1]]])),
+  ]:[]),
+  ...[withdrawals,savings].filter(table=>table.rows.length).map(table=>section(table,table.title)),
+ ].join('\r\n\r\n');
 }

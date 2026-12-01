@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildWorkspaceReport,reportPreset,reportsFor,workspaceReportCsv,workspaceOverview} from '../../shared/workspace-reports.js';
+import {buildWorkspaceReport,moneyStatement,moneyStatementCsv,reportPreset,reportsFor,workspaceReportCsv,workspaceOverview} from '../../shared/workspace-reports.js';
+import {formatMoney} from '../../shared/currency.js';
+import {workspaceText} from '../../client/src/lib/workspace-text.js';
 
 const admin={role:'admin'};
 const money={role:'user',permissions:['money']};
@@ -44,6 +46,68 @@ test('money reports use saved rates, keep native balances and separate savings t
  assert.deepEqual(build('reversals').rows[0],['2026-11-10','2026-11-06','Reversed','Expense','USD',9000,'Duplicate']);
  assert.deepEqual(build('goals').rows[0].slice(2,6),[10000,2000,8000,1500]);
  assert.deepEqual(build('renewals').rows,[['2026-11-20','Music','Next recorded renewal',1200]]);
+});
+
+test('the statement reconciles the summary, rows, and totals with the money overview',()=>{
+ const records={entries:[
+  {date:'2026-11-01',type:'income',title:'Salary',amount:1000,saved:200},
+  {date:'2026-11-02',type:'expense',title:'Market',amount:30,splits:[
+   {title:'Vegetables',category:'Groceries',amount:18},{title:'Detergent',category:'Housing',amount:12},
+  ]},
+  {date:'2026-11-03',type:'expense',title:'Coffee',category:'Food & drinks',amount:5},
+  {date:'2026-11-04',type:'withdrawal',title:'Transfer',note:'School fees',amount:50},
+  {date:'2026-11-06',type:'expense',title:'Reversed',amount:100,voided_on:'2026-11-10'},
+  {date:'2026-11-20',type:'income',title:'Future',amount:500,saved:20},
+  {date:'2026-10-31',type:'opening',title:'Before this month',amount:25},
+ ]};
+ const statement=moneyStatement(records,money,range);
+ const {summary,totals,income,spending,withdrawals,savings}=statement;
+ const t=workspaceText('en');
+ assert.equal(summary.map(([label,value])=>t(label,{amount:formatMoney(value)})).join(' '),
+  'Your income was $1,000.00. You spent $35.00. You took $50.00 from savings. You put $200.00 into savings.');
+ assert.deepEqual(totals.rows,[[100000,3500,20000,5000,96500]]);
+ assert.deepEqual(income.rows,[['2026-11-01','Salary',100000,20000]]);
+ assert.deepEqual(income.footer,['Total',null,100000,20000]);
+ assert.deepEqual(spending.map(({title,rows,footer})=>[title,rows,footer]),[
+  ['Groceries',[['2026-11-02','Vegetables',1800]],['Category total',null,1800]],
+  ['Housing',[['2026-11-02','Detergent',1200]],['Category total',null,1200]],
+  ['Food & drinks',[['2026-11-03','Coffee',500]],['Category total',null,500]],
+ ]);
+ assert.deepEqual(withdrawals.rows,[['2026-11-04','School fees',5000]]);
+ assert.deepEqual(withdrawals.footer,['Total',null,5000]);
+ assert.deepEqual(savings.rows,[['2026-11-01','Salary',20000]]);
+ assert.deepEqual(savings.footer,['Total',null,20000]);
+ const overview=workspaceOverview('money',records,money,range);
+ assert.deepEqual(totals.rows[0].filter((_,i)=>[0,1,4].includes(i)),[overview.income,overview.expenses,overview.net]);
+ const csv=moneyStatementCsv(statement);
+ assert.match(csv,/"Income \(USD\)","Spent \(USD\)".*\r\n1000,35,200,50,965/);
+ assert.match(csv,/"2026-11-02","Vegetables",18\r\n"Category total",,18/);
+ assert.match(csv,/"Total spent \(USD\)"\r\n35/);
+ assert.match(csv,/"2026-11-04","School fees",50/);
+ assert.match(csv,/"From income name".*\r\n"2026-11-01","Salary",200/);
+ assert.equal(moneyStatement(records,tasks,range),null);
+});
+
+test('statement splits reconcile saved-rate rounding, and opening savings appear in the period they were recorded',()=>{
+ const records={settings:{current_rate:50000},entries:[
+  {date:'2026-11-02',type:'expense',title:'Receipt',amount:1000,currency:'LBP',rate_snapshot:{USD:{rate:1},LBP:{rate:89500}},
+   splits:[{title:'First item',category:'Groceries',amount:500},{title:'Second item',category:'Health',amount:500}]},
+  {date:'2026-11-03',type:'opening',title:'Cash already saved',amount:25},
+ ]};
+ const statement=moneyStatement(records,money,range);
+ assert.deepEqual(statement.totals.rows,[[0,1,2500,0,-1]]);
+ assert.deepEqual(statement.summary,[['You spent {amount}.',1],['You put {amount} into savings.',2500]]);
+ assert.deepEqual(statement.spending.map(group=>group.rows[0]),[
+  ['2026-11-02','First item',1],['2026-11-02','Second item',0],
+ ]);
+ assert.equal(workspaceOverview('money',records,money,range).expenses,1);
+ assert.deepEqual(statement.savings.rows,[['2026-11-03','Cash already saved',2500]]);
+ assert.deepEqual(moneyStatement(records,money,{...range,currency:'LBP',end:'2026-11-02'}).totals.rows,[[0,100000,0,0,-100000]]);
+ delete records.entries[0].rate_snapshot;
+ const missing=moneyStatement(records,money,range);
+ assert.deepEqual(missing.totals.rows,[[0,NaN,2500,0,NaN]]);
+ assert.ok(missing.spending.every(group=>Number.isNaN(group.footer[2])));
+ assert.match(moneyStatementCsv(missing),/Unavailable \(missing historical rate\)/);
 });
 
 test('task reports scope records by completion or due date and gate catalog and results by access',()=>{
