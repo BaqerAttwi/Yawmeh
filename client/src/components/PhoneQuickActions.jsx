@@ -61,6 +61,7 @@ export function PhoneQuickActions({language,money,tasks,canCheckScan,draftCount,
  }
 
  return <>
+  <span className="phone-add-cradle" aria-hidden="true"/>
   <button ref={trigger} type="button" className="phone-add" data-tour={tour} disabled={disabled}
    aria-label={t('Add')} aria-expanded={open} aria-controls={id}
    onClick={()=>open?close(true):setState('open')}><Plus aria-hidden="true"/></button>

@@ -64,16 +64,31 @@ try{
    assert.equal(await transparent(header.locator('.companion-portrait')),true);
    await page.locator('.companion-panel-header>button').last().click();
    const bar=page.locator('.phone-navigation');
-   const notch=await bar.evaluate(node=>{
-    const {height}=node.getBoundingClientRect();
-    return {height,mask:getComputedStyle(node,'::after').maskImage||getComputedStyle(node,'::after').webkitMaskImage};
+   const masks=await bar.evaluate(node=>{
+    const readMask=style=>style.maskImage||style.webkitMaskImage;
+    return [readMask(getComputedStyle(node,'::before')),readMask(getComputedStyle(node,'::after')),
+     readMask(getComputedStyle(node.querySelector('.phone-add-cradle')))];
    });
-   const stops=[...notch.mask.matchAll(/([\d.]+)px/g)].map(match=>Number(match[1]));
-   assert.match(notch.mask,/radial-gradient/);
-   assert.ok(Math.abs(stops.at(-2)-37.6)<.01&&stops.at(-1)===38);
-   const barBox=await bar.boundingBox(),addBox=await add.boundingBox();
+   for(const [index,radius] of [44,44,46.2].entries()){
+    assert.match(masks[index],/radial-gradient/);
+    const stops=[...masks[index].matchAll(/([\d.]+)px/g)].map(match=>Number(match[1]));
+    assert.ok(Math.abs(stops.at(-2)-radius)<.01&&Math.abs(stops.at(-1)-radius-.4)<.01,masks[index]);
+   }
+   const cradle=bar.locator('.phone-add-cradle');
+   const barBox=await bar.boundingBox(),addBox=await add.boundingBox(),cradleBox=await cradle.boundingBox();
    assert.deepEqual([addBox.width,addBox.height],[60,60]);
-   assert.ok(Math.abs(addBox.x+30-width/2)<1&&Math.abs(addBox.y+30-barBox.y-4)<1);
+   assert.deepEqual([cradleBox.width,cradleBox.height],[88,44]);
+   assert.ok(Math.abs(cradleBox.x+44-width/2)<1&&Math.abs(cradleBox.y-barBox.y)<1);
+   assert.ok(Math.abs(addBox.x+30-width/2)<1&&Math.abs(addBox.y-barBox.y+32.4)<1);
+   const plus=await add.locator('svg').boundingBox();
+   assert.deepEqual([plus.width,plus.height],[28,28]);
+   assert.ok(Math.abs(plus.x+14-addBox.x-30)<1&&Math.abs(plus.y+14-addBox.y-30)<1,JSON.stringify({addBox,plus}));
+   const triggerStyle=await add.evaluate(node=>{
+    const {backgroundColor,color}=getComputedStyle(node);
+    return {backgroundColor,color};
+   });
+   assert.equal(await cradle.evaluate(node=>getComputedStyle(node).backgroundColor),triggerStyle.backgroundColor);
+   if(full&&process.env.PHONE_QUICK_SCREENSHOT_DIR)await page.screenshot({path:join(process.env.PHONE_QUICK_SCREENSHOT_DIR,'yawmeh-cradle-'+language+'.png')});
    assert.ok(ar?launcher.x+56<width/2:launcher.x>width/2);
    const fan=page.getByRole('dialog',{name:t('Quick actions')});
    const actions=fan.locator('.phone-quick-action');
@@ -86,6 +101,10 @@ try{
    assert.equal(await add.getAttribute('aria-controls'),await fan.getAttribute('id'));
    assert.equal(await add.getAttribute('aria-expanded'),'true');
    await fan.evaluate(node=>Promise.all(node.getAnimations({subtree:true}).map(animation=>animation.finished)));
+   assert.ok(await actions.evaluateAll((nodes,style)=>nodes.every(node=>{
+    const {backgroundColor,color}=getComputedStyle(node);
+    return backgroundColor===style.backgroundColor&&color===style.color;
+   }),triggerStyle));
    assert.equal(await fan.evaluate((node,{x,y})=>node.contains(document.elementFromPoint(x,y)),
     {x:launcher.x+28,y:launcher.y+28}),true);
    const positions=await actions.evaluateAll(rows=>rows.map(row=>{

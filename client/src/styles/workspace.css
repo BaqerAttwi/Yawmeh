@@ -177,7 +177,7 @@ html:has(.app-shell) {
     --workspace-tabs-inset:calc(env(safe-area-inset-top,0px) + 8px);
     --phone-navigation-size:calc(64px + env(safe-area-inset-bottom,0px));
     --phone-bar-clearance:max(var(--phone-navigation-size),var(--phone-bar-height,0px));
-    --phone-launcher-clearance:26px;
+    --phone-launcher-clearance:33px;
     scroll-padding-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance));
   }
   html:has(.app-shell .companion-dock) {--phone-launcher-clearance:calc(56px + var(--space-2) * 2)}
@@ -187,7 +187,12 @@ html:has(.app-shell) {
     position:fixed;inset-inline:0;inset-block-end:0;z-index:42;display:grid;grid-auto-flow:column;
     grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;min-block-size:var(--phone-navigation-size);
     padding:var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom,0px));
-    --phone-add-center:4px;
+    --fab-size:60px;
+    --fab-offset:calc(var(--fab-size) * -.54);
+    --cradle-r:44px;
+    --cradle-hole-y:-14px;
+    /* sqrt(44² + 14²), so the two curves meet at the bar edge. */
+    --cradle-hole-r:46.2px;
     border-block-start:0;background:transparent;isolation:isolate;
   }
   .phone-navigation::before,.phone-navigation::after {
@@ -195,15 +200,22 @@ html:has(.app-shell) {
   }
   .phone-navigation::before {
     inset-block-start:-1px;background:var(--border);
-    -webkit-mask:radial-gradient(circle at 50% calc(var(--phone-add-center) + 1px),transparent 36.6px,var(--black) 37px);
-    mask:radial-gradient(circle at 50% calc(var(--phone-add-center) + 1px),transparent 36.6px,var(--black) 37px);
+    -webkit-mask:radial-gradient(circle at 50% 1px,transparent var(--cradle-r),var(--black) calc(var(--cradle-r) + .4px));
+    mask:radial-gradient(circle at 50% 1px,transparent var(--cradle-r),var(--black) calc(var(--cradle-r) + .4px));
   }
   .phone-navigation::after {
     background:var(--surface);
-    -webkit-mask:radial-gradient(circle at 50% var(--phone-add-center),transparent 37.6px,var(--black) 38px);
-    mask:radial-gradient(circle at 50% var(--phone-add-center),transparent 37.6px,var(--black) 38px);
+    -webkit-mask:radial-gradient(circle at 50% 0,transparent var(--cradle-r),var(--black) calc(var(--cradle-r) + .4px));
+    mask:radial-gradient(circle at 50% 0,transparent var(--cradle-r),var(--black) calc(var(--cradle-r) + .4px));
   }
   .phone-navigation:not(:has(.phone-add))::before,.phone-navigation:not(:has(.phone-add))::after {mask:none;-webkit-mask:none}
+  .phone-add-cradle {
+    position:absolute;left:50%;inset-block-start:0;translate:-50% 0;pointer-events:none;
+    inline-size:calc(var(--cradle-r) * 2);block-size:var(--cradle-r);
+    border-radius:0 0 var(--cradle-r) var(--cradle-r);background:var(--brand);
+    -webkit-mask:radial-gradient(circle at 50% var(--cradle-hole-y),transparent var(--cradle-hole-r),var(--black) calc(var(--cradle-hole-r) + .4px));
+    mask:radial-gradient(circle at 50% var(--cradle-hole-y),transparent var(--cradle-hole-r),var(--black) calc(var(--cradle-hole-r) + .4px));
+  }
   .phone-navigation button {
     min-inline-size:0;min-block-size:52px;display:flex;flex-direction:column;gap:2px;
     padding:2px;border:0;border-radius:var(--radius-sm);background:transparent;
@@ -214,21 +226,20 @@ html:has(.app-shell) {
   .phone-navigation [data-phone-page="overview"] {grid-column:1}
   .phone-navigation [data-phone-page="money"] {grid-column:2}
   .phone-navigation .phone-add {
-    grid-column:3;justify-self:center;align-self:start;position:relative;z-index:2;
-    inline-size:60px;block-size:60px;min-block-size:60px;
-    margin-block-start:calc(var(--phone-add-center) - 30px - var(--space-1));
-    display:grid;place-items:center;padding:0;gap:0;border-radius:50%;
-    background:var(--brand);color:var(--on-brand);border:0;box-shadow:0 6px 16px rgb(0 0 0 / .18);
+    position:absolute;left:50%;inset-block-start:0;translate:-50% var(--fab-offset);z-index:2;
+    inline-size:var(--fab-size);block-size:var(--fab-size);min-block-size:0;
+    display:grid;place-content:center;place-items:center;padding:0;gap:0;line-height:0;border-radius:50%;
+    background:var(--brand);color:var(--on-brand);border:0;box-shadow:none;
   }
   .phone-navigation [data-phone-page="tasks"] {grid-column:4}
   .phone-navigation .sidebar-toggle {grid-column:5}
-  .phone-navigation .phone-add svg {inline-size:28px;block-size:28px;color:inherit}
+  .phone-navigation .phone-add svg {display:block;inline-size:28px;block-size:28px;margin:0;padding:0;background:none;color:inherit}
   .phone-navigation .phone-add:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
   .phone-navigation .phone-add:disabled {opacity:.5;box-shadow:none}
   .phone-navigation .phone-add[aria-expanded="true"] svg {transform:rotate(45deg)}
   @media(prefers-reduced-motion:no-preference) {
-    .phone-navigation .phone-add {transition:transform .18s ease,box-shadow .18s ease}
-    .phone-navigation .phone-add:active {transform:scale(.92)}
+    .phone-navigation .phone-add {transition:scale .18s ease}
+    .phone-navigation .phone-add:active {scale:.92}
     .phone-navigation .phone-add svg {transition:transform .25s ease}
   }
   .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance) + var(--space-2))}
