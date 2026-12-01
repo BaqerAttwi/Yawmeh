@@ -66,7 +66,9 @@ import '../styles/daily.css';
 import {BudgetAlerts,DayCheckIn,Forecasts,SubscriptionReview,History} from '../features/insights/Insights.jsx';
 import {checkVoid} from '../../../shared/insights.js';
 import '../styles/insights.css';
-import React,{lazy,Suspense,useState,useEffect,useRef,useMemo} from 'react';
+import React,{lazy,useState,useEffect,useRef,useMemo} from 'react';
+import {LazySection} from '../components/ErrorBoundary.jsx';
+import {recoverableImport} from '../lib/chunk-recovery.js';
 import {flushSync} from 'react-dom';
 
 import {Camera,LayoutDashboard,Wallet,CheckSquare,Sparkles,Settings,ArrowUpRight,ArrowDownLeft,Plus,ChevronRight,ArrowRight,X,Search,Bell,CalendarDays,PiggyBank,MoreHorizontal,ShoppingBag,Repeat,Mail,Check,LogOut,Target,Leaf,Users,Play,Compass,Menu,FileChartColumn,WifiOff,RefreshCw,CheckCircle2,CircleAlert} from 'lucide-react';
@@ -85,13 +87,13 @@ import {PlanningTaskRow,SavingsGoals,WeeklyReview,PlanningCalendar} from '../fea
 import {completeDemoTask,checkGoalMove,checkUnassignedWithdrawal,PlannerError} from '../../../shared/planner.js';
 import {subtaskSchema} from '../../../shared/validation.js';
 import '../styles/planning.css';
-const Reports=lazy(()=>import('../features/reports/Reports.jsx').then(module=>({default:module.Reports})));
-const UserManager=lazy(()=>import('../features/users/UserManager.jsx').then(module=>({default:module.UserManager})));
-const MonthlyMoneyView=lazy(()=>import('../features/money/MonthlyMoney.jsx').then(module=>({default:module.MonthlyMoney})));
+const Reports=lazy(()=>recoverableImport(()=>import('../features/reports/Reports.jsx')).then(module=>({default:module.Reports})));
+const UserManager=lazy(()=>recoverableImport(()=>import('../features/users/UserManager.jsx')).then(module=>({default:module.UserManager})));
+const MonthlyMoneyView=lazy(()=>recoverableImport(()=>import('../features/money/MonthlyMoney.jsx')).then(module=>({default:module.MonthlyMoney})));
 function MonthlyMoney(props){
- return <Suspense fallback={<div className="finance-chart-skeleton" style={{minBlockSize:280}} aria-hidden="true"/>}>
+ return <LazySection component="MonthlyMoney" language={props.language} fallback={<div className="finance-chart-skeleton" style={{minBlockSize:280}} aria-hidden="true"/>}>
   <MonthlyMoneyView {...props}/>
- </Suspense>;
+ </LazySection>;
 }
 const money=formatMoney;
 const categories=moneyCategories;
@@ -707,7 +709,7 @@ function Workspace({session}){
  {page==='overview'&&overviewTab==='checkin'&&<details className="card overview-disclosure"><summary>{t('Suggestions and setup')}</summary><div className="overview-details"><Everyday language={language} data={data} user={user} current={current} mode={mode} open={open} busy={busy} moveTask={moveTask} cancelTask={cancelTask}/></div></details>}
  {page==='overview'&&overviewTab==='history'&&<History language={language} isPhone={isPhone} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
  {page==='overview'&&overviewTab==='review'&&<WeeklyReview language={language} data={data} user={user}/>}
- {page==='reports'&&allowed('reports')&&<Suspense fallback={pageLoading}><Reports selectedArea={reportArea} language={language} onAddRecord={addReportRecord} data={data} user={user} current={current} reportAPI={mode==='live'?api:null} busy={busy} isPhone={isPhone} onAddItem={category=>open('item',{category})}/></Suspense>}
+ {page==='reports'&&allowed('reports')&&<LazySection component="Reports" language={language} fallback={pageLoading}><Reports selectedArea={reportArea} language={language} onAddRecord={addReportRecord} data={data} user={user} current={current} reportAPI={mode==='live'?api:null} busy={busy} isPhone={isPhone} onAddItem={category=>open('item',{category})}/></LazySection>}
  {page==='overview'&&overviewTab==='calendar'&&<PlanningCalendar data={data} user={user} language={language} renderTask={renderTask} onOpen={event=>{if(event.kind==='task')go('tasks',()=>{setTaskFilter('all');setCategoryFilter('');setQuery(data.tasks.find(t=>t.id===event.sourceId)?.title||event.title);});else go('money',()=>setTab('subscriptions'));}}/>}
  {page==='overview'&&overviewTab==='dashboard'&&<>{can('money')&&filter!=='tasks'&&<><div className="money-overview-grid dashboard-money-overview"><MonthlyMoney showSummary language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div></>}
  <div className="stat-grid">{can('tasks')&&filter!=='money'&&<Stat icon={CheckSquare} label="Tasks completed" value={<>{summary.completed}<em> / {summary.tasks.length}</em></>} foot={summary.tasks.length?`${Math.round(summary.completed/summary.tasks.length*100)}% of your plans, done`:'A fresh start for your plans'} color="blue"/>}</div>
@@ -774,7 +776,7 @@ function Workspace({session}){
    </div>
  </div>}
 
- {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides language={language||document.documentElement.lang} can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager language={language} mode={mode} api={api} onPreview={onPreview}/></Suspense>}
+ {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides language={language||document.documentElement.lang} can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<LazySection component="UserManager" language={language} fallback={pageLoading}><UserManager language={language} mode={mode} api={api} onPreview={onPreview}/></LazySection>}
 
  </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(['transactionChoice','quickChoice'].includes(modal?.type))?<TransactionChoice scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} withMoney={can('money')} quick={modal.type==='quickChoice'} withTask={modal.type==='quickChoice'&&can('tasks')} initialPanel={modal.initial.quickPanel} draftOptions={draftOptions} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} current={current} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal draftOptions={draftOptions} key={modal.type+(modal.initial?.receipt?.draftId??(modal.initial?.receipt?'-receipt':''))} scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} data={data} modal={modal} onIncome={()=>open('income',{},modal.language)} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }

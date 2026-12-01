@@ -1,21 +1,23 @@
-import React,{lazy,Suspense} from 'react';
+import React,{lazy} from 'react';
+import {LazySection} from './ErrorBoundary.jsx';
+import {recoverableImport} from '../lib/chunk-recovery.js';
 import './finance-charts.css';
 
-const PeriodView=lazy(()=>import('./RechartsViews.jsx').then(module=>({default:module.PeriodChart})));
-const ValueView=lazy(()=>import('./RechartsViews.jsx').then(module=>({default:module.ValueChart})));
+const PeriodView=lazy(()=>recoverableImport(()=>import('./RechartsViews.jsx')).then(module=>({default:module.PeriodChart})));
+const ValueView=lazy(()=>recoverableImport(()=>import('./RechartsViews.jsx')).then(module=>({default:module.ValueChart})));
 
 export const periodAxisWidth=40;
 
 export function PeriodChart(props){
- return <Suspense fallback={<div className="finance-chart-skeleton" style={{blockSize:props.height||210}} aria-hidden="true"/>}>
+ return <LazySection component="PeriodChart" fallback={<div className="finance-chart-skeleton" style={{blockSize:props.height||210}} aria-hidden="true"/>}>
   <PeriodView axisWidth={periodAxisWidth} {...props}/>
- </Suspense>;
+ </LazySection>;
 }
 
 export function ReportValueChart(props){
- return <Suspense fallback={<div className="finance-chart-skeleton" style={{blockSize:Math.max(100,props.data.length*28+28)}} aria-hidden="true"/>}>
+ return <LazySection component="ReportValueChart" fallback={<div className="finance-chart-skeleton" style={{blockSize:Math.max(100,props.data.length*28+28)}} aria-hidden="true"/>}>
   <ValueView {...props}/>
- </Suspense>;
+ </LazySection>;
 }
 
 export function ValueChart({data,format,label,scale}){
