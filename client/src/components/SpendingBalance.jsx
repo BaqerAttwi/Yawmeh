@@ -6,27 +6,18 @@ import {ValueChart} from './FinanceCharts.jsx';
 import {monthlyMoney} from '../../../shared/monthly-money.js';
 import {workspaceText} from '../lib/workspace-text.js';
 
-export function TodayMoneySummary({data,end,language,isPhone}){
+export function TodayMoneySummary({data,end,language}){
  const t=workspaceText(language);
  const month=monthlyMoney(data,end).at(-1);
  const limit=month?.limit,spent=month?.expenses;
  const hasBudget=limit!==null&&Number.isFinite(limit)&&Number.isFinite(spent);
  const over=hasBudget&&spent>limit;
- const currency=data.settings?.home_currency||'USD';
- const records=data.entries.filter(entry=>!entry.voided_on&&entry.date<=end&&entry.type!=='opening');
- const available=balances(records,currency).available;
- const combined=new Set(records.map(currencyOf)).size>1;
  return <div className="today-money-summary">
   <section className="card today-money-stat">
    <h3>{t('Left this month')}</h3>
    <strong className={over?'budget-over-label':undefined}>{over?t('{amount} over budget',{amount:formatMoney(spent-limit)}):<bdi>{hasBudget?formatMoney(limit-spent):t(limit===null?'No monthly budget':'Unavailable')}</bdi>}</strong>
    {hasBudget&&<><progress className={over?'budget-over-progress':undefined} max={Math.max(1,limit)} value={Math.min(spent,Math.max(1,limit))} aria-label={t('Monthly budget used')}/><small>{t('USD limit · Other currencies converted at saved rates')}</small></>}
   </section>
-  {!isPhone&&<section className="card today-money-stat">
-   <h3>{t('Spending money')}</h3>
-   <strong><bdi>{Number.isFinite(available)?formatMoney(available,currency,currencyCatalog(data.settings)):t('Unavailable')}</bdi></strong>
-   {combined&&<small>{t('Currencies combined at saved rates')}</small>}
-  </section>}
  </div>;
 }
 

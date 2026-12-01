@@ -339,9 +339,8 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
   ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0):[];
  const display=value=>formatMoney(value,currency,catalog);
- const metrics=overview&&(area==='money'
-  ?[['Income',display(overview.income)],['Spent',display(overview.expenses)],['Income minus spending',display(overview.net)]]
-  :[['Completed',reportCounts.format(overview.completed)],['Still open',reportCounts.format(overview.open)],['Overdue',reportCounts.format(overview.overdue)]]);
+ const metrics=overview&&area==='tasks'&&[['Completed',reportCounts.format(overview.completed)],
+  ['Still open',reportCounts.format(overview.open)],['Overdue',reportCounts.format(overview.overdue)]];
  return <div className="reports-workspace">
   <section className="card report-overview" aria-labelledby="report-overview-title">
    <div className="report-overview-header">
@@ -368,7 +367,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     <label className="field"><span>{t('End date')}</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
    </div>}
    {overview?<>{statement&&<Statement key={start+'|'+end} statement={statement} display={display} language={language} isPhone={isPhone}/>}
-    <dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    {metrics&&<dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>}
     {expenseCategories.length>0&&<SpendingCategories categories={expenseCategories} total={overview.expenses} display={display} language={language}/>}
     {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
       {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end,language].join('|')} api={reportAPI} area={area} start={start} end={end} period={period} language={language}/>}

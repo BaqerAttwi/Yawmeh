@@ -92,7 +92,7 @@ try{
   assert.equal(await categories.locator('dt').first().innerText(),'Shopping');
   assert.equal(await categories.locator('dd').first().innerText(),'$89.00 · 41.4%');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
-  const metrics=await page.locator('.report-metrics dd').allTextContents();
+  const metrics=await page.getByRole('table',{name:'Statement totals',exact:true}).locator('tbody td').allTextContents();
   assert.deepEqual(await chart.locator('dd').allTextContents(),metrics.slice(0,2));
   assert.equal(await page.locator('.report-review-steps li').count(),2);
   await page.getByRole('heading',{name:'How to improve'}).waitFor();

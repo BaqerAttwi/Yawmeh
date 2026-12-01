@@ -203,7 +203,8 @@ try{
    resetRecords(false);
    await page.reload();
    const next=page.locator('.today-next-empty');
-   await next.getByRole('button',{name:t('Add task'),exact:true}).click();
+   await next.getByText(t('No upcoming tasks'),{exact:true}).waitFor();
+   await page.getByRole('button',{name:t('Add my first task'),exact:true}).click();
    await form.waitFor();
    await form.locator('.modal-heading button.icon-button').click();
    await tab('Dashboard');

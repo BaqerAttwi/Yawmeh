@@ -154,7 +154,6 @@ function Workspace({session}){
  function showTrailer(){if(isPhone)closeNavigation();setTrailer(true);}
  function showGuide(){if(isPhone)closeNavigation();setGettingStarted(true);}
  const [gettingStarted,setGettingStarted]=useState(false),[guideActive,setGuideActive]=useState(false);
- const [showFirstBalance,setShowFirstBalance]=useState(false);
  const [firstTaskId,setFirstTaskId]=useState(null);
  const [tutorials,setTutorials]=useState(false),[trailer,setTrailer]=useState(false),[overviewTab,setOverviewTab]=useState('checkin');
  const [transactionType,setTransactionType]=useState('');
@@ -554,7 +553,6 @@ function Workspace({session}){
      go('overview',()=>{
        setOverviewTab('checkin');
        if(type==='task')setFirstTaskId(receipt?.id??null);
-       else setShowFirstBalance(true);
      });
    });
  }
@@ -568,14 +566,11 @@ function Workspace({session}){
  </section>;
  const todaySpending=isToday&&can('money')&&<section className="card today-panel today-balance" aria-label={t("Your spending balance")}>
      <SpendingBalance data={data} end={current} language={language}/>
-     {showFirstBalance&&!firstIncome&&<button type="button" className="primary" disabled={busy||needsRefresh} onClick={()=>open('expense',{},language==='ar'?'ar':'en',()=>setShowFirstBalance(false))}>{t("Log an expense")}</button>}
    </section>;
  const todayActions=isToday&&(can('money')||can('tasks'))&&<>
  <section className="today-actions" aria-label={t("Today's quick actions")}>
    {!isPhone&&<div className="button-row">
-     {can('money')&&<button type="button" data-tour="today-add" className="primary" disabled={busy||needsRefresh} onClick={()=>open('transactionChoice')}><Plus size={17}/>{t("Add transaction")}</button>}
-     {can('tasks')&&<button type="button" data-tour={can('money')?undefined:'today-add'} className={can('money')?'secondary':'primary'} disabled={busy||needsRefresh} onClick={()=>open('task',{due:current})}><Plus size={17}/>{t("Add task")}</button>}
-     {can('money')&&<button type="button" className="secondary" disabled={busy||needsRefresh} onClick={()=>open('expense')}>{t("Log expense")}</button>}
+     <button type="button" data-tour="today-add" className="primary" disabled={busy||needsRefresh} onClick={()=>quickAdd('more')}><Plus size={17} aria-hidden="true"/>{t("Add")}</button>
    </div>}
    {can('money')&&quickPurchases}
    {savedFirstTask&&<section className="card today-panel first-record" aria-label="Your first task">
@@ -584,11 +579,10 @@ function Workspace({session}){
    </section>}
    {(firstTask||firstIncome&&!data.entries.some(entry=>!entry.voided_on))&&<section className="card today-panel first-record">
      <Empty text={t(firstTask?'Start with one task.':'Start by recording your first transaction.')}>
-       <button type="button" className="primary" disabled={busy||needsRefresh} onClick={()=>firstTask?startFirstRecord('task'):open('transactionChoice')}>{t(firstTask?'Add my first task':'Add transaction')}</button>
-       <button type="button" className="text-button" onClick={showGuide}>{t('Guide')}</button>
+       <button type="button" className="secondary" disabled={busy||needsRefresh} onClick={()=>firstTask?startFirstRecord('task'):quickAdd('expense')}>{t(firstTask?'Add my first task':'Add your first expense')}</button>
      </Empty>
    </section>}
-   {can('money')&&<TodayMoneySummary data={data} end={current} language={language} isPhone={isPhone}/>}
+   {can('money')&&<TodayMoneySummary data={data} end={current} language={language}/>}
  </section>
  </>;
  const renderTask=(task,options={})=><PlanningTaskRow language={language} current={current} key={task.id} task={task} parts={taskIndex.parts.get(task.id)||[]} hasNext={taskIndex.parents.has(task.id)} busy={busy} onToggle={toggleTask} onCategory={t=>open('taskCategory',t)} onRecurrence={changeRecurrence} onAddSubtask={addSubtask} onToggleSubtask={toggleSubtask} onSaveDetail={saveDetail} onReschedule={moveTask} {...options}/>;
@@ -604,7 +598,7 @@ function Workspace({session}){
  function quickAdd(action){
    const entryLanguage=language==='ar'?'ar':'en';
    if(['scan','drafts','more'].includes(action)){
-     open(can('tasks')?'quickChoice':'transactionChoice',{quickPanel:action},entryLanguage,undefined,{});
+     open(action==='more'||can('tasks')?'quickChoice':'transactionChoice',{quickPanel:action},entryLanguage,undefined,{});
    }else open(action,action==='task'?{due:current}:{},entryLanguage,undefined,{});
  }
  function addReportRecord(area,report){
@@ -704,7 +698,7 @@ function Workspace({session}){
  {error&&!modal&&<div className="error" role="alert">{error}<button className="icon-button" onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>}
  {can('money')&&(page==='overview'&&overviewTab==='dashboard'||page==='money')&&<BudgetAlerts language={language} data={data} isPhone={isPhone}/>}
 
- {page==='overview'&&overviewTab==='checkin'&&<TodayScreen spending={todaySpending} actions={todayActions} language={language} data={data} user={user} busy={busy} error={error} renderTask={renderTask} onReviewPayment={subscription=>open('renew',subscription)} onAddTask={due=>open('task',{due})} onPlan={savePlan} onToggle={toggleTask} onSubtask={toggleSubtask} onCloseDay={finishToday} onReopen={reopenToday} tools={can('tasks')&&<DailyLife language={language} renderTask={renderTask} data={data} busy={busy} onPlan={savePlan} onCapture={captureNote} onArchive={archiveNote} onConvert={convertNote} onAdd={v=>add('tasks',v)} onToggle={toggleTask} onSubtask={toggleSubtask} onReschedule={moveTask}/>}/>}
+ {page==='overview'&&overviewTab==='checkin'&&<TodayScreen spending={todaySpending} actions={todayActions} language={language} data={data} user={user} busy={busy} error={error} renderTask={renderTask} onReviewPayment={subscription=>open('renew',subscription)} onPlan={savePlan} onToggle={toggleTask} onSubtask={toggleSubtask} onCloseDay={finishToday} onReopen={reopenToday} tools={can('tasks')&&<DailyLife language={language} renderTask={renderTask} data={data} busy={busy} onPlan={savePlan} onCapture={captureNote} onArchive={archiveNote} onConvert={convertNote} onAdd={v=>add('tasks',v)} onToggle={toggleTask} onSubtask={toggleSubtask} onReschedule={moveTask}/>}/>}
  {page==='overview'&&overviewTab==='checkin'&&<details className="card overview-disclosure"><summary>{t('Suggestions and setup')}</summary><div className="overview-details"><Everyday language={language} data={data} user={user} current={current} mode={mode} open={open} busy={busy} moveTask={moveTask} cancelTask={cancelTask}/></div></details>}
  {page==='overview'&&overviewTab==='history'&&<History language={language} isPhone={isPhone} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
  {page==='overview'&&overviewTab==='review'&&<WeeklyReview language={language} data={data} user={user}/>}
@@ -777,9 +771,9 @@ function Workspace({session}){
 
  {mode==='demo'&&(page==='overview'||page==='tasks'||page==='money')&&<DemoGuides language={language||document.documentElement.lang} can={app=>app===page||page==='overview'&&can(app)}/>}{page==='users'&&user.role==='admin'&&<Suspense fallback={pageLoading}><UserManager language={language} mode={mode} api={api} onPreview={onPreview}/></Suspense>}
 
- </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(['transactionChoice','quickChoice'].includes(modal?.type))?<TransactionChoice scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} withMoney={can('money')} withTask={modal.type==='quickChoice'} initialPanel={modal.initial.quickPanel} draftOptions={draftOptions} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} current={current} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal draftOptions={draftOptions} key={modal.type+(modal.initial?.receipt?.draftId??(modal.initial?.receipt?'-receipt':''))} scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} data={data} modal={modal} onIncome={()=>open('income',{},modal.language)} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
+ </div></main></div>{tutorials&&<TutorialDialog language={language||document.documentElement.lang} can={can} close={()=>setTutorials(false)}/>}{trailer&&<DemoTrailer close={()=>setTrailer(false)}/>}{toast&&<div className="toast">{toast.offlineNotice?<offline-status-row status={offlineStatus(language||document.documentElement.lang,{...toast.offlineNotice,offline:toast.offlineNotice.saved&&offline,retry:{label:t('Sync now'),run:()=>void retrySync.current(),disabled:busy}})}/>:<span role="status" className={toast.recordState?"record-status-heading":undefined}>{toast.recordState?<><strong>{t(toast.message)}</strong><RecordStatus state={toast.recordState} language={language||document.documentElement.lang}/></>:<><Check size={17}/>{toast.message}</>}</span>}{toast.undoId!=null&&<button type="button" className="toast-undo" disabled={busy||needsRefresh} onClick={undoQuickPurchase}>Undo</button>}</div>}{(['transactionChoice','quickChoice'].includes(modal?.type))?<TransactionChoice scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} withMoney={can('money')} quick={modal.type==='quickChoice'} withTask={modal.type==='quickChoice'&&can('tasks')} initialPanel={modal.initial.quickPanel} draftOptions={draftOptions} language={modal.language} onChoose={(type,initial,entryLanguage)=>open(type,initial,entryLanguage||modal.language,undefined,modal.review)} onClose={()=>setModal(null)}/>:modal?.type==='companionChange'?<CompanionChangeReview proposal={modal.proposal} data={data} user={user} current={current} language={modal.language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onConfirm={confirmCompanionChange}/>:modal?.type==='entryDetails'?<TransactionDetailsDialog entry={modal.entry} current={current} categories={workspaceMoneyCategories(data)} review={modal.review} language={language} busy={busy} error={error} onClose={()=>{setModal(null);setError('');}} onSave={saveEntryDetails}/>:modal&&<EntryModal draftOptions={draftOptions} key={modal.type+(modal.initial?.receipt?.draftId??(modal.initial?.receipt?'-receipt':''))} scan={mode==='live'&&!offline&&can('money')?receiptScanner:null} data={data} modal={modal} onIncome={()=>open('income',{},modal.language)} close={()=>{setModal(null);setError('');}} error={error} busy={busy} current={current} addEntry={addEntry} add={add} renew={renew} balance={b} settings={data.settings} taskCategories={taskCategories} recategorize={recategorize}/>}</div>;
 }
-function TransactionChoice({language,withTask,withMoney=true,scan,draftOptions,initialPanel,onChoose,onClose}){
+function TransactionChoice({language,quick,withTask,withMoney=true,scan,draftOptions,initialPanel,onChoose,onClose}){
  const t=workspaceText(language);
  const dialog=useRef(null),scanToggle=useRef(null),back=useRef(null),returnFocus=useRef(null);
  const [panel,setPanel]=useState(initialPanel);
@@ -796,9 +790,9 @@ function TransactionChoice({language,withTask,withMoney=true,scan,draftOptions,i
   ['opening','Savings you already have','Record money you already had set aside.',PiggyBank],
   ['withdrawal','Withdraw from savings','Move money from savings to your spending balance.',ArrowUpRight],
  ]:[];
- return <dialog ref={dialog} className={withTask?'quick-add-dialog':undefined} dir={language==='ar'?'rtl':'ltr'} aria-labelledby="transaction-choice-title" onCancel={event=>{event.preventDefault();onClose();}}>
+ return <dialog ref={dialog} className={quick?'quick-add-dialog':undefined} dir={language==='ar'?'rtl':'ltr'} aria-labelledby="transaction-choice-title" onCancel={event=>{event.preventDefault();onClose();}}>
   <div className="modal-heading">
-   <div className="record-status-heading"><h2 id="transaction-choice-title">{t(panel==='drafts'?'Saved receipt drafts':panel==='scan'?'Scan receipt':withTask?'Quick add':'Add transaction')}</h2><RecordStatus language={language} draftCount={draftOptions.drafts.length} onReview={event=>switchPanel('drafts',event.currentTarget)}/></div>
+   <div className="record-status-heading"><h2 id="transaction-choice-title">{t(panel==='drafts'?'Saved receipt drafts':panel==='scan'?'Scan receipt':quick?'Quick add':'Add transaction')}</h2><RecordStatus language={language} draftCount={draftOptions.drafts.length} onReview={event=>switchPanel('drafts',event.currentTarget)}/></div>
    <button type="button" className="icon-button" aria-label={t("Close transaction options")} onClick={onClose}><X size={20}/></button>
   </div>
   {panel==='drafts'||panel==='scan'&&scan?<div className="receipt-scan-panel"><button ref={back} type="button" className="secondary" onClick={()=>switchPanel(null)}>{t('Back')}</button>

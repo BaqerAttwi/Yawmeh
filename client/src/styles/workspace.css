@@ -331,7 +331,7 @@ dialog form[hidden] {display:none}
 }
 .app-shell .quick-purchase-card .quick-items button small {text-align:end;white-space:nowrap}
 .app-shell .quick-purchase-card .quick-items button strong {min-width:0;overflow-wrap:anywhere;font-weight:500}
-.today-lead,.today-money-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+.today-lead {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
 .today-lead {align-items:start}
 .today-lead>.card:only-child {grid-column:1/-1}
 .app-shell .today-lead>.card {margin:0}
@@ -449,7 +449,7 @@ dialog form[hidden] {display:none}
   .app-shell .filterbar .segmented {flex-wrap:nowrap}
   .app-shell .filterbar .segmented button {font-size:var(--fs-xs)}
   .app-shell .quick-purchase-card .quick-items {grid-template-columns:minmax(0,1fr)}
-  .today-lead,.today-money-summary {grid-template-columns:minmax(0,1fr)}
+  .today-lead {grid-template-columns:minmax(0,1fr)}
 }
 
 .workspace-tabs {--tab-fade-direction:90deg;--tab-fade-start:var(--text);--tab-fade-end:var(--text)}

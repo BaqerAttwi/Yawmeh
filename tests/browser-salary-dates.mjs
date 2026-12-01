@@ -88,7 +88,7 @@ try{
   await page.locator('.sidebar [data-tour="nav-reports"]').click();
   if(width===360)assert.equal(await page.locator('.phone-navigation .sidebar-toggle').getAttribute('aria-current'),'page');
   await page.locator('.report-overview select').first().selectOption('last-month');
-  await page.locator('.report-metrics').getByText('$1,300.00',{exact:true}).waitFor();
+  await page.getByRole('table',{name:t('Statement totals'),exact:true}).getByText('$1,300.00',{exact:true}).waitFor();
   let sentLanguage;
   await page.route('**/api/companion/chat',route=>{
    sentLanguage=route.request().postDataJSON().language;

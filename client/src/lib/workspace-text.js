@@ -1,4 +1,5 @@
 const arabic={
+ 'Add your first expense':'أضف أوّل مصروف',
  'Workspace':'مساحة العمل','To':'إلى',
  'View detailed reports and export':'عرض التقارير التفصيلية والتصدير',
  'Money at a glance':'لمحة عن المال','Tasks at a glance':'لمحة عن المهام',

@@ -50,7 +50,7 @@ try{
    assert.equal(await page.locator('.phone-add').count(),0);
    assert.equal(await transparent(companion.locator('.assistant-icon')),true);
    await page.locator('.today-actions [data-tour="today-add"]').click();
-   await page.getByRole('dialog',{name:t('Add transaction'),exact:true}).waitFor();
+   await page.getByRole('dialog',{name:t('Quick add'),exact:true}).waitFor();
   }else{
    await ai;
    const add=page.getByRole('button',{name:t('Add'),exact:true});

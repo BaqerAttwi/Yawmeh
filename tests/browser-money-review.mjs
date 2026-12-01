@@ -50,6 +50,11 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url);
+  const today=page.locator('.today-screen');
+  await today.getByText(t('Spending money'),{exact:true}).first().waitFor();
+  assert.equal(await today.getByText(t('Spending money'),{exact:true}).filter({visible:true}).count(),1);
+  assert.equal(await today.locator('[data-tour="today-add"]').count(),width===360?0:1);
+  assert.equal(await today.locator('.first-record .empty button').count()<=1,true);
   const form=page.locator('dialog[open]');
   const draftStatus=form.locator('.modal-heading [data-record-status="draft"]');
   const savedDraft=t('Saved drafts ({count}) · Review',{count:1});
@@ -217,7 +222,8 @@ try{
   assert.deepEqual(await categories.locator('dd bdi:first-child').allTextContents(),['$8.00','$7.00','$6.00','$5.00','$4.00','$3.00','$3.00']);
   const percent=new Intl.NumberFormat(language==='ar'?'ar-LB':'en',{style:'percent',maximumFractionDigits:1});
   assert.deepEqual(await categories.locator('.report-category-share').allTextContents(),[8,7,6,5,4,3,3].map(amount=>percent.format(amount/36)));
-  assert.equal(await categories.evaluate(node=>node.previousElementSibling.matches('.report-metrics')),true);
+  assert.equal(await report.locator('.report-metrics').count(),0);
+  assert.equal(await categories.evaluate(node=>node.previousElementSibling.matches('.money-statement')),true);
   assert.equal(await categories.evaluate(node=>Boolean(node.nextElementSibling.querySelector('.report-review-chart'))),true);
 
   if(width===360){
