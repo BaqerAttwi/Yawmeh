@@ -3,6 +3,11 @@ import {GuideVideo} from '../demo/GuideVideo.jsx';
 import {setManifestLanguage} from '../../lib/manifest-language.js';
 import './public-launch.css';
 
+const contactEmail='baqer.atwi@gmail.com';
+function LegalContact(){
+ return <a href={'mailto:'+contactEmail}><bdi>{contactEmail}</bdi></a>;
+}
+
 export function publicLanguage(){
  const query=new URLSearchParams(location.search).get('lang');
  if(query==='ar'||query==='en'){
@@ -30,12 +35,12 @@ const privacy=[
  ['Receipt scanning and Companion AI','مسح الإيصالات والرفيق','When you scan a receipt, its photo and available category names are sent to Google Gemini to read the items and suggest categories. Yawmeh does not retain the original receipt photo on its server. If you save the result, the extracted details become part of your transaction. Google processes requests under its own terms. Some optional Companion requests also send report signals or selected record details to Gemini.','لما تمسح إيصال، منبعت الصورة وأسماء الفئات المتاحة لـ Google Gemini ليقرا الأغراض ويقترح فئات. يومِه ما بيحتفظ بصورة الإيصال عالسيرفر. إذا حفظت النتيجة، التفاصيل بتصير جزء من الحركة. Google بيعالج الطلبات حسب شروطه. بعض طلبات الرفيق الاختياريّة كمان بتبعت مؤشّرات من التقارير أو تفاصيل مختارة من سجلاتك لـ Gemini.'],
  ['Google and emails','Google والإيميلات','Google sign-in provides your Google account identifier, name and email. We send account and security emails, and send reports if you enable them.','لما تسجّل دخول مع Google، مناخد معرّف حسابك واسمك وإيميلك. منبعت إيميلات للحساب والأمان، وتقارير إذا فعّلتها.'],
  ['Cookies and offline storage','الكوكيز والحفظ بلا إنترنت','A session cookie keeps you signed in. Browser storage remembers preferences, guide progress and records queued for offline sync. Browser storage belongs to that device.','كوكي الجلسة بيخلّيك مسجّل دخول. المتصفّح بيحفظ التفضيلات وتقدّم الدليل والسجلّات الناطرة المزامنة. هالحفظ بيكون عهالجهاز.'],
- ['Export and deletion','التصدير والحذف','Export your data or delete your member account from Settings. Deletion removes your workspace data and revokes active sessions. Encrypted or restricted backups may retain a copy during the backup retention window. Clear browser storage on any other shared device you used. Contact [CONTACT EMAIL] about the owner account or other data requests.','فيك تصدّر بياناتك أو تحذف حساب العضو من الإعدادات. الحذف بيشيل بيانات مساحتك وبيسكّر الجلسات المفتوحة. نسخة من البيانات ممكن تضلّ بالنسخ الاحتياطيّة المحميّة خلال فترة الاحتفاظ. امسح بيانات المتصفّح من أي جهاز مشترك تاني استعملته. للحساب المالك أو أي طلب بخصوص بياناتك، راسل [CONTACT EMAIL].'],
+ ['Export and deletion','التصدير والحذف','Export your data or delete your member account from Settings. Deletion removes your workspace data and revokes active sessions. Encrypted or restricted backups may retain a copy during the backup retention window. Clear browser storage on any other shared device you used. For questions about the owner account or other data requests, email','فيك تصدّر بياناتك أو تحذف حساب العضو من الإعدادات. الحذف بيشيل بيانات مساحتك وبيسكّر الجلسات المفتوحة. نسخة من البيانات ممكن تضلّ بالنسخ الاحتياطيّة المحميّة خلال فترة الاحتفاظ. امسح بيانات المتصفّح من أي جهاز مشترك تاني استعملته. للحساب المالك أو أي طلب بخصوص بياناتك، راسل',true],
 ];
 const terms=[
- ['Your workspace','مساحتك','Yawmeh is a personal money and task organizer operated by [COMPANY NAME]. Access may require email verification and owner approval. You are responsible for keeping your account secure.','يومِه تطبيق لتنظيم المصاري والمهمّات الشخصيّة من [COMPANY NAME]. الدخول ممكن يحتاج تأكيد الإيميل وموافقة المسؤول. إنت مسؤول عن حماية حسابك.'],
+ ['Your workspace','مساحتك','Yawmeh is a personal money and task organizer operated by Yawmeh. Access may require email verification and owner approval. You are responsible for keeping your account secure.','يومِه تطبيق لتنظيم المصاري والمهمّات الشخصيّة من Yawmeh. الدخول ممكن يحتاج تأكيد الإيميل وموافقة المسؤول. إنت مسؤول عن حماية حسابك.'],
  ['Review what you save','راجع التفاصيل قبل الحفظ','Check receipt suggestions, amounts, currency conversions and Companion replies before relying on them. Yawmeh provides tracking tools and general suggestions. Consult a qualified professional for financial advice.','راجع اقتراحات الإيصال والمبالغ وتحويل العملة وردود الرفيق قبل ما تعتمد عليها. يومِه بيساعدك بالتنظيم وبيعطيك اقتراحات عامّة. للاستشارة الماليّة، راجع اختصاصيّ.'],
- ['Access and your data','الدخول وبياناتك','Keep a copy of important records. You can export your records or request deletion through Settings. Service questions can go to [CONTACT EMAIL].','خلّي عندك نسخة من السجلّات المهمّة. فيك تصدّر سجلاتك أو تطلب الحذف من الإعدادات. إذا عندك سؤال، راسل [CONTACT EMAIL].'],
+ ['Access and your data','الدخول وبياناتك','Keep a copy of important records. You can export your records or request deletion through Settings. For questions about the service, email','خلّي عندك نسخة من السجلّات المهمّة. فيك تصدّر سجلاتك أو تطلب الحذف من الإعدادات. إذا عندك سؤال، راسل',true],
 ];
 export function PublicLaunch({page='home',language,signupMode='approval'}){
  const ar=language==='ar',t=(en,ara)=>ar?ara:en;
@@ -56,6 +61,6 @@ export function PublicLaunch({page='home',language,signupMode='approval'}){
   </section>
   <section className="launch-benefits" aria-label={t('Built for everyday use','للاستعمال اليومي')}><article><h2>{t('English and Arabic','إنكليزي وعربي')}</h2><p>{t('Switch between English and Lebanese Arabic.','بدّل بين الإنكليزي والعربي اللبناني.')}</p></article><article><h2>{t('Works offline','بيشتغل بلا إنترنت')}</h2><p>{t('Record entries while offline and sync when you reconnect.','سجّل بلا إنترنت وزامِن بس يرجع الاتصال.')}</p></article><article><h2>{t('Private by account','حسابك إلك')}</h2><p>{t('Your workspace is tied to your account.','مساحتك مربوطة بحسابك.')}</p></article></section>
   <section hidden aria-label="[PRICING]">[PRICING]</section>
- </>:<article className="launch-legal"><h1>{page==='privacy'?t('Privacy policy','سياسة الخصوصيّة'):t('Terms of use','شروط الاستعمال')}</h1><p role="note">{t('Draft, to be reviewed','مسوّدة للمراجعة')} · [COMPANY NAME] · [CONTACT EMAIL]</p>{legal.map(([en,ara,body,bodyAr])=><section key={en}><h2>{t(en,ara)}</h2><p>{t(body,bodyAr)}</p></section>)}</article>}
+ </>:<article className="launch-legal"><h1>{page==='privacy'?t('Privacy policy','سياسة الخصوصيّة'):t('Terms of use','شروط الاستعمال')}</h1><p role="note">{t('Draft, to be reviewed','مسوّدة للمراجعة')} · Yawmeh · <LegalContact/></p>{legal.map(([en,ara,body,bodyAr,contact])=><section key={en}><h2>{t(en,ara)}</h2><p>{t(body,bodyAr)}{contact&&<> <LegalContact/>.</>}</p></section>)}</article>}
  <footer><LegalLinks language={language}/></footer></main>;
 }
