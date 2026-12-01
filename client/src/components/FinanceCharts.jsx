@@ -7,13 +7,13 @@ const ValueView=lazy(()=>import('./RechartsViews.jsx').then(module=>({default:mo
 export const periodAxisWidth=40;
 
 export function PeriodChart(props){
- return <Suspense fallback={<div style={{height:props.height||210}}/>}>
+ return <Suspense fallback={<div className="finance-chart-skeleton" style={{blockSize:props.height||210}} aria-hidden="true"/>}>
   <PeriodView axisWidth={periodAxisWidth} {...props}/>
  </Suspense>;
 }
 
 export function ReportValueChart(props){
- return <Suspense fallback={<div style={{height:Math.max(100,props.data.length*28+28)}}/>}>
+ return <Suspense fallback={<div className="finance-chart-skeleton" style={{blockSize:Math.max(100,props.data.length*28+28)}} aria-hidden="true"/>}>
   <ValueView {...props}/>
  </Suspense>;
 }

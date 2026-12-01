@@ -47,14 +47,16 @@ try{
   if(language==='ar')await context.addInitScript(()=>localStorage.setItem('yawmeh:workspace-language:live:1','ar'));
   await context.addInitScript(language=>localStorage.setItem('daywell-companion:live:1:language',language),language);
   await context.addCookies([{name:'daywell_session',value:'a'.repeat(64),url}]);
-  const page=await context.newPage(),errors=[];
+  const page=await context.newPage(),errors=[],scripts=new Set();
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',request=>{if(request.resourceType()==='script')scripts.add(new URL(request.url()).pathname);});
   await page.goto(url);
   const today=page.locator('.today-screen');
   await today.getByText(t('Spending money'),{exact:true}).first().waitFor();
   assert.equal(await today.getByText(t('Spending money'),{exact:true}).filter({visible:true}).count(),1);
   assert.equal(await today.locator('[data-tour="today-add"]').count(),width===360?0:1);
   assert.equal(await today.locator('.first-record .empty button').count()<=1,true);
+  assert.ok(![...scripts].some(path=>/\/(?:RechartsViews|MonthlyMoney)-/.test(path)),'Today requested a chart chunk');
   const form=page.locator('dialog[open]');
   const draftStatus=form.locator('.modal-heading [data-record-status="draft"]');
   const savedDraft=t('Saved drafts ({count}) · Review',{count:1});
@@ -225,6 +227,8 @@ try{
   assert.equal(await report.locator('.report-metrics').count(),0);
   assert.equal(await categories.evaluate(node=>node.previousElementSibling.matches('.money-statement')),true);
   assert.equal(await categories.evaluate(node=>Boolean(node.nextElementSibling.querySelector('.report-review-chart'))),true);
+  await report.locator('.recharts-surface').first().waitFor();
+  assert.ok([...scripts].some(path=>/\/RechartsViews-/.test(path)),'Reports did not load its chart chunk');
 
   if(width===360){
    await page.locator('.phone-add').click();

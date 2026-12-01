@@ -27,7 +27,6 @@ import {PhoneQuickActions} from '../components/PhoneQuickActions.jsx';
 import {MoneyReviewQueue,ReceiptDraftList} from '../features/money/MoneyReviewQueue.jsx';
 import {TransactionRegister} from '../features/money/TransactionRegister.jsx';
 import {receiptDrafts,removeReceiptDraft,storeReceiptDraft} from '../lib/receipt-review.js';
-import {MonthlyMoney} from '../features/money/MonthlyMoney.jsx';
 import {BudgetOverview} from '../features/money/BudgetOverview.jsx';
 import {SpendingBalance,TodayMoneySummary} from '../components/SpendingBalance.jsx';
 import {formatMoney,rateLabel,currencyOf,captureRates,savedRates,currencyCatalog} from '../../../shared/currency.js';
@@ -88,6 +87,12 @@ import {subtaskSchema} from '../../../shared/validation.js';
 import '../styles/planning.css';
 const Reports=lazy(()=>import('../features/reports/Reports.jsx').then(module=>({default:module.Reports})));
 const UserManager=lazy(()=>import('../features/users/UserManager.jsx').then(module=>({default:module.UserManager})));
+const MonthlyMoneyView=lazy(()=>import('../features/money/MonthlyMoney.jsx').then(module=>({default:module.MonthlyMoney})));
+function MonthlyMoney(props){
+ return <Suspense fallback={<div className="finance-chart-skeleton" style={{minBlockSize:280}} aria-hidden="true"/>}>
+  <MonthlyMoneyView {...props}/>
+ </Suspense>;
+}
 const money=formatMoney;
 const categories=moneyCategories;
 const pages={overview:{name:'Overview',icon:LayoutDashboard},money:{name:'Money',icon:Wallet},tasks:{name:'Tasks',icon:CheckSquare},reports:{name:'Reports',icon:FileChartColumn},users:{name:'Users & access',icon:Users},settings:{name:'Settings',icon:Settings}};
