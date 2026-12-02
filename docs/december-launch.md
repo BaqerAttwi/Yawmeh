@@ -1,5 +1,7 @@
 # December 15 launch checklist
 
+See [Release Yawmeh](../deploy/RELEASING.md) for the staged build, health check, and rollback commands.
+
 Feature freeze starts after this release. Keep subsequent changes to launch fixes.
 
 ## Deploy and start the daily backup

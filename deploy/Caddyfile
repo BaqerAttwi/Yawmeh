@@ -2,6 +2,9 @@
 your-domain.example {
  encode zstd gzip
  reverse_proxy 127.0.0.1:3001 {
+  lb_try_duration 10s
+  lb_try_interval 250ms
+  lb_retry_match method GET HEAD
   # Direct-to-Caddy deployment: overwrite untrusted client forwarding headers.
   header_up X-Forwarded-For {remote_host}
   header_up X-Forwarded-Proto {scheme}

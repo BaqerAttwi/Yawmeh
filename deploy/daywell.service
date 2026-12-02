@@ -4,15 +4,15 @@ After=network-online.target mysql.service
 Wants=network-online.target
 
 [Service]
-Type=simple
+Type=exec
 User=daywell
 Group=daywell
-WorkingDirectory=/opt/daywell
+WorkingDirectory=/opt/daywell-current
 EnvironmentFile=/etc/daywell/daywell.env
-ExecStartPre=/usr/bin/node server/scripts/check-production.js
+ExecStartPre=/usr/bin/test -r dist/index.html
 ExecStart=/usr/bin/node server/src/index.js
 Restart=on-failure
-RestartSec=5
+RestartSec=1
 TimeoutStopSec=35
 KillSignal=SIGTERM
 NoNewPrivileges=true
