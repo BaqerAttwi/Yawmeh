@@ -229,6 +229,9 @@ export function CompanionGuide({
         ) : (
           <>
             <p aria-live="polite">{step.copy[ar ? 1 : 0]}</p>
+            {guide?.link && (
+              <a href={guide.link.path + '?lang=' + language}>{t(...guide.link.title)}</a>
+            )}
             {step.target && targetStatus === 'missing' && (
               <p role="status">
                 {t(

@@ -48,4 +48,16 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/sign-in?lang=ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/sign-in"/>
   </url>
+  <url>
+    <loc>https://yawmeh.me/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/contact"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/contact?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/contact"/>
+  </url>
+  <url>
+    <loc>https://yawmeh.me/contact?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yawmeh.me/contact"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://yawmeh.me/contact?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yawmeh.me/contact"/>
+  </url>
 </urlset>

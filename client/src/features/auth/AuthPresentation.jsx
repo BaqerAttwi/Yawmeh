@@ -74,6 +74,10 @@ export function AuthScreen({ language, languageHref, children }) {
             <span aria-hidden="true">·</span>
             <a href={'/terms?lang=' + language}>{t('Terms')}</a>
             <span aria-hidden="true">·</span>
+            <a href={'/contact?lang=' + language}>
+              {language === 'ar' ? 'تواصل معنا' : 'Contact us'}
+            </a>
+            <span aria-hidden="true">·</span>
             <span>© 2026 {t('Yawmeh')}</span>
           </footer>
         </div>

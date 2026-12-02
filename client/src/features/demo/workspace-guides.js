@@ -660,6 +660,23 @@ export const workspaceGuides = [
     ],
   },
   {
+    id: 'contact-team',
+    group: 'device',
+    title: ['Contact the team', 'تواصل مع الفريق'],
+    match: /contact (?:us|support|the team|the owner)|human support|تواصل مع|احكي مع الباقر/u,
+    link: { path: '/contact', title: ['Contact us', 'تواصل معنا'] },
+    steps: [
+      [
+        'Use Contact us in Settings → Help to send your question directly to Al-Baqer.',
+        'كبس «تواصل معنا» من الإعدادات ← المساعدة لتبعت سؤالك للباقر مباشرةً.',
+      ],
+      [
+        'Choose what you need help with and include the email address where you want a reply.',
+        'اختار شو بدّك مساعدة فيه، وحطّ الإيميل اللي بدّك يوصلك الردّ عليه.',
+      ],
+    ],
+  },
+  {
     id: 'security',
     group: 'device',
     title: [

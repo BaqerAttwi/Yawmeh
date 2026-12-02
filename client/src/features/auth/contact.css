@@ -1,0 +1,232 @@
+.contact-page {
+  --contact-overlap: 80px;
+  --brand: var(--palette-lime);
+  --hero: var(--hero-lime);
+  --on-brand: var(--ink);
+}
+
+.contact-band {
+  background: var(--hero);
+  color: var(--hero-fg);
+  border-radius: var(--radius-card);
+  padding: clamp(1.5rem, 5vw, 4rem);
+  padding-block-end: calc(var(--contact-overlap) + 2rem);
+}
+
+.contact-band h1 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--hero-2);
+}
+
+.contact-band p {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.16;
+  max-inline-size: 19ch;
+  margin-block: var(--space-3) 0;
+}
+
+.contact-band em {
+  color: var(--brand);
+  font-style: normal;
+}
+
+.contact-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block-start: calc(-1 * var(--contact-overlap));
+  margin-inline: clamp(0.5rem, 4vw, 3rem);
+}
+
+.contact-card,
+.contact-form-card {
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.contact-card h2,
+.contact-card p,
+.contact-form-card h2 {
+  margin: 0;
+}
+
+.contact-card p {
+  flex: 1;
+}
+
+.contact-project {
+  color: var(--hero-fg);
+  background: var(--hero);
+  border-color: var(--hero-2);
+}
+
+.contact-project > svg {
+  color: var(--brand);
+}
+
+.contact-project .secondary {
+  color: var(--hero-fg);
+  background: transparent;
+  border-color: var(--hero-2);
+}
+
+.contact-page :is(a.primary, button.primary) {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.contact-page :is(a, button):is(.primary, .secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+}
+
+.contact-form-card {
+  inline-size: min(100%, 47rem);
+  margin: var(--space-6) auto 0;
+}
+
+.contact-form {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
+}
+
+.contact-form button {
+  justify-self: start;
+}
+
+.contact-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.contact-form .field {
+  min-inline-size: 0;
+}
+
+.contact-form :is(input, textarea) {
+  inline-size: 100%;
+}
+
+.contact-form textarea {
+  resize: vertical;
+}
+
+.contact-form fieldset {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.contact-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.contact-topics label {
+  position: relative;
+}
+
+.contact-topics input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.contact-topics span {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.contact-topics input:checked + span {
+  background: var(--hero);
+  color: var(--hero-fg);
+  border-color: var(--hero);
+}
+
+.contact-topics input:focus-visible + span {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.contact-error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.contact-success {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
+}
+
+.contact-success span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  animation: contact-check var(--motion-slow) var(--motion-ease) both;
+}
+
+@keyframes contact-check {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 700px) {
+  .contact-page {
+    --contact-overlap: 64px;
+  }
+  .contact-cards,
+  .contact-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contact-form :is(input, textarea) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-success span {
+    animation: none;
+  }
+}

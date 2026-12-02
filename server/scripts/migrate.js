@@ -9,7 +9,9 @@ import { z } from 'zod';
 import { APP_ACCESS } from '../../shared/access.js';
 import { receiptSplitsSQL } from '../src/database/receipt-splits.js';
 import { launchSettingsSQL } from '../src/modules/system/launch-settings.js';
+import { contactMessagesSQL } from '../src/modules/system/contact.js';
 export async function migrate() {
+  await pool.query(contactMessagesSQL);
   await pool.query(launchSettingsSQL);
   await pool.query(companionUsageSQL);
   const statements = [

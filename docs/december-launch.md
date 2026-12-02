@@ -90,3 +90,9 @@ The public DNS check on 30 Nov 2026 Beirut time returned `v=DMARC1; p=none;` at 
 For a test registration, send verification, password reset and report emails to a mailbox you control. Use **Show original** or the equivalent header view and check SPF, DKIM and DMARC all pass and that the signed or envelope sender domain aligns with the visible From domain. Confirm the owner receives one signup notification and the member receives an approval notice. Check the owner alerts with an isolated test instance and a test mailbox. The app reports sustained 5xx responses and database reachability with an hourly throttle per alert type.
 
 Privacy policy and terms are **Draft, to be reviewed**. Fill `[COMPANY NAME]` and `[CONTACT EMAIL]`, confirm third-party processing and retention terms, and review both languages before launch. The `[PRICING]` section stays hidden.
+
+## Contact page
+
+The Contact page saves submissions to `contact_messages`. Take a backup before applying the normal `npm run db:init` migration, then confirm the table in the production readiness check. Review submissions under **Users & access → Messages**.
+
+To show WhatsApp links, set `WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS` in the server environment to the full number in international format, digits only (for Lebanon, `961XXXXXXXX`, without a plus sign or a domestic leading zero). Leave the setting blank to hide both links. The owner receives a notification when `SMTP_HOST` and `SMTP_FROM` are configured and mail delivery succeeds. The recipient is `OWNER_EMAIL`, then `ADMIN_EMAIL`, then the app’s existing default owner address. Messages remain in the owner inbox if SMTP is unavailable.

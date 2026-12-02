@@ -125,6 +125,12 @@ export function SettingsView({
         )}
       </section>
       <div className="settings-side">
+        <section className="card" aria-labelledby="settings-help">
+          <h2 id="settings-help">{language === 'ar' ? 'المساعدة' : 'Help'}</h2>
+          <a className="secondary" href={'/contact?lang=' + language}>
+            {language === 'ar' ? 'تواصل معنا' : 'Contact us'}
+          </a>
+        </section>
         <section className="settings-group" aria-labelledby="settings-device">
           <h2 id="settings-device">
             <Compass size={18} aria-hidden="true" />

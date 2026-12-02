@@ -396,11 +396,7 @@ function Workspace({ session }) {
   }
   const [page, setPage] = useState(() => {
       const view = new URLSearchParams(location.hash.slice(1)).get('view');
-      if (view === 'users' && user.role === 'admin') {
-        history.replaceState(null, '', location.pathname + location.search);
-        return 'users';
-      }
-      return 'overview';
+      return view === 'users' && user.role === 'admin' ? 'users' : 'overview';
     }),
     [data, setData] = useState(() => {
       if (mode === 'live') return visibleData(session.data, user);
@@ -428,6 +424,11 @@ function Workspace({ session }) {
     refreshLock = useRef(false);
   const [needsRefresh, setNeedsRefresh] = useState(false),
     [, tickClock] = useState(0);
+  useEffect(() => {
+    if (page === 'users' && new URLSearchParams(location.hash.slice(1)).get('view') === 'users') {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }, [page]);
   const offlineMoney = mode === 'live' && can('money'),
     offlineTasks = mode === 'live' && can('tasks');
   const offlineEnabled = offlineMoney || offlineTasks;

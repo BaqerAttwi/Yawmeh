@@ -3,7 +3,8 @@ import { GuideVideo } from '../demo/GuideVideo.jsx';
 import { setManifestLanguage } from '../../lib/manifest-language.js';
 import './public-launch.css';
 
-const contactEmail = 'baqer.atwi@gmail.com';
+import { ContactPage, contactEmail } from './ContactPage.jsx';
+import { contactMetadata } from '../../../../shared/contact.js';
 function LegalContact() {
   return (
     <a href={'mailto:' + contactEmail}>
@@ -42,10 +43,17 @@ export function LegalLinks({ language }) {
     <div className="launch-links">
       <a href={'/privacy?lang=' + language}>{ar ? 'الخصوصيّة' : 'Privacy policy'}</a>
       <a href={'/terms?lang=' + language}>{ar ? 'الشروط' : 'Terms of use'}</a>
+      <a href={'/contact?lang=' + language}>{ar ? 'تواصل معنا' : 'Contact us'}</a>
     </div>
   );
 }
 const privacy = [
+  [
+    'Contact messages',
+    'رسائل التواصل',
+    'If you use the contact form, we store your name, email, topic and message so the owner can reply.',
+    'إذا استعملت نموذج التواصل، منخزّن اسمك وإيميلك والموضوع والرسالة حتى يقدر صاحب التطبيق يردّ عليك.',
+  ],
   [
     'What Yawmeh stores',
     'شو بيخزّن يومِه',
@@ -105,6 +113,12 @@ export function PublicLaunch({ page = 'home', language, signupMode = 'approval' 
   const next = ar ? 'en' : 'ar',
     url = page === 'home' ? '/' : '/' + page;
   const legal = page === 'privacy' ? privacy : terms;
+  useEffect(() => {
+    if (page !== 'contact') return;
+    const { title, description } = contactMetadata[language];
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+  }, [page, language]);
   return (
     <main className="public-launch">
       <header className="launch-header">
@@ -118,9 +132,16 @@ export function PublicLaunch({ page = 'home', language, signupMode = 'approval' 
           />
           {t('Yawmeh', 'يومِه')}
         </a>
-        <a className="launch-language secondary" href={url + '?lang=' + next} lang={next}>
-          {ar ? 'English' : 'العربيّة'}
-        </a>
+        <div className="launch-header-actions">
+          {page === 'home' && (
+            <a className="launch-contact-link" href={'/contact?lang=' + language}>
+              {t('Contact us', 'تواصل معنا')}
+            </a>
+          )}
+          <a className="launch-language secondary" href={url + '?lang=' + next} lang={next}>
+            {ar ? 'English' : 'العربيّة'}
+          </a>
+        </div>
       </header>
       {page === 'home' ? (
         <>
@@ -219,6 +240,8 @@ export function PublicLaunch({ page = 'home', language, signupMode = 'approval' 
             [PRICING]
           </section>
         </>
+      ) : page === 'contact' ? (
+        <ContactPage language={language} />
       ) : (
         <article className="launch-legal">
           <h1>
@@ -247,6 +270,11 @@ export function PublicLaunch({ page = 'home', language, signupMode = 'approval' 
       )}
       <footer>
         <LegalLinks language={language} />
+        {(page === 'home' || page === 'contact') && (
+          <a className="launch-credit" href={'/contact?lang=' + language + '#project'}>
+            {t('Built by Al-Baqer · Hire me', 'من شغل الباقر · اشتغل معي')}
+          </a>
+        )}
       </footer>
     </main>
   );

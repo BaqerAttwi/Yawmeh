@@ -139,3 +139,20 @@
     padding-inline: var(--space-2);
   }
 }
+
+.launch-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.launch-contact-link {
+  display: inline-grid;
+  align-items: center;
+  min-block-size: 44px;
+}
+.launch-credit {
+  display: inline-block;
+  margin-block-start: var(--space-3);
+  font-size: var(--fs-sm);
+}

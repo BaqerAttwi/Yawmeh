@@ -17,7 +17,8 @@
   --brand-soft: light-dark(#eaf2ed, #243329);
   --brand-hover: color-mix(in srgb, var(--brand) 92%, var(--on-brand));
   --on-brand: #0b1f14;
-  --hero: light-dark(#0b2a1c, #13311f);
+  --hero-lime: light-dark(#0b2a1c, #13311f);
+  --hero: var(--hero-lime);
   --hero-fg: var(--white);
   --hero-2: #a7c4b5;
   --hero-accent: var(--brand);

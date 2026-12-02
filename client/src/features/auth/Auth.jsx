@@ -97,7 +97,7 @@ export function AuthGate({ children, prepareWorkspace }) {
     ),
     [notice, setNotice] = useState('');
   const pathname = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-  const legal = ['/privacy', '/terms'].includes(pathname);
+  const legal = ['/privacy', '/terms', '/contact'].includes(pathname);
   const [restoreSession] = useState(
     () => !legal && checkSession !== 'false' && !resetToken && !inactive && !verificationToken
   );

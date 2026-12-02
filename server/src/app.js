@@ -33,6 +33,8 @@ import { PlannerError, checkUnassignedWithdrawal } from '../../shared/planner.js
 import { existingOfflineRecord, offlineSyncId } from './modules/offline-sync.js';
 import { insertReceiptSplits } from './database/receipt-splits.js';
 import { launchHealth } from './modules/system/launch-health.js';
+import { contactMetadata } from '../../shared/contact.js';
+import { mountPublicContact, mountContactInbox } from './modules/system/contact.js';
 import { mountClientErrors } from './modules/system/client-errors.js';
 
 export function createApp({
@@ -42,6 +44,7 @@ export function createApp({
   signupOptions,
   speechOptions,
   companionOptions,
+  contactOptions,
   trustProxy = trustedProxies(),
   health = launchHealth(db),
 } = {}) {
@@ -96,6 +99,7 @@ export function createApp({
   );
   app.use('/api', protectMutation);
   mountClientErrors(app);
+  mountPublicContact(app, { db, ...contactOptions });
   const parseJSON = express.json({ limit: '64kb' });
   app.use((req, res, next) =>
     req.method === 'POST' && /^\/api\/companion\/receipt\/?$/i.test(req.path)
@@ -114,6 +118,7 @@ export function createApp({
         return res.status(400).json({ error: 'Choose a valid record ID.' });
       next();
     });
+  mountContactInbox(app, db);
   mountSpeech(app, speechOptions);
   mountCompanionAI(app, db, companionOptions);
   app.get('/api/system/status', requireAdmin, async (req, res) => res.json(await setupStatus(db)));
@@ -358,9 +363,31 @@ export function createApp({
             'Track money in USD and LBP, scan and split receipts, and plan your day in English or Lebanese Arabic.',
             'تابع مصرياتك بالدولار والليرة، صوّر الإيصالات وقسّمها، ونظّم نهارك.'
           );
+      if (path === '/contact') {
+        const { title, description } = contactMetadata[arabic ? 'ar' : 'en'];
+        const number =
+          (contactOptions?.env || process.env).WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS || '';
+        html = html
+          .replace(
+            '<body>',
+            /^[1-9][0-9]{6,14}$/.test(number)
+              ? '<body data-contact-whatsapp="' + number + '">'
+              : '<body>'
+          )
+          .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
+          .replace(/(<meta\s+name="description"\s+content=")[^"]+"/, '$1' + description + '"')
+          .replace(
+            /(<meta\s+(?:property="og:title"|name="twitter:title") content=")[^"]+"/g,
+            '$1' + title + '"'
+          )
+          .replace(
+            /(<meta\s+(?:property="og:description"|name="twitter:description")\s+content=")[^"]+"/g,
+            '$1' + description + '"'
+          );
+      }
       res.type('html').send(html);
     }
-    app.get(['/', '/index.html', '/sign-in', '/privacy', '/terms'], serveIndex);
+    app.get(['/', '/index.html', '/sign-in', '/privacy', '/terms', '/contact'], serveIndex);
     app.get('/404.html', (req, res) => res.status(404).type('html').send(notFound));
     app.use(
       express.static(fileURLToPath(new URL('../../dist/', import.meta.url)), {

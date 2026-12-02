@@ -35,6 +35,8 @@ test('workspace guides have unique IDs, bilingual steps, and permission checks',
 test('help questions identify the workflow while financial questions and draft commands stay available', () => {
   for (const [question, id] of [
     ['How do I scan a receipt?', 'receipt'],
+    ['How do I contact the team?', 'contact-team'],
+    ['كيف تواصل مع الفريق؟', 'contact-team'],
     ['كيف عدّل بند بإيصال؟', 'receipt-edit'],
     ['Where are my receipt drafts?', 'review'],
     ['How do I record an expense?', 'expense'],
