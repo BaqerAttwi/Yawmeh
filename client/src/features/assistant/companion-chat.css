@@ -163,7 +163,6 @@
 
 @media(max-width:600px){
  .app-shell:has(.companion-redesign) .phone-navigation {visibility:hidden}
- .app-shell .sidebar>.companion-dock:has(>.companion-redesign)>.companion-launcher {visibility:hidden}
  .app-shell .sidebar .companion-chat-panel.companion-redesign {
   inset-inline:0;inset-block-start:calc(var(--companion-viewport-top,0px) + env(safe-area-inset-top,0px));inset-block-end:auto;
   inline-size:auto;max-inline-size:none;
@@ -201,4 +200,11 @@
  .companion-tool-view .companion-bottom-tools {padding-block:var(--space-2)}
  .companion-tool-view .companion-bottom-tools button,
  .companion-tool-view .companion-guide-chip {min-block-size:44px}
+}
+
+@media(max-width:700px) {
+ .app-shell.sidebar-open .sidebar>.companion-dock>.companion-launcher,
+ .app-shell:has(dialog[open], [role="dialog"]:not(dialog,[hidden],[aria-hidden="true"])) .sidebar>.companion-dock>.companion-launcher {
+  visibility:hidden;
+ }
 }
