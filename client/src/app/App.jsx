@@ -199,17 +199,17 @@ function Workspace({session}){
  useEffect(()=>{
    if(!offlineEnabled)return;
    const controller=new AbortController();
-   const allowed=record=>canSyncOffline(record,{money:offlineMoney,tasks:offlineTasks});
-   const update=()=>setQueued(pendingEntries(user.id).filter(allowed));
+   const canSyncRecord=record=>canSyncOffline(record,{money:offlineMoney,tasks:offlineTasks});
+   const update=()=>setQueued(pendingEntries(user.id).filter(canSyncRecord));
    const sync=async()=>{
      setOffline(!navigator.onLine);
-     if(!navigator.onLine||mutationBusy.current||!pendingEntries(user.id).some(record=>!record.error&&allowed(record)))return;
+     if(!navigator.onLine||mutationBusy.current||!pendingEntries(user.id).some(record=>!record.error&&canSyncRecord(record)))return;
      mutationBusy.current=true;
      setBusy(true);
      setSyncingOffline(true);
      let saved=0;
      try{
-       await syncOfflineEntries(user.id,(value,kind)=>api('/'+kind,'POST',value,{signal:controller.signal}),()=>{saved++;},allowed);
+       await syncOfflineEntries(user.id,(value,kind)=>api('/'+kind,'POST',value,{signal:controller.signal}),()=>{saved++;},canSyncRecord);
        if(saved&&!controller.signal.aborted){
          setData(await api('/data','GET',undefined,{signal:controller.signal}));
          refreshLock.current=false;setNeedsRefresh(false);setLastSaved(new Date());
@@ -264,7 +264,7 @@ function Workspace({session}){
    return()=>clearTimeout(timer);
  },[toast,busy]);
  const b=useMemo(()=>balances(data.entries),[data.entries]),summary=useMemo(()=>periodSummary(data,start,end),[data.entries,data.tasks,start,end]);
- const upcoming=data.subscriptions.filter(s=>s.active).sort((a,b)=>a.renewal.localeCompare(b.renewal));
+ const upcoming=data.subscriptions.filter(s=>s.active).sort((a,right)=>a.renewal.localeCompare(right.renewal));
  async function api(path,method='GET',body,options){try{return await request(path,method,body,options);}catch(e){if(e.code==='ACCOUNT_INACTIVE')session.onInactive?.();else if(e.status===401)onExpired();if(e.code==='RECEIPT_SCHEMA_MISSING')e.message=t(e.message);throw e;}}
 
  function notify(message,undoId,entryId,recordState){setToast({message,undoId,entryId,recordState});}
@@ -367,19 +367,19 @@ function Workspace({session}){
    },`${item.title} recorded · ${formatMoney(cents(item.amount),currency,currencyCatalog(data.settings))}`,true);
  }
  function add(table,value){try{value=schemas[table].parse(value);}catch(e){setError(e.issues.map(i=>i.message).join('; '));return false;}return change({path:'/'+table,value,offlineEntry:offlineTasks&&table==='tasks',demo:d=>{const {subtasks,...record}=value;const id=randomId();d[table].unshift({...record,id,...(table==='tasks'?{completed:0}:{}),...(table==='subscriptions'?{active:1}:{})});if(table==='tasks')d.subtasks.push(...subtasks.map(title=>({id:randomId(),task_id:id,title,completed:0})));return {id};}});}
- function toggleTask(t){return change({path:'/tasks/'+t.id,method:'PATCH',value:{completed:!t.completed},demo:d=>completeDemoTask(d,t.id,!t.completed,current),message:t.completed?'Task reopened':t.recurrence&&t.recurrence!=='none'?'Done! Your next occurrence is ready.':'One more thing done. Nice work!'});}
- function changeRecurrence(task,recurrence){return change({path:'/tasks/'+task.id+'/recurrence',method:'PATCH',value:{recurrence},demo:d=>{d.tasks.find(t=>t.id===task.id).recurrence=recurrence;},message:recurrence==='none'?'Repeating stopped':'Repeat schedule updated'});}
+ function toggleTask(task){return change({path:'/tasks/'+task.id,method:'PATCH',value:{completed:!task.completed},demo:d=>completeDemoTask(d,task.id,!task.completed,current),message:task.completed?'Task reopened':task.recurrence&&task.recurrence!=='none'?'Done! Your next occurrence is ready.':'One more thing done. Nice work!'});}
+ function changeRecurrence(task,recurrence){return change({path:'/tasks/'+task.id+'/recurrence',method:'PATCH',value:{recurrence},demo:d=>{d.tasks.find(record=>record.id===task.id).recurrence=recurrence;},message:recurrence==='none'?'Repeating stopped':'Repeat schedule updated'});}
  function addSubtask(task,title){const parsed=subtaskSchema.safeParse({title});if(!parsed.success){setError(parsed.error.issues[0].message);return false;}return change({path:'/tasks/'+task.id+'/subtasks',value:parsed.data,demo:d=>{if(task.completed)throw new PlannerError('Reopen the task before adding subtasks.');if(d.subtasks.filter(s=>s.task_id===task.id).length>=30)throw new PlannerError('A task can have up to 30 subtasks.');d.subtasks.push({id:randomId(),task_id:task.id,title:parsed.data.title,completed:0});},message:'Small step added'});}
  function toggleSubtask(task,part){return change({path:'/tasks/'+task.id+'/subtasks/'+part.id,method:'PATCH',value:{completed:!part.completed},demo:d=>{if(task.completed)throw new PlannerError('Reopen the task before changing its subtasks.');d.subtasks.find(s=>s.id===part.id).completed=!part.completed;},message:'Checklist updated'});}
  function moveGoal(goal,value){return change({path:'/goals/'+goal.id+'/moves',value,demo:d=>{checkGoalMove(goal,d.entries,d.goal_moves,value);d.goal_moves.push({...value,id:randomId(),goal_id:goal.id,date:current});},message:value.kind==='fund'?'Savings assigned to your goal':'Savings released back to your balance'});}
 
- function finishToday(value){return change({path:'/day_plans/today/close',value,demo:d=>{const result=closeDayValues(d,current,value);if(result.alreadyClosed)return;for(const move of result.moves)Object.assign(d.tasks.find(t=>t.id===move.id),move);const index=d.day_plans.findIndex(p=>p.date===current);if(index<0)d.day_plans.push({...result.plan,id:randomId()});else d.day_plans[index]=result.plan;},message:'Today is wrapped up. Your plan is saved.'});}
+ function finishToday(value){return change({path:'/day_plans/today/close',value,demo:d=>{const result=closeDayValues(d,current,value);if(result.alreadyClosed)return;for(const move of result.moves)Object.assign(d.tasks.find(record=>record.id===move.id),move);const index=d.day_plans.findIndex(p=>p.date===current);if(index<0)d.day_plans.push({...result.plan,id:randomId()});else d.day_plans[index]=result.plan;},message:'Today is wrapped up. Your plan is saved.'});}
  function reopenToday(){return change({path:'/day_plans/today/reopen',value:{},demo:d=>{const plan=d.day_plans.find(p=>p.date===current);if(plan)plan.closed_at=null;},message:'Today reopened; moved tasks keep their dates'});}
  function savePlan(date,patch){return change({path:'/day_plans/'+date,method:'PATCH',value:patch,demo:d=>{const index=d.day_plans.findIndex(p=>p.date===date),value=mergePlan(d.day_plans[index],patch,d.tasks,date);if(index<0)d.day_plans.push({...value,id:randomId()});else d.day_plans[index]=value;},message:'Daily plan saved'});}
  function captureNote(text){const parsed=captureSchema.safeParse({text});if(!parsed.success){setError(parsed.error.issues[0].message);return false;}return change({path:'/inbox',value:parsed.data,offlineEntry:offlineTasks,demo:d=>d.inbox.unshift({...parsed.data,id:randomId(),date:current,archived:0,task_id:null}),message:'Thought captured'});}
  function archiveNote(note,archived){return change({path:'/inbox/'+note.id,method:'PATCH',value:{archived},demo:d=>{d.inbox.find(n=>n.id===note.id).archived=archived;},message:archived?'Note archived; you can restore it':'Note restored'});}
- function convertNote(note,due){return change({path:'/inbox/'+note.id+'/convert',value:{due},demo:d=>{rescheduleSchema.parse({due});const n=d.inbox.find(n=>n.id===note.id);if(n.task_id)return;const id=randomId();d.tasks.unshift({id,title:n.text.slice(0,160),note:n.text,category:'Personal',due,priority:'medium',recurrence:'none',estimate_minutes:0,reminder:null,scheduled_time:null,completed:0});n.task_id=id;n.archived=1;},message:'Task ready; original note kept in Archived notes'});}
- function moveTask(task,due){return change({path:'/tasks/'+task.id+'/reschedule',method:'PATCH',value:{due},demo:d=>{rescheduleSchema.parse({due});const t=d.tasks.find(t=>t.id===task.id);Object.assign(t,rescheduled(t,due));},message:'Task moved, with its reminder'});}
+ function convertNote(note,due){return change({path:'/inbox/'+note.id+'/convert',value:{due},demo:d=>{rescheduleSchema.parse({due});const n=d.inbox.find(candidate=>candidate.id===note.id);if(n.task_id)return;const id=randomId();d.tasks.unshift({id,title:n.text.slice(0,160),note:n.text,category:'Personal',due,priority:'medium',recurrence:'none',estimate_minutes:0,reminder:null,scheduled_time:null,completed:0});n.task_id=id;n.archived=1;},message:'Task ready; original note kept in Archived notes'});}
+ function moveTask(task,due){return change({path:'/tasks/'+task.id+'/reschedule',method:'PATCH',value:{due},demo:d=>{rescheduleSchema.parse({due});const record=d.tasks.find(candidate=>candidate.id===task.id);Object.assign(record,rescheduled(record,due));},message:'Task moved, with its reminder'});}
  function saveDetail(table,record,field,value){return change({path:'/'+table+'/'+record.id+'/'+field,method:'PATCH',value:{[field]:value},demo:d=>{d[table].find(r=>r.id===record.id)[field]=value;},message:'Plan updated'});}
  function editEntry(entry,review=false){setError('');setModal({type:'entryDetails',entry,review});}
  function saveEntryDetails(entry,value){
@@ -427,7 +427,7 @@ function Workspace({session}){
    const entry=data.entries.find(item=>String(item.id)===String(toast.undoId)&&item.type==='expense'&&!item.voided_on);
    if(entry)voidEntry(entry,'Undid quick purchase','Purchase undone');
  }
- function recategorize(task,category){const parsed=taskCategorySchema.safeParse(category);if(!parsed.success){setError(parsed.error.issues[0].message);return;}category=parsed.data;change({path:'/tasks/'+task.id+'/category',method:'PATCH',value:{category},demo:d=>{d.tasks.find(t=>t.id===task.id).category=category;},message:'Task category updated'});}
+ function recategorize(task,category){const parsed=taskCategorySchema.safeParse(category);if(!parsed.success){setError(parsed.error.issues[0].message);return;}category=parsed.data;change({path:'/tasks/'+task.id+'/category',method:'PATCH',value:{category},demo:d=>{d.tasks.find(record=>record.id===task.id).category=category;},message:'Task category updated'});}
  function renew(s,payment={}){
    const currency=payment.currency||'USD',amount=Number(payment.amount??s.amount);
    const unit_rate=Number(payment.unit_rate||1),rate_reference=payment.rate_reference||'USD';
@@ -451,12 +451,12 @@ function Workspace({session}){
    });
  }
  function open(type,initial={},entryLanguage=(language||document.documentElement.lang)==='ar'?'ar':'en',onSaved,review){setError('');setModal({type,language:entryLanguage,onSaved,review,initial:{currency:data.settings.last_currency||'USD',...initial}});}
- function cancelTask(task,cancelled){return change({path:'/tasks/'+task.id+'/cancel',method:'PATCH',value:{cancelled},demo:d=>{d.cancelled_tasks??=[];if(cancelled){d.tasks=d.tasks.filter(t=>t.id!==task.id);d.cancelled_tasks.push({...task,cancelled:true});}else{d.cancelled_tasks=d.cancelled_tasks.filter(t=>t.id!==task.id);d.tasks.push({...task,cancelled:false});}},message:cancelled?'Task cancelled. Restore it in Today.':'Task restored'});}
- function openChangeReview(proposal,language,onSaved){
+ function cancelTask(task,cancelled){return change({path:'/tasks/'+task.id+'/cancel',method:'PATCH',value:{cancelled},demo:d=>{d.cancelled_tasks??=[];if(cancelled){d.tasks=d.tasks.filter(record=>record.id!==task.id);d.cancelled_tasks.push({...task,cancelled:true});}else{d.cancelled_tasks=d.cancelled_tasks.filter(record=>record.id!==task.id);d.tasks.push({...task,cancelled:false});}},message:cancelled?'Task cancelled. Restore it in Today.':'Task restored'});}
+ function openChangeReview(proposal,replyLanguage,onSaved){
    const parsed=companionChangeSchema.safeParse(proposal);
    if(!parsed.success||!canReviewChange(user,parsed.data))return;
    setError('');
-   setModal({type:'companionChange',proposal:parsed.data,language,onSaved,review:{}});
+   setModal({type:'companionChange',proposal:parsed.data,language:replyLanguage,onSaved,review:{}});
  }
  function confirmCompanionChange(record,value){
    if(modal?.type!=='companionChange'||mutationBusy.current)return;
@@ -548,7 +548,7 @@ function Workspace({session}){
      }
    }).catch(()=>{});
  }
- const filteredEntries=data.entries.filter(e=>e.date>=start&&e.date<=end&&(!query||[e.title,...entryCategories(e),...(e.splits||[]).map(line=>line.title),e.note].join(' ').toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const filteredEntries=data.entries.filter(e=>e.date>=start&&e.date<=end&&(!query||[e.title,...entryCategories(e),...(e.splits||[]).map(line=>line.title),e.note].join(' ').toLowerCase().includes(query.toLowerCase()))).sort((a,right)=>right.date.localeCompare(a.date)||right.id-a.id);
  const taskIndex=useMemo(()=>{const parts=new Map(),parents=new Set();for(const part of data.subtasks){const rows=parts.get(part.task_id)||[];rows.push(part);parts.set(part.task_id,rows);}for(const task of data.tasks)if(task.previous_task_id)parents.add(task.previous_task_id);return {parts,parents};},[data.subtasks,data.tasks]);
  const isToday=page==='overview'&&overviewTab==='checkin';
  const firstTask=can('tasks')&&!data.tasks.length&&!data.cancelled_tasks.length;
@@ -592,7 +592,7 @@ function Workspace({session}){
    {can('money')&&<TodayMoneySummary data={data} end={current} language={language}/>}
  </section>
  </>;
- const renderTask=(task,options={})=><PlanningTaskRow language={language} current={current} key={task.id} task={task} parts={taskIndex.parts.get(task.id)||[]} hasNext={taskIndex.parents.has(task.id)} busy={busy} onToggle={toggleTask} onCategory={t=>open('taskCategory',t)} onRecurrence={changeRecurrence} onAddSubtask={addSubtask} onToggleSubtask={toggleSubtask} onSaveDetail={saveDetail} onReschedule={moveTask} {...options}/>;
+ const renderTask=(task,options={})=><PlanningTaskRow language={language} current={current} key={task.id} task={task} parts={taskIndex.parts.get(task.id)||[]} hasNext={taskIndex.parents.has(task.id)} busy={busy} onToggle={toggleTask} onCategory={record=>open('taskCategory',record)} onRecurrence={changeRecurrence} onAddSubtask={addSubtask} onToggleSubtask={toggleSubtask} onSaveDetail={saveDetail} onReschedule={moveTask} {...options}/>;
  function toggleNavigation(){
    setSidebarOpen(!sidebarOpen);
    if(isPhone&&!sidebarOpen)requestAnimationFrame(()=>document.querySelector('.sidebar-close')?.focus());
@@ -710,11 +710,11 @@ function Workspace({session}){
  {page==='overview'&&overviewTab==='history'&&<History language={language} isPhone={isPhone} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
  {page==='overview'&&overviewTab==='review'&&<WeeklyReview language={language} data={data} user={user}/>}
  {page==='reports'&&allowed('reports')&&<LazySection component="Reports" language={language} fallback={pageLoading}><Reports selectedArea={reportArea} language={language} onAddRecord={addReportRecord} data={data} user={user} current={current} reportAPI={mode==='live'?api:null} busy={busy} isPhone={isPhone} onAddItem={category=>open('item',{category})}/></LazySection>}
- {page==='overview'&&overviewTab==='calendar'&&<PlanningCalendar data={data} user={user} language={language} renderTask={renderTask} onOpen={event=>{if(event.kind==='task')go('tasks',()=>{setTaskFilter('all');setCategoryFilter('');setQuery(data.tasks.find(t=>t.id===event.sourceId)?.title||event.title);});else go('money',()=>setTab('subscriptions'));}}/>}
+ {page==='overview'&&overviewTab==='calendar'&&<PlanningCalendar data={data} user={user} language={language} renderTask={renderTask} onOpen={event=>{if(event.kind==='task')go('tasks',()=>{setTaskFilter('all');setCategoryFilter('');setQuery(data.tasks.find(record=>record.id===event.sourceId)?.title||event.title);});else go('money',()=>setTab('subscriptions'));}}/>}
  {page==='overview'&&overviewTab==='dashboard'&&<>{can('money')&&filter!=='tasks'&&<><div className="money-overview-grid dashboard-money-overview"><MonthlyMoney showSummary language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div></>}
  <div className="stat-grid">{can('tasks')&&filter!=='money'&&<Stat icon={CheckSquare} label="Tasks completed" value={<>{summary.completed}<em> / {summary.tasks.length}</em></>} foot={summary.tasks.length?`${Math.round(summary.completed/summary.tasks.length*100)}% of your plans, done`:'A fresh start for your plans'} color="blue"/>}</div>
  <div className="dashboard-essentials">
- {can('tasks')&&filter!=='money'&&<section className="card"><CardTitle title="Upcoming tasks" action={<button className="text-button" onClick={()=>go('tasks')}>All tasks <ArrowRight size={14}/></button>}/><div className="task-list">{data.tasks.filter(t=>!t.completed).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3).map(renderTask)}{!data.tasks.some(t=>!t.completed)&&<Empty text="All caught up. Enjoy a little breathing room."/>}</div><button className="add-inline" onClick={()=>open('task')}><Plus size={16}/>Add a task</button></section>}
+ {can('tasks')&&filter!=='money'&&<section className="card"><CardTitle title="Upcoming tasks" action={<button className="text-button" onClick={()=>go('tasks')}>All tasks <ArrowRight size={14}/></button>}/><div className="task-list">{data.tasks.filter(record=>!record.completed).sort((a,right)=>a.due.localeCompare(right.due)).slice(0,3).map(renderTask)}{!data.tasks.some(record=>!record.completed)&&<Empty text="All caught up. Enjoy a little breathing room."/>}</div><button className="add-inline" onClick={()=>open('task')}><Plus size={16}/>Add a task</button></section>}
  {can('tasks')&&filter==='tasks'&&<section className="card"><CardTitle title="Task completion" subtitle="Tasks due in your selected period."/><div className="budget-content"><Donut percent={summary.tasks.length?summary.completed/summary.tasks.length*100:0} center={`${summary.completed}/${summary.tasks.length}`} label="tasks completed"/><div><h2>{summary.tasks.length-summary.completed} to go</h2><p className="muted">Every completed task is a step forward.</p></div></div></section>}
  </div>
  <details className="card overview-disclosure"><summary>{t('More dashboard details')}</summary><div className="overview-details">
@@ -746,7 +746,7 @@ function Workspace({session}){
  </CurrencyReport>
  {tab==='transactions'&&<div className="money-overview-grid"><MonthlyMoney language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div>}
  </>}
- {page==='tasks'&&<><div className="stat-grid three"><Stat icon={CheckSquare} label={t("Completed")} value={data.tasks.filter(t=>t.completed).length} foot={t("Completed tasks")} color="green"/><Stat icon={CalendarDays} label={t("Due today")} value={data.tasks.filter(t=>t.due===current&&!t.completed).length} foot={t("A little focus for today")} color="blue"/><Stat icon={Target} label={t("Still to do")} value={data.tasks.filter(t=>!t.completed).length} foot={t("One step at a time")} color="purple"/></div><section className="card"><CardTitle title={t("Task list")} subtitle={t("Filter and manage your tasks.")}/><div className="task-toolbar"><label className="category-filter"><span>{t("Category")}</span><select aria-label={t("Filter tasks by category")} value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">{t("All categories")}</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div><div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(firstTask?'Start with one task.':'No tasks match this view.')}>
+ {page==='tasks'&&<><div className="stat-grid three"><Stat icon={CheckSquare} label={t("Completed")} value={data.tasks.filter(record=>record.completed).length} foot={t("Completed tasks")} color="green"/><Stat icon={CalendarDays} label={t("Due today")} value={data.tasks.filter(record=>record.due===current&&!record.completed).length} foot={t("A little focus for today")} color="blue"/><Stat icon={Target} label={t("Still to do")} value={data.tasks.filter(record=>!record.completed).length} foot={t("One step at a time")} color="purple"/></div><section className="card"><CardTitle title={t("Task list")} subtitle={t("Filter and manage your tasks.")}/><div className="task-toolbar"><label className="category-filter"><span>{t("Category")}</span><select aria-label={t("Filter tasks by category")} value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">{t("All categories")}</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div><div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(firstTask?'Start with one task.':'No tasks match this view.')}>
    {firstTask?<><button type="button" className="secondary" onClick={()=>startFirstRecord('task')}>{t('Add my first task')}</button><button type="button" className="text-button" onClick={showGuide}>{t('Guide')}</button></>:
     <button type="button" className="secondary" onClick={()=>animateView(()=>{
      setQuery('');setTaskFilter('all');setCategoryFilter('');

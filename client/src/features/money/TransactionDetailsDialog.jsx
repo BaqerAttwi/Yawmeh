@@ -15,7 +15,7 @@ export function TransactionDetailsDialog({entry,current,language,categories,busy
  const [items,setItems]=useState(()=>entry.splits||[]);
  const t=workspaceText(language);
  const options=[...new Set([...moneyCategories,...categories,...items.map(item=>item.category)])];
- const updateItem=(index,field,value)=>setItems(current=>current.map((item,i)=>i===index?{...item,[field]:value}:item));
+ const updateItem=(index,field,value)=>setItems(currentItems=>currentItems.map((item,i)=>i===index?{...item,[field]:value}:item));
  useEffect(()=>{dialog.current.showModal();},[]);
  function submit(event){
   event.preventDefault();

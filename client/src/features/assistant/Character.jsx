@@ -11,7 +11,7 @@ export const assistantLooks=[
 
 export function companionName(look,language){
  if(look==='logo')return language==='ar'?'يومِه':'Yawmeh';
- const option=assistantLooks.find(option=>option.id===look);
+ const option=assistantLooks.find(candidate=>candidate.id===look);
  return option?.[language==='ar'?'ar':'label']||(language==='ar'?'يومِه':'Yawmeh');
 }
 

@@ -50,8 +50,8 @@ function moneyComparisons(data,user,range,overview,display){
  },0);
  evidence.push({id:'savings-rate',detail:`Allocated to savings from recorded income: ${display(saved)}. Savings rate: ${overview.income>0?percent(saved/overview.income):'unavailable without known income'}.`});
  evidence.push({id:'uncategorized',detail:`Uncategorized spending: ${display(uncategorized)}; share of spending: ${overview.expenses>0?percent(uncategorized/overview.expenses):'unavailable'}.`});
- const budgets=buildWorkspaceReport('budgets',data,user,{...range,start:current,end:current}).rows.slice(0,3).map(([title,from,end,limit,spent])=>
-  `“${label(title)}”: ${formatMoney(spent)} of ${formatMoney(limit)} used (${limit>0?percent(spent/limit):'unavailable'}); ${percent(dayCount(from,current)/dayCount(from,end))} of the budget period has elapsed, with ${dayCount(current,end)-1} days left until ${end}.`);
+ const budgets=buildWorkspaceReport('budgets',data,user,{...range,start:current,end:current}).rows.slice(0,3).map(([title,from,budgetEnd,limit,spent])=>
+  `“${label(title)}”: ${formatMoney(spent)} of ${formatMoney(limit)} used (${limit>0?percent(spent/limit):'unavailable'}); ${percent(dayCount(from,current)/dayCount(from,budgetEnd))} of the budget period has elapsed, with ${dayCount(current,budgetEnd)-1} days left until ${budgetEnd}.`);
  evidence.push({id:'budgets',detail:budgets.join(' ')||'No active spending budget today.'});
  const bills=buildWorkspaceReport('renewals',data,user,{...range,start:current,end:addDays(current,13)}).rows.slice(0,6)
   .map(([date,title,schedule,amount])=>`“${label(title)}” on ${date} for ${formatMoney(amount)} (${schedule.toLowerCase()}).`);
@@ -100,7 +100,7 @@ function moneyEvidence(data,user,range,overview,display,catalog){
   evidence.push({id:'largest',detail:`Largest purchase with a known report-currency value: “${label(purchase.title)}” on ${purchase.date} for ${display(amount)}.`});
  }
  const categories=buildWorkspaceReport('expenses',data,user,range).rows;
- for(const [index,[name,count,amount]] of categories.filter(([,,amount])=>Number.isFinite(amount)&&amount>0).slice(0,3).entries()){
+ for(const [index,[name,count,amount]] of categories.filter(([,,categoryAmount])=>Number.isFinite(categoryAmount)&&categoryAmount>0).slice(0,3).entries()){
   const previous=comparison.oldCategories.get(name)??0;
   evidence.push({id:`category-${index+1}`,detail:`“${label(name)}” accounted for ${display(amount)} across ${count} purchases.${comparison.previous?` Previous same-length period: ${display(previous)}; change ${display(amount-previous)} (${difference(amount,previous)}).`:''}`});
  }

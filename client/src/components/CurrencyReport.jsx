@@ -17,7 +17,7 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
  const totalBalance=balance.available+balance.savings;
  const inPeriod=all.filter(entry=>entry.date>=start);
  const originalSpending=new Map();
- for(const entry of inPeriod.filter(entry=>entry.type==='expense')){
+ for(const entry of inPeriod.filter(record=>record.type==='expense')){
   const code=originalCurrency(entry);
   originalSpending.set(code,(originalSpending.get(code)||0)+cents(originalAmount(entry)));
  }

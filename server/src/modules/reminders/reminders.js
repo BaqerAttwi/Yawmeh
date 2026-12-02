@@ -8,14 +8,14 @@ import {addDays} from '../../../../shared/planner.js';
 import {buildReportEmail,pendingReportEmails,scheduledReportPeriods} from './report-email.js';
 export function pendingReminders(data,current) {
   const jobs=[];
-  for(const s of data.subscriptions.filter(s=>s.active)) {
+  for(const s of data.subscriptions.filter(subscription=>subscription.active)) {
     const days=daysUntil(s.renewal,current);
     if(days>=0&&days<=3) {
       const urgent=days<=1;
       jobs.push({key:`subscription:${s.id}:${s.renewal}:${urgent?'urgent':'notice'}`,subject:`${urgent?'Urgent: ':'Upcoming: '}${s.title} renewal`,text:`${s.title} renews on ${s.renewal} for $${Number(s.amount).toFixed(2)}. ${urgent?'Your renewal is due within one day.':'A friendly three-day reminder.'}`});
     }
   }
-  for(const t of data.tasks.filter(t=>!t.completed&&t.reminder&&t.reminder<=current)) jobs.push({key:`task:${t.id}:${t.reminder}`,subject:`Task reminder: ${t.title}`,text:`${t.title}\nDue: ${t.due}\n${t.note}`});
+  for(const t of data.tasks.filter(task=>!task.completed&&task.reminder&&task.reminder<=current)) jobs.push({key:`task:${t.id}:${t.reminder}`,subject:`Task reminder: ${t.title}`,text:`${t.title}\nDue: ${t.due}\n${t.note}`});
   return jobs;
 }
 

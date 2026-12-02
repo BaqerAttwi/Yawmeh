@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {friendlyDate} from '../client/src/lib/friendly-date.js';
 import {workspaceText} from '../client/src/lib/workspace-text.js';
 import {createApp} from '../server/src/app.js';
+import {addDays} from '../shared/planner.js';
 import {today} from '../shared/local-date.js';
 import {memoryDatabase} from './helpers/memory-db.js';
 
@@ -19,8 +20,10 @@ const tasks=[
   {id:2,user_id:1,title:'Weekly task with checklist',due:current,reminder,recurrence:'weekly',scheduled_time:'08:30:00',completed:false},
 ];
 const part={id:1,user_id:1,task_id:2,title:'Pack the weekly checklist',completed:false};
+const overdue={id:3,user_id:1,title:'Overdue task to recover',due:addDays(current,-1),recurrence:'none',completed:false};
+const cancelled={...overdue,id:4,title:'Cancelled task to restore',cancelled:true};
 const server=createApp({
-  db:memoryDatabase({tasks,subtasks:[part]},[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null,
+  db:memoryDatabase({tasks:[...tasks,overdue,cancelled],subtasks:[part]},[user]),authStore:{session:async()=>user,listSessions:async()=>[]},recoveryOptions:null,
 }).listen(0,'127.0.0.1');
 await once(server,'listening');
 const url=`http://127.0.0.1:${server.address().port}`;
@@ -38,6 +41,13 @@ try{
     page.on('pageerror',error=>errors.push(error.name));
     page.on('console',message=>{if(message.text().startsWith('[ui-error]'))errors.push(message.text());});
     await page.goto(url);
+    await page.locator('.today-screen').waitFor();
+    await page.getByText(t('Suggestions and setup'),{exact:true}).click();
+    await page.getByText(t('Review unfinished plans · {count} overdue',{count:1}),{exact:true}).click();
+    await page.locator('.recovery-row').filter({hasText:overdue.title})
+      .getByRole('button',{name:t('Do today'),exact:true}).waitFor();
+    await page.locator('.recovery-row').filter({hasText:cancelled.title})
+      .getByRole('button',{name:t('Restore task'),exact:true}).waitFor();
     await page.locator('[data-phone-page="tasks"]').click();
     for(const task of tasks){
       const toggle=page.getByRole('button',{name:t('Details for {name}',{name:task.title}),exact:true});
@@ -56,7 +66,7 @@ try{
     assert.equal(await page.locator('.ui-error-card').count(),0);
     await context.close();
   }
-  console.log(`${engine}: expanded reminder rows passed in English and Arabic, including a weekly task with a checklist and start time.`);
+  console.log(`${engine}: Today overdue actions and expanded reminder rows passed in English and Arabic.`);
 }finally{
   await browser?.close();
   server.closeAllConnections();

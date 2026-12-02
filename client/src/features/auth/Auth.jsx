@@ -65,7 +65,7 @@ export function AuthGate({children,prepareWorkspace}) {
     const dataRequest=request('/data');
     if(hasSessionCookie==='true')prepareWorkspace();
     dataRequest.then(data=>{if(active)setSession({user:data.user,mode:'live',data});})
-      .catch(error=>{if(active&&error.code==='ACCOUNT_INACTIVE')setInactive(true);else if(active&&error.status!==401)setError(error.message);})
+      .catch(failure=>{if(active&&failure.code==='ACCOUNT_INACTIVE')setInactive(true);else if(active&&failure.status!==401)setError(failure.message);})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[restoreSession,hasSessionCookie,prepareWorkspace]);

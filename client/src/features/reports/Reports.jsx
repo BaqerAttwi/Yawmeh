@@ -204,9 +204,9 @@ function ReportExplanation({api,area,start,end,period,language}){
     {timeoutMs:companionRequestTimeoutMs,signal:controller.signal});
    if((!result.steps?.length&&!result.summary)||!result.recommendation)throw new Error(t('AI returned an incomplete explanation. You can try again.','شرح الذكاء الاصطناعي ما كان كامل. فيك تجرّب مرّة تانية.'));
    if(!controller.signal.aborted)setAnswer(result);
-  }catch(error){
-   if(!controller.signal.aborted)setError(error.code==='provider_busy'?'Gemini is temporarily busy. You can try again shortly.':
-    ['timeout','request_timeout'].includes(error.code)?'AI took too long to reply. You can try again.':error.message);
+  }catch(failure){
+   if(!controller.signal.aborted)setError(failure.code==='provider_busy'?'Gemini is temporarily busy. You can try again shortly.':
+    ['timeout','request_timeout'].includes(failure.code)?'AI took too long to reply. You can try again.':failure.message);
   }finally{
    if(!controller.signal.aborted){active.current=null;setPending(false);}
   }
@@ -250,7 +250,7 @@ function StatementTable({table,label,display,language,t}){
  const {columns,rows,footer}=table;
  return <div className="statement-table-wrap" role="region" aria-label={label} tabIndex={0}>
   <table className="statement-table" aria-label={label}>
-   <thead><tr>{columns.map(({label,currency})=><th key={label} scope="col" className={currency?'statement-number':undefined}>{t(label)}</th>)}</tr></thead>
+   <thead><tr>{columns.map(({label:columnLabel,currency})=><th key={columnLabel} scope="col" className={currency?'statement-number':undefined}>{t(columnLabel)}</th>)}</tr></thead>
    <tbody>{rows.map((row,index)=><tr key={index}>{row.map((value,i)=>{
     const column=columns[i];
     return <td key={column.label} className={column.currency?'statement-number':undefined}>

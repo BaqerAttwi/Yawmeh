@@ -4,7 +4,7 @@ import {isIP} from 'node:net';
 export function trustedProxies(env=process.env) {
  const value=env.TRUST_PROXY?.trim();
  if(!value)return false;
- const addresses=value.split(',').map(value=>value.trim());
+ const addresses=value.split(',').map(address=>address.trim());
  for(const address of addresses){
   if(address==='loopback')continue;
   const [ip,prefix,...extra]=address.split('/'),family=isIP(ip);

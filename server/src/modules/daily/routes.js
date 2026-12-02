@@ -14,7 +14,7 @@ export function mountDaily(app,db,transaction){
    const [tasks]=await connection.query('SELECT * FROM tasks WHERE user_id=?',[req.user.id]);
    const result=closeDayValues({day_plans,tasks:tasks.filter(t=>!t.cancelled)},date,input);if(result.alreadyClosed)return;
    for(const move of result.moves)await connection.query('UPDATE tasks SET due=?,reminder=? WHERE id=? AND user_id=?',[move.due,move.reminder,move.id,req.user.id]);
-   const p=result.plan,existing=day_plans.find(p=>p.date===date);
+   const p=result.plan,existing=day_plans.find(plan=>plan.date===date);
    if(existing)await connection.query('UPDATE day_plans SET went_well=?,tomorrow_help=?,closed_at=? WHERE id=? AND user_id=?',[p.went_well,p.tomorrow_help,p.closed_at,existing.id,req.user.id]);
    else await connection.query('INSERT INTO day_plans SET ?',{...p,user_id:req.user.id});
   });res.json({ok:true});

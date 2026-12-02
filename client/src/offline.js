@@ -53,7 +53,7 @@ function updatePending(){
   if(profile)status.status=offlineStatus(language,{offline,pending,review,syncing,synced,retry,reviewAction:workspace,
     accountRequired:pending>0&&needsAccount,action:needsAccount||!offline?workspace:pending?viewQueue:undefined});
   if(lastCapture){
-    const record=records.find(record=>record.value.offline_sync.id===lastCapture.id);
+    const record=records.find(candidate=>candidate.value.offline_sync.id===lastCapture.id);
     lastCapture.row.hidden=!profile||(!record&&!lastCapture.synced);
     if(!lastCapture.row.hidden){
       lastCapture.row.status=offlineStatus(language,{offline,pending:record&&!record.error?1:0,review:record?.error?1:0,

@@ -32,7 +32,7 @@ export function GettingStarted({language,user,page,tab,overviewTab,can,open,onCl
   document.addEventListener('keydown',escape);
   return()=>{cancelAnimationFrame(frame);target?.classList.remove('tour-target');document.removeEventListener('keydown',escape);};
  },[step?.id,reached]);
- function begin(topic){onClose();setCompleted(false);setFocus(topic);setIndex(0);}
+ function begin(nextTopic){onClose();setCompleted(false);setFocus(nextTopic);setIndex(0);}
  function finish(){setIndex(null);setCompleted(true);onOpen();}
  return <>
   {showDialog&&<dialog ref={dialog} className="start-here-dialog" aria-label="Start here" onCancel={e=>{e.preventDefault();dismissGuide();}}>

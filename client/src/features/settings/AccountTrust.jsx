@@ -24,7 +24,7 @@ export function AccountTrust({api,user,data,current,mode,language}){
   event.preventDefault();const password=new FormData(event.currentTarget).get('password');
   setBusy(true);setError('');
   try{await api('/auth/account','DELETE',{password});clearAccountDevice(user.id);location.assign('/sign-in?lang='+language+'#auth=deleted');}
-  catch(error){setError(language==='ar'?t('','ما قدرنا نأكّد الحذف. تأكّد من كلمة السرّ وجرّب من جديد.'):error.message);setBusy(false);}
+  catch(failure){setError(language==='ar'?t('','ما قدرنا نأكّد الحذف. تأكّد من كلمة السرّ وجرّب من جديد.'):failure.message);setBusy(false);}
  }
  async function googleDelete(){
   setBusy(true);setError('');

@@ -3,7 +3,7 @@ import globals from 'globals';
 export default [
   {
     files: ['client/src/**/*.{js,jsx}', 'server/src/**/*.js'],
-    rules: {'no-undef':'error'},
+    rules: {'no-undef':'error','no-shadow':'error'},
   },
   {
     files: ['client/src/**/*.{js,jsx}'],

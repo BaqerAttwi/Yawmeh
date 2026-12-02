@@ -67,12 +67,12 @@ export function mysqlAuthStore(db = pool) {
     async revokeSession(userId,id){const [result]=await db.query('DELETE FROM sessions WHERE user_id=? AND token_hash=?',[userId,id]);return !!result.affectedRows;},
     async list() {const [rows] = await db.query('SELECT id,name,email,role,permissions,active,payment_status,access_expires_at,email_verified FROM users ORDER BY id'); return rows;},
     async create(value) {const [result] = await db.query('INSERT INTO users SET ?', {active:false,payment_status:'unpaid',access_expires_at:null,...value, permissions:JSON.stringify(value.permissions), role:'user'}); return result.insertId;},
-    async remove(id, email, verification) {
+    async remove(id, accountEmail, verification) {
       const cx=await db.getConnection();
       try{
         await cx.beginTransaction();
         const [[member]]=await cx.query('SELECT id,email,role,password_hash,google_sub FROM users WHERE id=? FOR UPDATE',[id]);
-        if(!member||member.role!=='user'||member.email!==email){await cx.rollback();return false;}
+        if(!member||member.role!=='user'||member.email!==accountEmail){await cx.rollback();return false;}
         if(verification&&Object.entries(verification).some(([field,value])=>member[field]!==value)){await cx.rollback();return false;}
         await cx.query('DELETE state FROM oauth_states state JOIN sessions s ON s.token_hash=state.delete_session WHERE s.user_id=?',[id]);
         for(const [table,prefix] of [['tasks','task:'],['subscriptions','subscription:']]){
