@@ -60,8 +60,6 @@ import { RecordStatus } from './RecordStatus.jsx';
 import { companionHelp } from '../../../../shared/companion-help.js';
 import { workspaceMoneyCategories } from '../../../../shared/expense-splits.js';
 import { addDays } from '../../../../shared/planner.js';
-import './companion.css';
-import './companion-chat.css';
 
 const avatar = { id: 'sage', color: 'var(--primary)' };
 const read = (key, fallback) => {
@@ -339,6 +337,8 @@ function CompanionSession({
   learned = [],
   guideScan,
   onGuideScanClose,
+  openRequested,
+  onOpenRequestHandled,
 }) {
   const key = `daywell-companion:${mode}:${user.id}`;
   const [look, setLook] = useCompanionLook();
@@ -703,6 +703,11 @@ function CompanionSession({
       setTools('learn');
     }
   }
+  useEffect(() => {
+    if (!openRequested) return;
+    openChat();
+    onOpenRequestHandled();
+  }, [openRequested]);
   function startDraft(type) {
     clearDrafts();
     close();

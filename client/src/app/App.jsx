@@ -3,24 +3,16 @@ import { workspaceText } from '../lib/workspace-text.js';
 import { calendarDate, friendlyDate, friendlyDateRange } from '../lib/friendly-date.js';
 import { setManifestLanguage } from '../lib/manifest-language.js';
 import { GettingStarted } from '../features/demo/GettingStarted.jsx';
-import { TutorialDialog } from '../features/demo/TutorialDialog.jsx';
 import { DemoGuides } from '../features/demo/DemoGuides.jsx';
-import { CreationGuide } from '../features/demo/CreationGuide.jsx';
-import { GuideAvatar } from '../features/demo/GuideAvatar.jsx';
-import { MoneyDateField } from '../components/MoneyDateField.jsx';
-import { priorMonthIncomeDate } from '../../../shared/money-dates.js';
-import { IncomeAllocation } from '../components/IncomeAllocation.jsx';
-import { WithdrawalAmount } from '../components/WithdrawalAmount.jsx';
+
 import { randomId } from '../../../shared/id.js';
-import { formText } from '../../../shared/companion-form-language.js';
-import { WorkspaceReceiptScan } from '../features/assistant/ReceiptScan.jsx';
+
 import { receiptReview } from '../features/assistant/receipt-review.js';
-import { Currencies, CurrencyFields } from '../features/settings/Currencies.jsx';
+
 import { CurrencyReport } from '../components/CurrencyReport.jsx';
-import { TransactionDetailsDialog } from '../features/money/TransactionDetailsDialog.jsx';
-import { ExpenseCategoryPick } from '../features/money/ExpenseCategoryPick.jsx';
+
 import { moneyCategories } from '../features/money/MoneyCategoryField.jsx';
-import { ReceiptSplits, prepareReceiptLines } from '../features/money/ReceiptSplits.jsx';
+
 import { WorkspaceTabs } from '../components/WorkspaceTabs.jsx';
 import {
   budgetSpending,
@@ -28,7 +20,7 @@ import {
   workspaceMoneyCategories,
 } from '../../../shared/expense-splits.js';
 import { PhoneQuickActions } from '../components/PhoneQuickActions.jsx';
-import { MoneyReviewQueue, ReceiptDraftList } from '../features/money/MoneyReviewQueue.jsx';
+import { MoneyReviewQueue } from '../features/money/MoneyReviewQueue.jsx';
 import { TransactionRegister } from '../features/money/TransactionRegister.jsx';
 import { receiptDrafts, removeReceiptDraft, storeReceiptDraft } from '../lib/receipt-review.js';
 import { BudgetOverview } from '../features/money/BudgetOverview.jsx';
@@ -42,26 +34,17 @@ import {
   currencyCatalog,
 } from '../../../shared/currency.js';
 import { Everyday } from '../features/today/Everyday.jsx';
-import { Sessions } from '../features/settings/Sessions.jsx';
-import { InstallApp } from '../features/settings/InstallApp.jsx';
-import { ReportEmails } from '../features/settings/ReportEmails.jsx';
-import { ThemePreference } from '../features/settings/ThemePreference.jsx';
+
 import { WorkspaceControls } from '../features/settings/WorkspaceControls.jsx';
-import { PasswordForm } from '../features/auth/PasswordForm.jsx';
+
 import { WorkspaceSkeleton } from '../features/auth/WorkspaceLoading.jsx';
-import { CompanionChat } from '../features/assistant/CompanionChat.jsx';
-import {
-  CompanionLook,
-  CompanionLookProvider,
-  useCompanionLook,
-} from '../features/assistant/CompanionLook.jsx';
-import { companionName } from '../features/assistant/Character.jsx';
-import { CompanionGuide } from '../features/demo/CompanionGuide.jsx';
+import { CompanionDock } from '../features/assistant/CompanionDock.jsx';
+import { CompanionLookProvider } from '../features/assistant/CompanionLook.jsx';
+
 import { SavedItems } from '../features/money/SavedItems.jsx';
 import { SavedItemIcon } from '../features/money/SavedItemIcon.jsx';
-import { CompanionChangeReview } from '../features/assistant/CompanionChangeReview.jsx';
 import { RecordStatus } from '../features/assistant/RecordStatus.jsx';
-import { useRecordReviewViewport } from '../features/assistant/useRecordReviewViewport.js';
+
 import {
   canReviewChange,
   changeCandidates,
@@ -69,10 +52,8 @@ import {
   companionChangeSchema,
 } from '../../../shared/companion-changes.js';
 
-import { Stat, CardTitle, Empty, Donut, Field, HelpNote } from '../components/ui.jsx';
-import { LaunchSettings } from '../features/settings/LaunchSettings.jsx';
-import { AccountTrust } from '../features/settings/AccountTrust.jsx';
-import { SetupStatus } from '../features/settings/SetupStatus.jsx';
+import { Stat, CardTitle, Empty, Donut } from '../components/ui.jsx';
+
 import { mutateAndRefresh, SaveStateError } from '../lib/mutation.js';
 import {
   canSyncOffline,
@@ -96,7 +77,6 @@ import { mergePlan, captureSchema, rescheduleSchema, rescheduled } from '../../.
 import '../styles/daily.css';
 import {
   BudgetAlerts,
-  DayCheckIn,
   Forecasts,
   SubscriptionReview,
   History,
@@ -109,13 +89,11 @@ import { recoverableImport } from '../lib/chunk-recovery.js';
 import { flushSync } from 'react-dom';
 
 import {
-  Camera,
   LayoutDashboard,
   Wallet,
   CheckSquare,
   Sparkles,
   Settings,
-  ArrowUpRight,
   ArrowDownLeft,
   Plus,
   ChevronRight,
@@ -132,7 +110,6 @@ import {
   Check,
   LogOut,
   Target,
-  Leaf,
   Users,
   Play,
   Compass,
@@ -164,13 +141,12 @@ import {
   taskCategorySchema,
 } from '../../../shared/validation.js';
 import { request, demoAdmin } from '../features/auth/Auth.jsx';
-import { DemoTrailer } from '../features/demo/DemoTrailer.jsx';
 import { hasAccess, visibleData, APP_LABELS } from '../../../shared/access.js';
 import '../styles/styles.css';
 import '../styles/access.css';
 import '../features/settings/settings-workspace.css';
 import '../styles/navigation.css';
-import { TaskCategoryField, TaskCategoryBreakdown } from '../features/tasks/TaskCategories.jsx';
+import { TaskCategoryBreakdown } from '../features/tasks/TaskCategories.jsx';
 import {
   PlanningTaskRow,
   SavingsGoals,
@@ -185,6 +161,51 @@ import {
 } from '../../../shared/planner.js';
 import { subtaskSchema } from '../../../shared/validation.js';
 import '../styles/planning.css';
+const SettingsView = lazy(() =>
+  recoverableImport(() => import('../features/settings/SettingsView.jsx')).then((module) => ({
+    default: module.SettingsView,
+  }))
+);
+const TransactionChoice = lazy(() =>
+  recoverableImport(() => import('./EntryDialogs.jsx')).then((module) => ({
+    default: module.TransactionChoice,
+  }))
+);
+const EntryModal = lazy(() =>
+  recoverableImport(() => import('./EntryDialogs.jsx')).then((module) => ({
+    default: module.EntryModal,
+  }))
+);
+const TransactionDetailsDialog = lazy(() =>
+  recoverableImport(() => import('../features/money/TransactionDetailsDialog.jsx')).then(
+    (module) => ({ default: module.TransactionDetailsDialog })
+  )
+);
+const CompanionChangeReview = lazy(() =>
+  recoverableImport(() => import('../features/assistant/CompanionChangeReview.jsx')).then(
+    (module) => ({ default: module.CompanionChangeReview })
+  )
+);
+const WorkspaceReceiptScan = lazy(() =>
+  recoverableImport(() => import('../features/assistant/ReceiptScan.jsx')).then((module) => ({
+    default: module.WorkspaceReceiptScan,
+  }))
+);
+const CompanionGuide = lazy(() =>
+  recoverableImport(() => import('../features/demo/CompanionGuide.jsx')).then((module) => ({
+    default: module.CompanionGuide,
+  }))
+);
+const TutorialDialog = lazy(() =>
+  recoverableImport(() => import('../features/demo/TutorialDialog.jsx')).then((module) => ({
+    default: module.TutorialDialog,
+  }))
+);
+const DemoTrailer = lazy(() =>
+  recoverableImport(() => import('../features/demo/DemoTrailer.jsx')).then((module) => ({
+    default: module.DemoTrailer,
+  }))
+);
 const Reports = lazy(() =>
   recoverableImport(() => import('../features/reports/Reports.jsx')).then((module) => ({
     default: module.Reports,
@@ -1098,18 +1119,20 @@ function Workspace({ session }) {
   }
   function receiptScanner(entryLanguage) {
     return (
-      <WorkspaceReceiptScan
-        language={entryLanguage}
-        busy={busy}
-        categories={workspaceMoneyCategories(data)}
-        onReview={(result) =>
-          openCompanionAction(
-            'expense',
-            receiptReview(result, currencyCatalog(data.settings), data.entries),
-            entryLanguage
-          )
-        }
-      />
+      <LazySection component="Workspace" language={entryLanguage} fallback={null}>
+        <WorkspaceReceiptScan
+          language={entryLanguage}
+          busy={busy}
+          categories={workspaceMoneyCategories(data)}
+          onReview={(result) =>
+            openCompanionAction(
+              'expense',
+              receiptReview(result, currencyCatalog(data.settings), data.entries),
+              entryLanguage
+            )
+          }
+        />
+      </LazySection>
     );
   }
   function voidEntry(
@@ -1805,7 +1828,8 @@ function Workspace({ session }) {
           </button>
         </nav>
         {!guideActive && (
-          <CompanionChat
+          <CompanionDock
+            language={language}
             data={data}
             user={user}
             date={current}
@@ -2231,35 +2255,37 @@ function Workspace({ session }) {
             onTourChange={setGuideActive}
           />
           {learning && (
-            <CompanionGuide
-              key={learning}
-              topic={learning}
-              user={user}
-              mode={mode}
-              language={language || document.documentElement.lang}
-              paused={guideScan || !!modal}
-              onNavigate={(step) =>
-                go(step.page, () => {
-                  if (step.overviewTab) setOverviewTab(step.overviewTab);
-                  if (step.tab) setTab(step.tab);
-                  if (step.page === 'reports') setReportArea(step.reportArea || null);
-                })
-              }
-              onScan={() => setGuideScan(true)}
-              onFinish={(topic) => {
-                const next = [...new Set([...learned, topic])];
-                setLearned(next);
-                try {
-                  localStorage.setItem(learningKey, JSON.stringify(next));
-                } catch {}
-              }}
-              onClose={() => {
-                setLearning(null);
-                document
-                  .querySelector('[data-tour="companion-launcher"]')
-                  ?.focus({ preventScroll: true });
-              }}
-            />
+            <LazySection component="Companion" language={language} fallback={null}>
+              <CompanionGuide
+                key={learning}
+                topic={learning}
+                user={user}
+                mode={mode}
+                language={language || document.documentElement.lang}
+                paused={guideScan || !!modal}
+                onNavigate={(step) =>
+                  go(step.page, () => {
+                    if (step.overviewTab) setOverviewTab(step.overviewTab);
+                    if (step.tab) setTab(step.tab);
+                    if (step.page === 'reports') setReportArea(step.reportArea || null);
+                  })
+                }
+                onScan={() => setGuideScan(true)}
+                onFinish={(topic) => {
+                  const next = [...new Set([...learned, topic])];
+                  setLearned(next);
+                  try {
+                    localStorage.setItem(learningKey, JSON.stringify(next));
+                  } catch {}
+                }}
+                onClose={() => {
+                  setLearning(null);
+                  document
+                    .querySelector('[data-tour="companion-launcher"]')
+                    ?.focus({ preventScroll: true });
+                }}
+              />
+            </LazySection>
           )}
           <div className="workspace-page-content">
             {offlineEnabled && showOfflinePanel && (
@@ -3037,193 +3063,22 @@ function Workspace({ session }) {
             )}
 
             {page === 'settings' && (
-              <div className="settings-workspace">
-                <section className="settings-group" aria-labelledby="settings-preferences">
-                  <h2 id="settings-preferences">
-                    <Settings size={18} aria-hidden="true" />
-                    Preferences
-                  </h2>
-                  {can('money') && (
-                    <Currencies
-                      language={language}
-                      settings={data.settings}
-                      change={change}
-                      busy={busy}
-                    />
-                  )}
-                  <section data-tour="profile-settings" className="card">
-                    <CardTitle
-                      title="Profile and notifications"
-                      subtitle="Your name and where reminders should arrive."
-                    />
-                    <form
-                      className="settings-form"
-                      key={mode}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const parsed = schemas.settings.safeParse(
-                          Object.fromEntries(new FormData(e.target))
-                        );
-                        if (!parsed.success) {
-                          setError(parsed.error.issues[0].message);
-                          return;
-                        }
-                        const value = parsed.data;
-                        change({
-                          path: '/settings',
-                          method: 'PUT',
-                          value,
-                          demo: (d) => {
-                            d.settings = { ...d.settings, ...value };
-                          },
-                        });
-                      }}
-                    >
-                      <Field
-                        label="Your name"
-                        name="name"
-                        defaultValue={data.settings.name}
-                        required
-                        maxLength={100}
-                      />
-                      <Field
-                        label="Reminder email"
-                        name="email"
-                        type="email"
-                        defaultValue={data.settings.email}
-                        placeholder="you@example.com"
-                      />
-                      <div className="field-pair">
-                        <Field
-                          label="Quiet hours start (optional)"
-                          name="quiet_start"
-                          type="time"
-                          defaultValue={data.settings.quiet_start || ''}
-                        />
-                        <Field
-                          label="Quiet hours end (optional)"
-                          name="quiet_end"
-                          type="time"
-                          defaultValue={data.settings.quiet_end || ''}
-                        />
-                      </div>
-                      <HelpNote language={language}>
-                        {t(
-                          'Email reminders wait until quiet hours end, in the server timezone (default Asia/Beirut). Clear both times to disable. Overnight ranges are supported.'
-                        )}
-                      </HelpNote>
-                      <div className="info-note">
-                        <Mail size={17} />
-                        Reminders for your allowed apps use this address. The server must stay
-                        running.
-                      </div>
-                      <button className="primary" disabled={busy}>
-                        Save preferences
-                      </button>
-                    </form>
-                  </section>
-                  {mode === 'live' && (can('money') || can('tasks')) && (
-                    <ReportEmails
-                      settings={data.settings}
-                      money={can('money')}
-                      tasks={can('tasks')}
-                      emailConfigured={data.connections?.email}
-                      busy={busy}
-                      onChange={(enabled) =>
-                        change({
-                          path: '/settings/report-emails',
-                          method: 'PUT',
-                          value: { enabled },
-                          message: enabled ? 'Report emails enabled' : 'Report emails turned off',
-                        })
-                      }
-                    />
-                  )}
-                </section>
-                <div className="settings-side">
-                  <section className="settings-group" aria-labelledby="settings-device">
-                    <h2 id="settings-device">
-                      <Compass size={18} aria-hidden="true" />
-                      Workspace
-                    </h2>
-                    <ThemePreference language={language || document.documentElement.lang} />
-                    <CompanionLook language={language || document.documentElement.lang} />
-                    <InstallApp />
-                    {user.role === 'admin' && <SetupStatus mode={mode} api={api} />}
-                    {user.role === 'admin' && mode === 'live' && (
-                      <LaunchSettings
-                        api={api}
-                        language={language || document.documentElement.lang}
-                      />
-                    )}
-                  </section>
-                  <section className="settings-group" aria-labelledby="settings-account">
-                    <h2 id="settings-account">
-                      <Users size={18} aria-hidden="true" />
-                      Account and devices
-                    </h2>
-                    <section className="card">
-                      <CardTitle
-                        title="Your account & access"
-                        subtitle={
-                          mode === 'demo'
-                            ? 'You’re using sample data in a demo workspace.'
-                            : 'Your records are private to your account.'
-                        }
-                      />
-                      <div className="settings-form">
-                        <div className="connection-line">
-                          <span>Signed in as</span>
-                          <strong>{user.email}</strong>
-                        </div>
-                        <div className="connection-line">
-                          <span>Role</span>
-                          <span className="badge low">
-                            {user.role === 'admin' ? 'Owner' : 'Family member'}
-                          </span>
-                        </div>
-                        <div className="access-chips">
-                          {user.permissions
-                            .filter((p) => p !== 'assistant')
-                            .map((p) => (
-                              <span key={p}>
-                                <Check size={11} />
-                                {APP_LABELS[p]}
-                              </span>
-                            ))}
-                        </div>
-                        <p className="muted">
-                          {user.role === 'admin'
-                            ? 'Manage user accounts and app permissions in Users & access.'
-                            : 'To change your access or reset a password, contact your administrator.'}
-                        </p>
-                        <button className="secondary" onClick={signOut}>
-                          <LogOut size={15} />
-                          Sign out
-                        </button>
-                        <hr />
-                        <PasswordForm
-                          kind="change"
-                          language={language || document.documentElement.lang}
-                          request={api}
-                          disabled={mode !== 'live'}
-                          onDone={signOut}
-                        />
-                        <hr />
-                        <AccountTrust
-                          api={api}
-                          user={user}
-                          data={data}
-                          current={current}
-                          mode={mode}
-                          language={language || document.documentElement.lang}
-                        />
-                      </div>
-                    </section>
-                    <Sessions api={api} mode={mode} />
-                  </section>
-                </div>
-              </div>
+              <LazySection component="Settings" language={language} fallback={pageLoading}>
+                <SettingsView
+                  api={api}
+                  busy={busy}
+                  can={can}
+                  change={change}
+                  current={current}
+                  data={data}
+                  language={language}
+                  mode={mode}
+                  setError={setError}
+                  signOut={signOut}
+                  t={t}
+                  user={user}
+                />
+              </LazySection>
             )}
 
             {mode === 'demo' && (page === 'overview' || page === 'tasks' || page === 'money') && (
@@ -3241,13 +3096,19 @@ function Workspace({ session }) {
         </main>
       </div>
       {tutorials && (
-        <TutorialDialog
-          language={language || document.documentElement.lang}
-          can={can}
-          close={() => setTutorials(false)}
-        />
+        <LazySection component="Workspace" language={language} fallback={null}>
+          <TutorialDialog
+            language={language || document.documentElement.lang}
+            can={can}
+            close={() => setTutorials(false)}
+          />
+        </LazySection>
       )}
-      {trailer && <DemoTrailer close={() => setTrailer(false)} />}
+      {trailer && (
+        <LazySection component="Workspace" language={language} fallback={null}>
+          <DemoTrailer close={() => setTrailer(false)} />
+        </LazySection>
+      )}
       {toast && (
         <div className="toast">
           {toast.offlineNotice ? (
@@ -3292,925 +3153,81 @@ function Workspace({ session }) {
           )}
         </div>
       )}
-      {['transactionChoice', 'quickChoice'].includes(modal?.type) ? (
-        <TransactionChoice
-          scan={mode === 'live' && !offline && can('money') ? receiptScanner : null}
-          withMoney={can('money')}
-          quick={modal.type === 'quickChoice'}
-          withTask={modal.type === 'quickChoice' && can('tasks')}
-          initialPanel={modal.initial.quickPanel}
-          draftOptions={draftOptions}
-          language={modal.language}
-          onChoose={(type, initial, entryLanguage) =>
-            open(type, initial, entryLanguage || modal.language, undefined, modal.review)
-          }
-          onClose={() => setModal(null)}
-        />
-      ) : modal?.type === 'companionChange' ? (
-        <CompanionChangeReview
-          proposal={modal.proposal}
-          data={data}
-          user={user}
-          current={current}
-          language={modal.language}
-          busy={busy}
-          error={error}
-          onClose={() => {
-            setModal(null);
-            setError('');
-          }}
-          onConfirm={confirmCompanionChange}
-        />
-      ) : modal?.type === 'entryDetails' ? (
-        <TransactionDetailsDialog
-          entry={modal.entry}
-          current={current}
-          categories={workspaceMoneyCategories(data)}
-          review={modal.review}
-          language={language}
-          busy={busy}
-          error={error}
-          onClose={() => {
-            setModal(null);
-            setError('');
-          }}
-          onSave={saveEntryDetails}
-        />
-      ) : (
-        modal && (
-          <EntryModal
-            draftOptions={draftOptions}
-            key={
-              modal.type +
-              (modal.initial?.receipt?.draftId ?? (modal.initial?.receipt ? '-receipt' : ''))
-            }
+      <LazySection component="Workspace" language={language} fallback={null}>
+        {['transactionChoice', 'quickChoice'].includes(modal?.type) ? (
+          <TransactionChoice
             scan={mode === 'live' && !offline && can('money') ? receiptScanner : null}
+            withMoney={can('money')}
+            quick={modal.type === 'quickChoice'}
+            withTask={modal.type === 'quickChoice' && can('tasks')}
+            initialPanel={modal.initial.quickPanel}
+            draftOptions={draftOptions}
+            language={modal.language}
+            onChoose={(type, initial, entryLanguage) =>
+              open(type, initial, entryLanguage || modal.language, undefined, modal.review)
+            }
+            onClose={() => setModal(null)}
+          />
+        ) : modal?.type === 'companionChange' ? (
+          <CompanionChangeReview
+            proposal={modal.proposal}
             data={data}
-            modal={modal}
-            onIncome={() => open('income', {}, modal.language)}
-            close={() => {
+            user={user}
+            current={current}
+            language={modal.language}
+            busy={busy}
+            error={error}
+            onClose={() => {
               setModal(null);
               setError('');
             }}
-            error={error}
-            busy={busy}
+            onConfirm={confirmCompanionChange}
+          />
+        ) : modal?.type === 'entryDetails' ? (
+          <TransactionDetailsDialog
+            entry={modal.entry}
             current={current}
-            addEntry={addEntry}
-            add={add}
-            renew={renew}
-            balance={b}
-            settings={data.settings}
-            taskCategories={taskCategories}
-            recategorize={recategorize}
-          />
-        )
-      )}
-    </div>
-  );
-}
-function TransactionChoice({
-  language,
-  quick,
-  withTask,
-  withMoney = true,
-  scan,
-  draftOptions,
-  initialPanel,
-  onChoose,
-  onClose,
-}) {
-  const t = workspaceText(language);
-  const dialog = useRef(null),
-    scanToggle = useRef(null),
-    back = useRef(null),
-    returnFocus = useRef(null);
-  const [panel, setPanel] = useState(initialPanel);
-  useEffect(() => {
-    dialog.current.showModal();
-  }, []);
-  function switchPanel(next, trigger) {
-    if (trigger) returnFocus.current = trigger;
-    setPanel(next);
-    requestAnimationFrame(() => {
-      (next
-        ? back.current
-        : returnFocus.current ||
-          scanToggle.current ||
-          dialog.current?.querySelector('.transaction-choices button')
-      )?.focus();
-    });
-  }
-  const choices = withMoney
-    ? [
-        ['expense', 'Expense', 'Record something you paid for.', ShoppingBag],
-        ['subscription', 'Bill or subscription', 'Track a bill or recurring payment.', Repeat],
-        ['income', 'Income', 'Salary or any money you received', ArrowDownLeft],
-        [
-          'opening',
-          'Savings you already have',
-          'Record money you already had set aside.',
-          PiggyBank,
-        ],
-        [
-          'withdrawal',
-          'Withdraw from savings',
-          'Move money from savings to your spending balance.',
-          ArrowUpRight,
-        ],
-      ]
-    : [];
-  return (
-    <dialog
-      ref={dialog}
-      className={quick ? 'quick-add-dialog' : undefined}
-      dir={language === 'ar' ? 'rtl' : 'ltr'}
-      aria-labelledby="transaction-choice-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <div className="modal-heading">
-        <div className="record-status-heading">
-          <h2 id="transaction-choice-title">
-            {t(
-              panel === 'drafts'
-                ? 'Saved receipt drafts'
-                : panel === 'scan'
-                  ? 'Scan receipt'
-                  : quick
-                    ? 'Quick add'
-                    : 'Add transaction'
-            )}
-          </h2>
-          <RecordStatus
+            categories={workspaceMoneyCategories(data)}
+            review={modal.review}
             language={language}
-            draftCount={draftOptions.drafts.length}
-            onReview={(event) => switchPanel('drafts', event.currentTarget)}
-          />
-        </div>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('Close transaction options')}
-          onClick={onClose}
-        >
-          <X size={20} />
-        </button>
-      </div>
-      {panel === 'drafts' || (panel === 'scan' && scan) ? (
-        <div className="receipt-scan-panel">
-          <button ref={back} type="button" className="secondary" onClick={() => switchPanel(null)}>
-            {t('Back')}
-          </button>
-          {panel === 'drafts' ? (
-            <ReceiptDraftList {...draftOptions} language={language} />
-          ) : (
-            scan(language)
-          )}
-        </div>
-      ) : (
-        <div className="transaction-choices">
-          {scan && (
-            <button
-              ref={scanToggle}
-              type="button"
-              className="secondary"
-              onClick={(event) => switchPanel('scan', event.currentTarget)}
-            >
-              <Camera size={20} aria-hidden="true" />
-              <span>
-                <strong>{t('Scan receipt')}</strong>
-              </span>
-            </button>
-          )}
-          {withTask && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => onChoose('task', {}, language)}
-            >
-              <CheckSquare size={20} aria-hidden="true" />
-              <span>
-                <strong>{t('Add task')}</strong>
-                <small>{t('Add something to your task list.')}</small>
-              </span>
-            </button>
-          )}
-          {choices.map(([type, label, description, Icon]) => (
-            <button key={type} type="button" className="secondary" onClick={() => onChoose(type)}>
-              <Icon size={20} aria-hidden="true" />
-              <span>
-                <strong>{t(label)}</strong>
-                <small>{t(description)}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </dialog>
-  );
-}
-
-function EntryModal({
-  data,
-  scan,
-  draftOptions,
-  modal,
-  close,
-  error,
-  busy,
-  current,
-  addEntry,
-  add,
-  renew,
-  balance,
-  settings,
-  taskCategories,
-  recategorize,
-  onIncome,
-}) {
-  const [look] = useCompanionLook();
-  const [showDrafts, setShowDrafts] = useState(false);
-  const draftBack = useRef(null),
-    draftToggle = useRef(null);
-  function toggleDrafts(next, trigger) {
-    if (trigger) draftToggle.current = trigger;
-    setShowDrafts(next);
-    requestAnimationFrame(() => {
-      (next
-        ? draftBack.current
-        : draftToggle.current || dialog.current?.querySelector('[name=amount]')
-      )?.focus();
-    });
-  }
-  const [language, setLanguage] = useState(modal.language || 'en');
-  const t = (text) => formText(text, language),
-    help = workspaceText(language);
-  const { type, initial, review } = modal;
-  const viewport = useRecordReviewViewport();
-  const categoryOptions =
-    initial.category && !categories.includes(initial.category)
-      ? [...categories, initial.category]
-      : categories;
-  const dialog = useRef();
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element.open) element.showModal();
-    if (type === 'expense') element.querySelector('[name=amount]')?.focus();
-  }, [type]);
-  const labels = {
-    expense: 'Log a purchase',
-    income: 'Add income',
-    opening: 'Savings you already have',
-    withdrawal: 'Withdraw from savings',
-    item: 'Save an everyday item',
-    budget: 'Make a spending plan',
-    subscription: 'Add a subscription',
-    task: 'Make a little plan',
-    renew: 'Record subscription payment',
-    taskCategory: 'Change task category',
-  };
-  const [entryCurrency, setEntryCurrency] = useState(initial.currency ?? 'USD');
-  const [saveItem, setSaveItem] = useState(false),
-    [showScan, setShowScan] = useState(false);
-  const [preparedReceipt] = useState(() => prepareReceiptLines(initial.receipt, initial.amount));
-  const [receiptLines, setReceiptLines] = useState(preparedReceipt.lines);
-  const [splitReceipt, setSplitReceipt] = useState(() => receiptLines.length > 0);
-  const [receiptTotal, setReceiptTotal] = useState(initial.amount || '');
-  const [payment, setPayment] = useState(null),
-    confirmPayment = useRef(false);
-  const categoriesUsed = workspaceMoneyCategories(data);
-  const titleField = (
-    <Field
-      label={t(
-        type === 'income'
-          ? 'Income source'
-          : type === 'withdrawal'
-            ? 'Transfer name'
-            : type === 'task'
-              ? 'What would you like to do?'
-              : 'Name'
-      )}
-      name="title"
-      defaultValue={initial.title || ''}
-      placeholder={t(type === 'income' ? 'Salary or any money you received' : 'Give it a name')}
-      required
-      maxLength={160}
-      autoFocus={type !== 'expense'}
-    />
-  );
-  const dateField = (
-    <MoneyDateField
-      current={current}
-      date={initial.date}
-      language={language}
-      showSalaryHint={type === 'income' && Boolean(priorMonthIncomeDate(current, data.entries))}
-    />
-  );
-  const financial = ['expense', 'income', 'opening', 'withdrawal'].includes(type);
-  function submitEntry(event) {
-    event.preventDefault();
-    const value = Object.fromEntries(new FormData(event.currentTarget));
-    if (type === 'renew') return renew(initial, value);
-    if (type === 'taskCategory') return recategorize(initial, value.category);
-    if (financial) {
-      const splits = splitReceipt
-        ? receiptLines.map(({ title, amount, category }) => ({ title, amount, category }))
-        : undefined;
-      delete value['category-pick'];
-      if (type === 'expense' && value.currency !== 'USD') {
-        const candidate = entrySchema.safeParse({
-          ...value,
-          type,
-          category: splits?.[0]?.category || value.category,
-          splits,
-        });
-        if (candidate.success) {
-          let captured;
-          try {
-            captured = captureRates(candidate.data, settings);
-          } catch {
-            /* The normal save path reports invalid rates. */
-          }
-          const offer = captured && expensePayment(captured, data.entries).offer;
-          const confirmed = confirmPayment.current;
-          if (offer && !confirmed) {
-            setPayment({ ...offer, currency: value.currency });
-            return;
-          }
-          if (confirmed && payment)
-            value.pay_from_usd = { debit: payment.debit, rate: payment.rate };
-        }
-      }
-      return addEntry({
-        ...value,
-        type,
-        ...(splits ? { splits, category: splits[0]?.category || 'Other' } : {}),
-        save_as_item: type === 'expense' && saveItem && !splits,
-      });
-    }
-    if (type === 'task')
-      return add('tasks', {
-        ...value,
-        reminder: value.reminder || null,
-        scheduled_time: value.scheduled_time || null,
-        subtasks: (value.subtasks || '')
-          .split('\n')
-          .map((task) => task.trim())
-          .filter(Boolean),
-      });
-    const table = { item: 'items', budget: 'budgets', subscription: 'subscriptions' }[type];
-    return add(table, {
-      ...value,
-      ...(type === 'budget' ? { category: value.category || null } : {}),
-      amount: Number(value.amount),
-    });
-  }
-  return (
-    <dialog
-      className={
-        review ? 'record-review-dialog' + (viewport ? ' record-review-keyboard' : '') : undefined
-      }
-      style={(review && viewport) || undefined}
-      dir={language === 'ar' ? 'rtl' : 'ltr'}
-      lang={language}
-      ref={dialog}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
-      }}
-    >
-      <div className="modal-heading">
-        <div>
-          <span className="eyebrow">{t('YOUR EVERYDAY, ORGANIZED')}</span>
-          <div className="record-status-heading">
-            <h2>{t(labels[type])}</h2>
-            {type === 'expense' ? (
-              <RecordStatus
-                language={language}
-                draftCount={draftOptions.drafts.length}
-                onReview={(event) => toggleDrafts(true, event.currentTarget)}
-              />
-            ) : (
-              review && <RecordStatus language={language} />
-            )}
-          </div>
-        </div>
-        <button
-          className="icon-button"
-          onClick={close}
-          disabled={busy}
-          aria-label={t('Close dialog')}
-        >
-          <X size={20} />
-        </button>
-      </div>
-      <div className="entry-language-switch" role="group" aria-label="Form language">
-        <button type="button" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
-          English
-        </button>
-        <button type="button" aria-pressed={language === 'ar'} onClick={() => setLanguage('ar')}>
-          عربي
-        </button>
-      </div>
-      {!showDrafts && <CreationGuide key={type} kind={type} language={language} />}
-      {showDrafts && (
-        <div className="receipt-scan-panel">
-          <button
-            ref={draftBack}
-            type="button"
-            className="secondary"
-            onClick={() => toggleDrafts(false)}
-          >
-            {workspaceText(language)('Back')}
-          </button>
-          <ReceiptDraftList
-            {...draftOptions}
-            language={language}
-            onReceipt={(draft) => {
-              setShowDrafts(false);
-              draftOptions.onReceipt(draft);
+            busy={busy}
+            error={error}
+            onClose={() => {
+              setModal(null);
+              setError('');
             }}
+            onSave={saveEntryDetails}
           />
-        </div>
-      )}
-      {!showDrafts && type === 'expense' && !initial.receipt && scan && (
-        <div className="expense-scan">
-          <button
-            type="button"
-            className="secondary"
-            aria-expanded={showScan}
-            onClick={() => setShowScan((value) => !value)}
-          >
-            <Camera size={16} aria-hidden="true" />
-            {workspaceText(language)('Scan receipt')}
-          </button>
-          {showScan && scan(language)}
-        </div>
-      )}
-      <form
-        hidden={showDrafts}
-        onSubmit={submitEntry}
-        onChange={() => {
-          if (payment) setPayment(null);
-        }}
-      >
-        {type === 'expense' &&
-          data.entries.every((entry) => entry.voided_on || entry.type === 'opening') && (
-            <div className="form-hint">
-              <p>
-                {t(
-                  'Record what you have first, like salary or cash in hand, so Yawmeh knows what you can spend.'
-                )}
-              </p>
-              <button type="button" className="secondary" disabled={busy} onClick={onIncome}>
-                {t('Add income')}
-              </button>
-            </div>
-          )}
-        {type === 'renew' ? (
-          <>
-            <div className="info-note">
-              {language === 'ar' ? (
-                <>
-                  {initial.title}: المبلغ المخطّط {money(cents(initial.amount))} USD. سجّل المبلغ
-                  الفعلي تحت. التجديد بينتقل من{' '}
-                  <bdi>{friendlyDate(initial.renewal, current, language)}</bdi> إلى{' '}
-                  <bdi>
-                    {friendlyDate(nextRenewal(initial.renewal, initial.cycle), current, language)}
-                  </bdi>
-                  .
-                </>
-              ) : (
-                <>
-                  {initial.title} is planned at {money(cents(initial.amount))} USD. Enter the actual
-                  payment below. This advances renewal from{' '}
-                  {friendlyDate(initial.renewal, current, language)} to{' '}
-                  {friendlyDate(nextRenewal(initial.renewal, initial.cycle), current, language)}.
-                </>
-              )}
-            </div>
-            <CurrencyFields
-              language={language}
-              settings={settings}
-              currency={entryCurrency}
-              setCurrency={setEntryCurrency}
-            />
-            <Field
-              key={entryCurrency}
-              label={t(`Amount paid (${entryCurrency})`)}
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              max="999999999"
-              defaultValue={entryCurrency === 'USD' ? initial.amount : ''}
-              required
-            />
-          </>
-        ) : type === 'taskCategory' ? (
-          <>
-            <p className="category-edit-title">{initial.title}</p>
-            <TaskCategoryField
-              language={language}
-              categories={taskCategories}
-              value={taskCategory(initial)}
-            />
-          </>
         ) : (
-          <>
-            {' '}
-            {type === 'expense' && (
-              <CurrencyFields
-                language={language}
-                settings={settings}
-                currency={entryCurrency}
-                setCurrency={setEntryCurrency}
-                compact
-                requireChoice={!!initial.receipt}
-                afterAmount={dateField}
-                amountField={
-                  <Field
-                    label={t(entryCurrency ? `Amount (${entryCurrency})` : 'Amount')}
-                    name="amount"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    max="999999999"
-                    defaultValue={initial.amount || ''}
-                    onInput={
-                      initial.receipt
-                        ? (event) => setReceiptTotal(event.currentTarget.value)
-                        : undefined
-                    }
-                    required
-                    autoFocus
-                  />
-                }
-              />
-            )}
-            {!financial && titleField}
-            {type === 'task' && (
-              <Field
-                language={language}
-                label={t('Due date')}
-                name="due"
-                type="date"
-                defaultValue={initial.due || current}
-                required
-              />
-            )}
-            {initial.receipt && (
-              <p className="info-note">
-                {language === 'ar'
-                  ? 'راجع اسم المحل والمبلغ والعملة من الإيصال قبل الحفظ.'
-                  : 'Check the shop, total, and currency against the receipt before saving.'}
-                {!initial.currency && initial.receipt.currency && (
-                  <> ({initial.receipt.currency})</>
-                )}
-              </p>
-            )}
-            {type === 'income' ? (
-              <IncomeAllocation
-                dateField={dateField}
-                initialAmount={initial.amount}
-                showExample={initial.firstIncome}
-                currency={entryCurrency}
-                language={language}
-                catalog={currencyCatalog(settings)}
-              />
-            ) : type === 'withdrawal' ? (
-              <WithdrawalAmount
-                dateField={dateField}
-                initialAmount={initial.amount}
-                currency={entryCurrency}
-                language={language}
-                data={data}
-                current={current}
-              />
-            ) : (
-              !['task', 'expense'].includes(type) && (
-                <Field
-                  label={t(
-                    type === 'budget'
-                      ? 'Spending limit (USD)'
-                      : financial
-                        ? `Amount (${entryCurrency})`
-                        : 'Amount (USD)'
-                  )}
-                  name="amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  max="999999999"
-                  defaultValue={initial.amount || ''}
-                  required
-                />
-              )
-            )}
-            {type === 'opening' && dateField}
-            {financial && titleField}
-            {type === 'expense' && !splitReceipt && (
-              <>
-                <ExpenseCategoryPick
-                  language={language}
-                  entries={data.entries}
-                  categories={categoriesUsed}
-                  value={initial.category === 'Other' ? '' : initial.category}
-                />
-                <section>
-                  <label className="companion-motion-option">
-                    <input
-                      type="checkbox"
-                      checked={saveItem}
-                      onChange={(event) => setSaveItem(event.target.checked)}
-                    />
-                    {language === 'ar' ? 'احفظ للمرّة الجاية' : 'Save for next time'}
-                  </label>
-                  {saveItem && (
-                    <div className="info-note form-guide-steps">
-                      <GuideAvatar />
-                      <p>
-                        {language === 'ar'
-                          ? `أنا ${companionName(look, language)}. العنصر بيحفظ الاسم والفئة والسعر المعتاد. المرّة الجاية كبس «سجّل الشراء» من «اليوم» أو «المال ← العناصر».`
-                          : `I’m ${companionName(look, language)}. An item remembers the name, category, and usual price. Next time, log it with one tap from Today or Money → Items.`}
-                      </p>
-                    </div>
-                  )}
-                  {saveItem && entryCurrency !== 'USD' && (
-                    <Field
-                      name="item_price_usd"
-                      label={
-                        language === 'ar' ? 'سعر العنصر المعتاد (USD)' : 'Usual item price (USD)'
-                      }
-                      type="number"
-                      min="0.01"
-                      max="999999999"
-                      step="0.01"
-                      required
-                    />
-                  )}
-                </section>
-              </>
-            )}
-            {financial && type !== 'expense' && (
-              <CurrencyFields
-                language={language}
-                settings={settings}
-                currency={entryCurrency}
-                setCurrency={setEntryCurrency}
-              />
-            )}
-            {initial.receipt && (
-              <ReceiptSplits
-                language={language}
-                receipt={initial.receipt}
-                autoShared={preparedReceipt.autoShared}
-                lines={receiptLines}
-                setLines={setReceiptLines}
-                enabled={splitReceipt}
-                onEnable={setSplitReceipt}
-                total={receiptTotal}
-                currency={entryCurrency}
-                settings={settings}
-                categories={categoriesUsed}
-                busy={busy}
-              />
-            )}
-            {type === 'income' && (
-              <label className="field">
-                <span>{t('Category')}</span>
-                <select
-                  name="category"
-                  defaultValue={
-                    ['Salary', 'Freelance', 'Gift', 'Other'].includes(initial.category)
-                      ? initial.category
-                      : 'Salary'
-                  }
-                >
-                  {['Salary', 'Freelance', 'Gift', 'Other'].map((category) => (
-                    <option key={category} value={category}>
-                      {workspaceText(language)(category)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {['item', 'subscription'].includes(type) && (
-              <label className="field">
-                <span>{t('Category')}</span>
-                <select name="category" defaultValue={initial.category || 'Other'}>
-                  {categoryOptions.map((c) => (
-                    <option key={c} value={c}>
-                      {t(c)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {type === 'budget' && (
-              <label className="field">
-                <span>{workspaceText(language)('Budget category')}</span>
-                <select name="category" defaultValue="">
-                  <option value="">{workspaceText(language)('All categories')}</option>
-                  {[...new Set([...moneyCategories, ...categoriesUsed])].map((category) => (
-                    <option key={category} value={category}>
-                      {workspaceText(language)(category)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {type === 'budget' && (
-              <div className="field-pair">
-                <Field
-                  language={language}
-                  label={t('Start date')}
-                  name="start"
-                  type="date"
-                  defaultValue={initial.start || current}
-                  required
-                />
-                <Field
-                  language={language}
-                  label={t('End date')}
-                  name="end"
-                  type="date"
-                  min={initial.start || current}
-                  defaultValue={initial.end || current}
-                  required
-                />
-              </div>
-            )}
-            {type === 'subscription' && (
-              <div className="field-pair">
-                <label className="field">
-                  <span>{t('Renewal cycle')}</span>
-                  <select name="cycle">
-                    <option value="monthly">{t('Monthly')}</option>
-                    <option value="weekly">{t('Weekly')}</option>
-                    <option value="yearly">{t('Yearly')}</option>
-                  </select>
-                </label>
-                <Field
-                  language={language}
-                  label="Next renewal"
-                  name="renewal"
-                  type="date"
-                  defaultValue={initial.renewal || current}
-                  required
-                />
-              </div>
-            )}
-            {type === 'task' && (
-              <>
-                <details>
-                  <summary>{t('More options: time, repeat, subtasks and reminders')}</summary>
-                  <Field
-                    label={t('Time estimate (minutes)')}
-                    name="estimate_minutes"
-                    type="number"
-                    min="0"
-                    max="1440"
-                    step="1"
-                    defaultValue="0"
-                  />
-                  <HelpNote language={language}>
-                    {help(
-                      'For example: 15 for a quick task, 60 for one hour. 0 means unestimated.'
-                    )}
-                  </HelpNote>
-                  <TaskCategoryField
-                    language={language}
-                    categories={taskCategories}
-                    value={initial.category || 'Personal'}
-                  />
-                  <div className="field-pair">
-                    <Field
-                      label={t('Start time (optional)')}
-                      name="scheduled_time"
-                      type="time"
-                      defaultValue={initial.scheduled_time || ''}
-                    />
-                    <label className="field">
-                      <span>{t('Priority')}</span>
-                      <select name="priority" defaultValue="medium">
-                        <option value="low">{t('Low')}</option>
-                        <option value="medium">{t('Medium')}</option>
-                        <option value="high">{t('High')}</option>
-                      </select>
-                    </label>
-                  </div>
-                  <label className="field">
-                    <span>{t('Repeat')}</span>
-                    <select name="recurrence" defaultValue="none">
-                      <option value="none">{t('Does not repeat')}</option>
-                      <option value="daily">{t('Every day')}</option>
-                      <option value="weekly">{t('Every week')}</option>
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>{t('Subtasks (optional, one per line)')}</span>
-                    <textarea
-                      name="subtasks"
-                      rows={3}
-                      maxLength={4800}
-                      placeholder={t('Research ideas\nMake a first draft\nReview and finish')}
-                    />
-                  </label>
-                  <HelpNote language={language}>
-                    {help(
-                      'Up to 30 small steps. Repeating tasks get a fresh checklist after completion.'
-                    )}
-                  </HelpNote>
-                  <Field
-                    language={language}
-                    label={t('Email reminder date (optional)')}
-                    name="reminder"
-                    type="date"
-                  />
-                  <HelpNote language={language}>
-                    {help(
-                      'Requires your email and SMTP setup. Reminders are sent on the selected day.'
-                    )}
-                  </HelpNote>
-                </details>
-              </>
-            )}
-            {type === 'withdrawal' ? (
-              <label className="field">
-                <span>{t('Reason (required)')}</span>
-                <textarea name="note" required maxLength={2000} rows={3} />
-              </label>
-            ) : (
-              (financial || type === 'task') && (
-                <details className="entry-extra">
-                  <summary>{t('Notes (optional)')}</summary>
-                  <label className="field">
-                    <span>{t('Notes (optional)')}</span>
-                    <textarea name="note" maxLength={2000} rows={3} />
-                  </label>
-                </details>
-              )
-            )}
-            {type === 'withdrawal' && (
-              <HelpNote language={language}>
-                {help(
-                  'Savings are checked in the selected currency. This moves money to spending; log the purchase separately.'
-                )}
-              </HelpNote>
-            )}
-          </>
-        )}
-        {payment && (
-          <p className="info-note" role="status">
-            {t(
-              'This currency does not have enough spending money. The original amount will stay on the expense.'
-            )}{' '}
-            <bdi>{`1 USD = ${payment.rate.toLocaleString(language === 'ar' ? 'ar-LB' : 'en-US', { maximumFractionDigits: 6 })} ${payment.currency}`}</bdi>
-          </p>
-        )}
-        {error && (
-          <div className="error" role="alert">
-            {t(error)}
-          </div>
-        )}
-        <div className="modal-footer">
-          <button type="button" className="secondary" onClick={close} disabled={busy}>
-            {t('Cancel')}
-          </button>
-          {payment ? (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={(event) => {
-                confirmPayment.current = true;
-                try {
-                  event.currentTarget.form.requestSubmit();
-                } finally {
-                  confirmPayment.current = false;
-                }
+          modal && (
+            <EntryModal
+              draftOptions={draftOptions}
+              key={
+                modal.type +
+                (modal.initial?.receipt?.draftId ?? (modal.initial?.receipt ? '-receipt' : ''))
+              }
+              scan={mode === 'live' && !offline && can('money') ? receiptScanner : null}
+              data={data}
+              modal={modal}
+              onIncome={() => open('income', {}, modal.language)}
+              close={() => {
+                setModal(null);
+                setError('');
               }}
-            >
-              {t('Pay from USD')} · <bdi>{formatMoney(payment.debit)}</bdi>
-            </button>
-          ) : (
-            <button className="primary" disabled={busy}>
-              {t(
-                busy
-                  ? 'Saving…'
-                  : type === 'renew'
-                    ? 'Record payment'
-                    : 'Save ' +
-                      (financial ? 'transaction' : type === 'taskCategory' ? 'category' : type)
-              )}
-              <Check size={15} />
-            </button>
-          )}
-        </div>
-      </form>
-    </dialog>
+              error={error}
+              busy={busy}
+              current={current}
+              addEntry={addEntry}
+              add={add}
+              renew={renew}
+              balance={b}
+              settings={data.settings}
+              taskCategories={taskCategories}
+              recategorize={recategorize}
+            />
+          )
+        )}
+      </LazySection>
+    </div>
   );
 }

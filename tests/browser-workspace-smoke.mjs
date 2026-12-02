@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { stat } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createApp } from '../server/src/app.js';
 import { hashPassword, tokenHash } from '../server/src/modules/auth/passwords.js';
@@ -130,6 +131,11 @@ try {
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
       const errors = [];
+      const scripts = new Set();
+      page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/assets/') && path.endsWith('.js')) scripts.add(path);
+      });
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());
@@ -162,6 +168,34 @@ try {
         await page.locator('input[name=password]').fill(password);
         await page.locator('.auth-submit').click();
         await ready('.today-screen');
+        const deferred =
+          /\/(Reports|SettingsView|UserManager|CompanionChat|EntryDialogs|RechartsViews)-/;
+        assert.deepEqual(
+          [...scripts].filter((path) => deferred.test(path)),
+          []
+        );
+        const todayAssets = [...scripts];
+        const todayBytes = (
+          await Promise.all(
+            todayAssets.map((path) => stat(new URL('../dist' + path, import.meta.url)))
+          )
+        ).reduce((total, file) => total + file.size, 0);
+        console.log(`Today first-load JS at ${width}px in ${language}: ${todayBytes} bytes`);
+        await page.locator('[data-tour="today-add"]:visible').first().click();
+        if (width < 700) {
+          await page
+            .locator('.phone-quick-action')
+            .getByText(t('Expense'), { exact: true })
+            .click();
+        } else {
+          await page
+            .locator('.transaction-choices')
+            .getByText(t('Expense'), { exact: true })
+            .click();
+        }
+        await ready('dialog input[name=amount]');
+        await page.keyboard.press('Escape');
+        await page.locator('dialog[open]').waitFor({ state: 'hidden' });
         const cookie = (await context.cookies()).find(
           (cookie) => cookie.name === 'daywell_session'
         );
