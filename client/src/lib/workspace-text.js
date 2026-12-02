@@ -1,4 +1,5 @@
 const arabic={
+ 'Change transaction filters':'غيّر فلاتر المعاملات',
  'No transactions this month yet.':'لهلّق ما في معاملات هالشهر.',
  'No tasks yet.':'بعد ما في مهمّات.',
  'No savings goals yet.':'بعد ما في أهداف توفير.',

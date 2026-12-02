@@ -17,10 +17,7 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,newWork
  const filtering=Boolean(query||type);
  const emptyText=filtering?'No transactions match this view.':newWorkspace?'Start by recording your first transaction.':
   thisMonth?'No transactions this month yet.':'No transactions match this view.';
- return <section className="card money-tab-panel transaction-register">
-  <CardTitle title={t('Transactions')} subtitle={hasRecords?t('Income, expenses, and savings transfers.'):undefined} action={hasRecords?action:undefined}/>
-  <div className="transaction-toolbar">
-   {hasRecords&&<>
+ const controls=<>
    <label className="search-box"><Search size={17} aria-hidden="true"/><span className="sr-only">{t('Search transactions')}</span>
     <input placeholder={t(isPhone?'Search…':'Search transactions, categories or notes…')} value={query} onChange={event=>onSearch(event.target.value)}/>
    </label>
@@ -30,9 +27,18 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,newWork
     </select>
    </label>
    {dates}
-   </>}
+ </>;
+ return <section className={'card money-tab-panel transaction-register'+(rows.length?'':' transaction-register-empty')}>
+  <CardTitle title={t('Transactions')} subtitle={rows.length?t('Income, expenses, and savings transfers.'):undefined} action={rows.length?action:undefined}/>
+  {rows.length>0?<div className="transaction-toolbar">
+   {controls}{review}
+  </div>:<div className="transaction-empty-tools">
+   {hasRecords&&<details className="transaction-empty-filters">
+    <summary>{t('Change transaction filters')}</summary>
+    <div className="transaction-filter-fields">{controls}</div>
+   </details>}
    {review}
-  </div>
+  </div>}
   {rows.length?<div className="table-wrap register-table-wrap">
    <table role="table" aria-label={t('Transactions')}>
     <thead role="rowgroup"><tr role="row">{columns.map(label=><th role="columnheader" key={label} scope="col">{t(label)}</th>)}</tr></thead>
