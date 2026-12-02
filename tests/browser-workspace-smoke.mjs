@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { chromium } from 'playwright';
+import { createApp } from '../server/src/app.js';
+import { hashPassword, tokenHash } from '../server/src/modules/auth/passwords.js';
+import { addDays } from '../shared/planner.js';
+import { today } from '../shared/local-date.js';
+import { workspaceText } from '../client/src/lib/workspace-text.js';
+import { memoryDatabase } from './helpers/memory-db.js';
+
+const password = 'Smoke test only!';
+const account = {
+  id: 1,
+  name: 'Sample account',
+  email: 'smoke@example.test',
+  active: true,
+  email_verified: true,
+  role: 'user',
+  permissions: ['money', 'tasks'],
+  current_rate: 89500,
+  password_hash: await hashPassword(password),
+};
+const current = today(process.env.TIMEZONE || 'Asia/Beirut');
+const records = {
+  tasks: [
+    {
+      id: 1,
+      user_id: 1,
+      title: 'Overdue smoke task',
+      due: addDays(current, -1),
+      completed: false,
+      recurrence: 'none',
+    },
+    {
+      id: 2,
+      user_id: 1,
+      title: 'Weekly smoke task',
+      due: current,
+      reminder: current,
+      scheduled_time: '08:30:00',
+      completed: false,
+      recurrence: 'weekly',
+    },
+  ],
+  subtasks: [{ id: 1, user_id: 1, task_id: 2, title: 'Check the weekly list', completed: false }],
+  entries: [
+    {
+      id: 1,
+      user_id: 1,
+      type: 'income',
+      title: 'Sample salary',
+      amount: 1200,
+      saved: 200,
+      date: current,
+      currency: 'USD',
+    },
+    {
+      id: 2,
+      user_id: 1,
+      type: 'expense',
+      title: 'Sample groceries',
+      amount: 20,
+      date: current,
+      currency: 'USD',
+      category: 'Groceries',
+    },
+    {
+      id: 3,
+      user_id: 1,
+      type: 'expense',
+      title: 'Sample ride',
+      amount: 90000,
+      date: current,
+      currency: 'LBP',
+      exchange_rate: 89500,
+      category: 'Transport',
+    },
+  ],
+  budgets: [
+    {
+      id: 1,
+      user_id: 1,
+      title: 'Sample budget',
+      amount: 300,
+      start: current.slice(0, 7) + '-01',
+      end: addDays(current, 7),
+    },
+  ],
+  goals: [{ id: 1, user_id: 1, title: 'Sample goal', target_amount: 500, monthly_amount: 50 }],
+};
+const sessions = new Set();
+const authStore = {
+  findByEmail: async (email) => (email === account.email ? account : null),
+  createSession: async (hash) => {
+    sessions.add(hash);
+    return true;
+  },
+  session: async (hash) => (sessions.has(hash) ? account : null),
+  listSessions: async () => [],
+};
+process.env.COOKIE_SECURE = 'false';
+const server = createApp({
+  db: memoryDatabase(records, [account]),
+  authStore,
+  recoveryOptions: null,
+  companionOptions: { env: {} },
+}).listen(0, '127.0.0.1');
+await once(server, 'listening');
+const url = 'http://127.0.0.1:' + server.address().port;
+process.env.APP_ORIGIN = url;
+let browser;
+
+try {
+  browser = await chromium.launch(
+    process.env.LAYOUT_BROWSER ? { channel: process.env.LAYOUT_BROWSER } : {}
+  );
+  for (const width of [390, 1280]) {
+    for (const language of ['en', 'ar']) {
+      const t = workspaceText(language);
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        reducedMotion: 'reduce',
+        serviceWorkers: 'block',
+      });
+      await context.addInitScript((locale) => {
+        localStorage.setItem('yawmeh:workspace-language:live:1', locale);
+        localStorage.setItem('daywell-companion:live:1:help-seen', 'yes');
+        localStorage.setItem('daywell-companion:live:1:language', locale);
+      }, language);
+      const page = await context.newPage();
+      page.setDefaultTimeout(8000);
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+
+      async function ready(selector) {
+        await page.locator(selector).first().waitFor();
+        assert.equal(await page.locator('.ui-error-card').count(), 0);
+        assert.equal(await page.getByText(/^Something went wrong\. Reload the page/).count(), 0);
+        assert.deepEqual(errors, []);
+      }
+      async function navigate(name) {
+        if (width < 700 && ['overview', 'money', 'tasks'].includes(name)) {
+          await page.locator(`[data-phone-page="${name}"]`).click();
+          return;
+        }
+        if (width < 700) await page.locator('.phone-navigation .sidebar-toggle').click();
+        await page.locator(`.sidebar [data-tour="nav-${name}"]`).click();
+      }
+      function selectTab(label) {
+        return page
+          .locator('.workspace-tabs')
+          .getByRole('button', { name: t(label), exact: true })
+          .click();
+      }
+
+      try {
+        await page.goto(url + '/sign-in?lang=' + language);
+        await page.locator('input[name=email]').fill(account.email);
+        await page.locator('input[name=password]').fill(password);
+        await page.locator('.auth-submit').click();
+        await ready('.today-screen');
+        const cookie = (await context.cookies()).find(
+          (cookie) => cookie.name === 'daywell_session'
+        );
+        assert.ok(cookie && sessions.has(tokenHash(cookie.value)));
+        assert.equal(
+          await page.locator('.app-shell').getAttribute('dir'),
+          language === 'ar' ? 'rtl' : 'ltr'
+        );
+        await page
+          .locator('.today-attention')
+          .getByText(records.tasks[0].title, { exact: true })
+          .waitFor();
+        await page.getByText(t('Suggestions and setup'), { exact: true }).click();
+        await page
+          .getByText(t('Review unfinished plans · {count} overdue', { count: 1 }), { exact: true })
+          .click();
+        await page.getByRole('button', { name: t('Do today'), exact: true }).waitFor();
+        await selectTab('Calendar');
+        await ready('.calendar-card');
+        await selectTab('Weekly review');
+        await ready('.weekly-review');
+
+        await navigate('money');
+        await ready('.transaction-register table');
+        for (const [tab, label] of [
+          ['Savings', 'Savings activity'],
+          ['Goals', 'Savings goals'],
+          ['Items', 'Your everyday essentials'],
+          ['Budgets', 'Spending limits'],
+          ['Subscriptions', 'Subscriptions'],
+        ]) {
+          await selectTab(tab);
+          await page
+            .getByRole('heading', { name: t(label), exact: true })
+            .first()
+            .waitFor();
+          await ready('.money-tab-panel');
+        }
+
+        await navigate('tasks');
+        const task = page.locator('.planning-task').filter({ hasText: records.tasks[1].title });
+        await task
+          .getByRole('button', { name: t('Details for {name}', { name: records.tasks[1].title }) })
+          .click();
+        await task.getByRole('checkbox', { name: records.subtasks[0].title }).waitFor();
+        assert.equal(await task.locator('.repeat-setting select').inputValue(), 'weekly');
+        await ready('.task-detail-panel .planning-hint');
+
+        await navigate('reports');
+        await ready('.report-overview');
+        await page.getByRole('heading', { name: t('Money at a glance') }).waitFor();
+        await selectTab('Tasks');
+        await page.getByRole('heading', { name: t('Tasks at a glance') }).waitFor();
+        await ready('.report-overview');
+        await selectTab('History');
+        await ready('.history-controls');
+
+        await navigate('settings');
+        await ready('[data-tour="profile-settings"]');
+        await page.locator('.companion-launcher').click();
+        await ready('.companion-chat-panel');
+        const input = page.locator('#companion-question');
+        await input.fill(
+          language === 'ar' ? 'دفعت اليوم 12 دولار عالغدا' : 'I spent 12 dollars on lunch'
+        );
+        await input.press('Enter');
+        await ready('.companion-draft');
+        console.log(`Workspace smoke passed at ${width}px in ${language}`);
+      } catch (error) {
+        throw new Error(
+          `Workspace smoke failed at ${width}px in ${language}. Browser errors: ${JSON.stringify(errors)}`,
+          { cause: error }
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  }
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  server.close();
+}
