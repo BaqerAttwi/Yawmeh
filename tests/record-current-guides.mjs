@@ -1,4 +1,5 @@
 // Run after npm run build with Playwright and Chrome available. The encoder consumes
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 // these timelines via python tests/render-current-guides.py /path/to/ffmpeg.
 // The isolated server uses synthetic records and receipt recognition.
 import assert from 'node:assert/strict';
@@ -69,6 +70,7 @@ async function record(id,language){
  }
  async function openReceipt(){
   await page.locator('.companion-launcher').click();
+  await openCompanionMore(page);
   await page.locator('.companion-bottom-tools button').nth(2).click();
  }
  try{

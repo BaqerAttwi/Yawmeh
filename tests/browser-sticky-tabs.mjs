@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 import {once} from 'node:events';
 import {isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -74,6 +75,7 @@ try{
   await closeChat();
   await launcher.click();
   assert.equal(await learn.count(),0);
+  await openCompanionMore(page);
   await panel.getByRole('button',{name:ar?'ساعدني على التعلّم':'Help me learn',exact:true}).click();
   await learn.getByRole('button',{name:ar?'المهام':'Tasks',exact:true}).click();
   const coach=page.locator('.companion-coach');
@@ -89,11 +91,13 @@ try{
   assert.equal(await video.getAttribute('poster'),`/guides/create-task.${language}.webp`);
   await coach.getByRole('button',{name:ar?'سكّر':'Close',exact:true}).click();
   await launcher.click();
+  await openCompanionMore(page);
   await panel.getByRole('button',{name:ar?'ساعدني على التعلّم':'Help me learn',exact:true}).click();
   await learn.getByRole('button',{name:ar?'مكتمل المهام':'Completed Tasks'}).waitFor();
   await closeChat();
   async function chooseTopic(en,arabic){
    await launcher.click();
+   await openCompanionMore(page);
    await panel.getByRole('button',{name:ar?'ساعدني على التعلّم':'Help me learn',exact:true}).click();
    await learn.getByRole('button',{name:ar?arabic:en,exact:true}).click();
    await coach.waitFor();
@@ -224,7 +228,7 @@ try{
    if(width<=700){
     await page.locator('.phone-navigation .sidebar-toggle').click();
    }
-   await page.locator('.sidebar').getByRole('button',{name:section,exact:true}).click();
+   await page.locator(`.sidebar [data-tour="nav-${section.toLowerCase()}"]`).click();
    await bar.waitFor();
    await checkSticky(section);
   }

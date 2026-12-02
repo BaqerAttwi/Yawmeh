@@ -1,10 +1,11 @@
 import {createVoicePlayer} from './voice-player.js';
 import {replyLocale,selectDeviceVoice} from '../../../../shared/companion-voice-language.js';
 import React,{useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {Volume2,VolumeX,Square,SlidersHorizontal} from 'lucide-react';
 
 // Mounted only while chat is open: closing or signing out stops audio playback.
-export function CompanionVoice({response,storageKey,onStateChange,language,busy,mode,avatar,conversationId}) {
+export function CompanionVoice({response,storageKey,onStateChange,language,busy,mode,avatar,conversationId,compact,settingsHost}) {
  const answer=response?.answer;
  const ar=language==='ar',t=(en,arabic)=>ar?arabic:en;
  const arabicStatus={
@@ -59,7 +60,8 @@ export function CompanionVoice({response,storageKey,onStateChange,language,busy,
  useEffect(()=>{if(!synth)return;const refresh=()=>setVoices(synth.getVoices());refresh();synth.addEventListener('voiceschanged',refresh);return()=>synth.removeEventListener('voiceschanged',refresh);},[synth]);
  useEffect(()=>{if(response?.id!==previous.current){previous.current=response?.id;if(enabled&&answer)speak(answer,replyLocale(response,language));}},[response]);
  useEffect(()=>{const hide=()=>{if(document.hidden){stopSpeech();}};document.addEventListener('visibilitychange',hide);return()=>{clearTimeout(speechTimer.current);document.removeEventListener('visibilitychange',hide);utterance.current=null;synth?.cancel();player.current?.stop();};},[]);
- return <div className="companion-voice-bar">
+ if(compact&&!enabled&&!settingsHost)return null;
+ const controls=<div className="companion-voice-bar">
   <div className="companion-voice-shortcuts">
    <button type="button" disabled={!synth&&!naturalAvailable} aria-label={t('Read replies aloud','قراءة الردود بصوت')} aria-pressed={enabled} onClick={()=>{setEnabled(!enabled);if(enabled){stopSpeech();setStatus('');}}}>{enabled?<Volume2 size={17}/>:<VolumeX size={17}/>}<span>{enabled?t('Voice on','الصوت شغّال'):t('Voice off','الصوت مطفّي')}</span></button>
    {(speaking||preparing)&&<button className="companion-stop" type="button" onClick={()=>{stopSpeech();setStatus('');}}><Square size={14}/>{t('Stop','وقف')}</button>}
@@ -74,4 +76,5 @@ export function CompanionVoice({response,storageKey,onStateChange,language,busy,
   </div>}
   <p className="companion-voice-status" role="status" dir="auto">{ar?(arabicStatus[status]||status):status}</p>
  </div>;
+ return settingsHost?createPortal(controls,settingsHost):controls;
 }

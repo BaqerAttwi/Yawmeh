@@ -4,26 +4,33 @@ import {once} from 'node:events';
 import {isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createApp} from '../server/src/app.js';
+import {memoryDatabase} from './helpers/memory-db.js';
 const module=process.env.PLAYWRIGHT_MODULE||'playwright';
 const {chromium}=await import(isAbsolute(module)?pathToFileURL(module).href:module);
-const server=createApp({db:{},authStore:{},recoveryOptions:null}).listen(0,'127.0.0.1');await once(server,'listening');
+const user={id:1,name:'Conversation tester',email:'conversation@test.local',active:true,role:'user',permissions:['tasks']};
+const server=createApp({db:memoryDatabase({},[user]),authStore:{session:async()=>user},recoveryOptions:null,companionOptions:{env:{}}}).listen(0,'127.0.0.1');await once(server,'listening');
+const url=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,channel:'msedge'}),errors=[];
 try{
  for(const width of [375,1440]){
   const page=await browser.newPage({viewport:{width,height:width===375?740:900}});page.on('pageerror',error=>errors.push(error.message));
+  await page.context().addCookies([{name:'daywell_session',value:'a'.repeat(64),url}]);
   await page.addInitScript(()=>{
+   localStorage.setItem('daywell-companion:live:1:help-seen','yes');
    window.__speech={aborts:0,spoken:[]};
    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text;}},configurable:true});
    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{voiceURI:'en',name:'English',lang:'en-US',localService:true},{voiceURI:'ar',name:'Arabic',lang:'ar-LB',localService:true}],addEventListener(){},removeEventListener(){},cancel(){},resume(){},speak(line){window.__speech.spoken.push({text:line.text,lang:line.lang});line.onstart?.();line.onend?.();}},configurable:true});
   });
-  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'Try admin demo'}).click();
+  await page.goto(url);
   await page.locator('.companion-launcher').click();
   assert.equal(await page.getByRole('button',{name:'Speak your message',exact:true}).count(),0);
   await page.locator('#companion-question').fill('ذكرني فوتبول بكرا الساعة 9 المسا');
-  await page.locator('.companion-chat-input button').click();
+  await page.locator('.companion-chat-input button[type=submit]').click();
   await page.locator('.companion-draft').waitFor();
   assert.match(await page.locator('.companion-draft').innerText(),/21:00/);
+  if(width<=600)await page.getByRole('button',{name:'إعدادات المساعد',exact:true}).click();
   await page.getByRole('button',{name:'قراءة الردود بصوت',exact:true}).click();
+  if(width<=600)await page.locator('.companion-tool-back').click();
   const ask=async text=>{await page.locator('#companion-question').fill(text);await page.getByRole('button',{name:'إرسال الرسالة',exact:true}).click();};
   await ask('غير الوقت 10 المسا');await page.waitForFunction(()=>document.querySelector('.companion-draft')?.textContent.includes('22:00'));
   await page.waitForFunction(()=>window.__speech.spoken.length>0);assert.equal(await page.evaluate(()=>window.__speech.spoken.at(-1).lang),'ar-LB');

@@ -144,7 +144,7 @@
   overflow:hidden;
  }
  .companion-keyboard-open .companion-chat-log {min-block-size:0;padding-block-start:var(--space-2)}
- .companion-keyboard-open :is(.companion-bottom-tools,.companion-tools,.companion-date-form,.companion-examples) {display:none}
+ .companion-keyboard-open > :is(.companion-bottom-tools,.companion-tools,.companion-date-form,.companion-examples) {display:none}
 }
 @media(max-width:700px) and (prefers-reduced-motion:no-preference){
  .companion-launcher .companion-portrait[data-state="idle"]::after {
@@ -153,3 +153,52 @@
  }
 }
 @keyframes companion-idle {0%,100% {opacity:0} 50% {opacity:.65}}
+
+.companion-guide-actions {
+ display:flex;flex-wrap:wrap;gap:var(--space-1);padding-inline:var(--space-3);flex:none;
+}
+.companion-guide-actions .companion-guide-chip {margin-inline:0}
+.companion-redesign .companion-composer[hidden] {display:none}
+.companion-redesign[data-conversation="active"] .companion-chat-log {min-block-size:0}
+
+@media(max-width:600px){
+ .app-shell:has(.companion-redesign) .phone-navigation {visibility:hidden}
+ .app-shell .sidebar>.companion-dock:has(>.companion-redesign)>.companion-launcher {visibility:hidden}
+ .app-shell .sidebar .companion-chat-panel.companion-redesign {
+  inset-inline:0;inset-block-start:calc(var(--companion-viewport-top,0px) + env(safe-area-inset-top,0px));inset-block-end:auto;
+  inline-size:auto;max-inline-size:none;
+  block-size:calc(min(100dvh,var(--companion-viewport-height,100dvh)) - env(safe-area-inset-top,0px));max-block-size:none;
+  overflow:hidden;border:0;border-radius:0;
+ }
+ .companion-redesign>* {flex:none}
+ .companion-redesign .companion-panel-header {min-block-size:56px;padding:var(--space-1) var(--space-3);gap:var(--space-2)}
+ .companion-redesign .companion-header-status {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ .companion-redesign .companion-chat-log {
+  position:relative;flex:1 1 0;min-block-size:0;max-block-size:none;overflow-y:auto;
+  padding:var(--space-3) var(--space-3) var(--space-2);
+ }
+ .companion-redesign .companion-composer {
+  margin:0;border:0;border-block-start:1px solid var(--border);border-radius:0;
+  padding-block-end:env(safe-area-inset-bottom,0px);
+ }
+ .companion-redesign .companion-chat-input {padding:var(--space-2)}
+ .companion-redesign .companion-chat-input input {font-size:max(16px,var(--fs-md));min-width:0}
+ .companion-redesign .companion-chat-input button {min-block-size:44px;min-inline-size:44px}
+ .companion-redesign .companion-chat-input .companion-more-tools {
+  flex:none;background:transparent;color:var(--text);font-size:var(--fs-xs);padding-inline:var(--space-1);
+ }
+ .companion-redesign .companion-tool-view {
+  flex:1 1 0;min-block-size:0;overflow-y:auto;overscroll-behavior:contain;
+  padding-block-end:env(safe-area-inset-bottom,0px);
+ }
+ .companion-tool-back {min-block-size:44px;margin-inline:var(--space-3)}
+ .companion-tool-view .companion-tools,
+ .companion-tool-view .companion-example-list {max-block-size:none}
+ .companion-tool-view .companion-chat-note {padding:0;text-align:start}
+ .companion-tool-view .companion-language-tabs {padding-inline:0}
+ .companion-tool-view .companion-bottom-tools {padding-block:var(--space-2)}
+ .companion-tool-view .companion-bottom-tools button,
+ .companion-tool-view .companion-guide-chip {min-block-size:44px}
+}

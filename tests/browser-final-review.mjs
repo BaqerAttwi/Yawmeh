@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 import {once} from 'node:events';
 import {mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
@@ -164,6 +165,7 @@ try{
 
    async function companionAdd(){
     await launch();
+    await openCompanionMore(page);
     await chat.locator('.companion-bottom-tools button').nth(2).click();
    }
    if(mobile){

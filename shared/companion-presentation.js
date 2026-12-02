@@ -3,13 +3,14 @@ import {arabicDetail} from './companion-detail-ar.js';
 // Presentation only: preserve original amounts, dates, names, and draft values.
 export const companionLanguage=detectedCompanionLanguage;
 
-export function draftFields(action,language='en',catalog=[]) {
+export function draftFields(action,language='en',catalog=[],formatDate=value=>value) {
  const ar=language==='ar',d=action.initial;
  const symbol=catalog.find(c=>c.code===d.currency)?.symbol||d.currency;
+ const date=d.due||d.date||d.renewal||d.start;
  return [
   [ar?'الاسم':'Name',d.title],
   [ar?'المبلغ':'Amount',d.amount==null?null:!d.currency||d.currency==='USD'?`$${d.amount}`:`${d.amount} ${symbol}`],
-  [ar?'التاريخ':'Date',d.due||d.date||d.renewal||d.start],
+  [ar?'التاريخ':'Date',date&&formatDate(date)],
   [ar?'الوقت':'Time',d.scheduled_time],
  ].filter(([,value])=>value!==undefined&&value!==null&&value!=='');
 }

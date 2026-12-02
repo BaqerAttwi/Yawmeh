@@ -31,7 +31,7 @@ try{
   },{id:taskOnly?2:1,language});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(base);
+  await page.goto(`${base}/sign-in`);
   await page.getByText('Account help / مساعدة بالحساب',{exact:true}).click();
   assert.equal(await page.locator('.invite-note[open] ol[lang="ar"]').count(),1);
   await context.addCookies([{name:'daywell_session',value:'a'.repeat(64),url:base}]);
@@ -70,7 +70,8 @@ try{
     window.visualViewport.dispatchEvent(new Event('resize'));
    });
   }
-  await chat.getByRole('button',{name:ar?'شوف كلّ الأدلة':'Browse all guides'}).click();
+  if(width<=600)await chat.locator('.companion-tool-back').click();
+  else await chat.getByRole('button',{name:ar?'شوف كلّ الأدلة':'Browse all guides'}).click();
   const reply=await ask(ar?'كيف ضيف مهمة؟':'How do I record an expense?');
   await reply.getByText(ar?'اقرأ الخطوات':'Read the steps',{exact:true}).click();
   assert.ok(await reply.locator('details[open] ol li').count()>=2);

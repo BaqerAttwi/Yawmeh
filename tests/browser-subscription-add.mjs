@@ -16,7 +16,7 @@ try{
  const before=await page.evaluate(()=>localStorage.getItem('daywell-demo'));
  const questions=['Bde zed subscription claude b 20 dollar','Bde zid subscription claude b 20','Baddiii zed subscriptiom claude b 20 dollar'];
  for(const [index,text] of questions.entries()){
-  await page.locator('#companion-question').fill(text);await page.locator('.companion-chat-input button').click();
+  await page.locator('#companion-question').fill(text);await page.locator('.companion-chat-input button[type=submit]').click();
   await page.waitForFunction(count=>document.querySelectorAll('.companion-question').length===count&&document.querySelector('.companion-chat-log')?.getAttribute('aria-busy')==='false',index+1);
   assert.equal(await page.locator('.companion-chat-panel').getAttribute('lang'),'ar');
   const draft=page.locator('.companion-draft');assert.equal(await draft.count(),1);assert.match(await draft.innerText(),/claude/);assert.match(await draft.innerText(),/20 USD/);

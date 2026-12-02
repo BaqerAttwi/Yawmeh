@@ -1,4 +1,5 @@
 import {workspaceText} from '../client/src/lib/workspace-text.js';
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {isAbsolute} from 'node:path';
@@ -328,8 +329,9 @@ try {
    const header=page.locator('.companion-header-avatar');
    assert.ok((await header.boundingBox()).width>=40);
    assert.ok(await header.locator('.companion-portrait').evaluate((element,path)=>getComputedStyle(element).backgroundImage.includes(path),`/characters/${look}-wave.webp`));
-   await page.locator('.companion-header-title .companion-header-tagline').waitFor();
+   if(width>600)await page.locator('.companion-header-title .companion-header-tagline').waitFor();
   }
+  await openCompanionMore(page);
   await page.locator('.companion-bottom-tools button').nth(2).click();
   await check('Companion quick add','.companion-chat-panel');
   await page.locator('#companion-question').click();

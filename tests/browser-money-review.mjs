@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
@@ -92,8 +93,8 @@ try{
    const panel=page.locator('.companion-chat-panel');
    await page.waitForFunction(()=>{
     const panel=document.querySelector('.companion-chat-panel').getBoundingClientRect();
-    const bar=document.querySelector('.phone-navigation').getBoundingClientRect();
-    return panel.bottom<=bar.top;
+    const bar=document.querySelector('.phone-navigation');
+    return panel.bottom<=innerHeight&&getComputedStyle(bar).visibility==='hidden';
    });
    await keyboard(300);
    await panel.and(page.locator('.companion-keyboard-open')).waitFor();
@@ -107,6 +108,7 @@ try{
   await message.press('Enter');
   await page.locator('.companion-reply-sections').getByText(language==='ar'?'كمّل الإيصالات المصوّرة':'Finish scanned receipt',{exact:false}).waitFor();
   assert.equal(records.entries.length,beforeHelp);
+  await openCompanionMore(page);
   await page.locator('.companion-bottom-tools button').nth(2).click();
   const photo=page.locator('.companion-tools input[type=file]').last();
   const png=await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
@@ -237,6 +239,7 @@ try{
    await form.getByRole('button',{name:new RegExp('^'+t('Expense'))}).click();
   }else{
    await page.locator('.companion-launcher').click();
+   await openCompanionMore(page);
    await page.locator('.companion-bottom-tools button').nth(2).click();
    await page.locator('.companion-add-grid').getByRole('button',{name:language==='ar'?'مصروف':'Expense',exact:true}).click();
   }

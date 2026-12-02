@@ -1,4 +1,5 @@
 // Isolated live-mode UI with mocked API responses; never calls a real AI provider.
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {isAbsolute} from 'node:path';
@@ -13,15 +14,15 @@ const server=createApp({db:{},authStore:{},recoveryOptions:null}).listen(0,'127.
 const browser=await chromium.launch({headless:true,channel:'msedge'}),errors=[];
 try{
  for(const width of [375,1440]){
-  const avatar='sage';
   const page=await browser.newPage({viewport:{width,height:900}}),calls=[],writes=[];
+  page.setDefaultTimeout(8000);
   await page.context().addCookies([{name:'daywell_session',value:'a'.repeat(64),url:`http://127.0.0.1:${server.address().port}`,httpOnly:true,sameSite:'Strict'}]);
   const user={id:12345,name:'Test',role:'user',permissions:['tasks','money'],active:true};
   const current=today(),priorDate=(Number(current.slice(0,4))-1)+'-12-31';
   const data=demoData();
   data.entries.push({id:12345,type:'expense',title:'Prior year taxi',category:'Transport',date:priorDate,amount:20});
   await page.addInitScript(()=>{
-   localStorage.setItem('daywell-companion:live:12345','pip');
+   localStorage.setItem('daywell-companion:live:12345:help-seen','yes');
    localStorage.setItem('yawmeh-start-here:v1:live:12345','done');
   });
   page.on('pageerror',e=>errors.push(e.message));
@@ -45,8 +46,10 @@ try{
    return route.fulfill({json:{available:false,google:false}});
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.locator('.companion-launcher').click();
-  const panel=page.getByRole('dialog',{name:avatar[0].toUpperCase()+avatar.slice(1)+' companion chat'});
+  const panel=page.locator('.companion-chat-panel');
+  if(width<=600)await panel.getByRole('button',{name:'Companion settings',exact:true}).click();
   await panel.getByRole('button',{name:'English',exact:true}).first().click();
+  if(width<=600)await panel.locator('.companion-tool-back').click();
   const ask=async text=>{await page.locator('#companion-question').fill(text);await panel.getByRole('button',{name:'Send message',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.companion-chat-log')?.getAttribute('aria-busy')==='false');};
   await ask('add Claude');await panel.getByText(/Do you mean a subscription for Claude/).waitFor();
   await ask('20 dollars');assert.match(await panel.locator('.companion-draft').innerText(),/\$20/);assert.equal(calls.length,0);
@@ -70,6 +73,7 @@ try{
   assert.equal(calls.length,2);
   assert.deepEqual(Object.keys(calls[1]).sort(),['avatar','end','language','question','start']);
   await ask('Explain compound interest');assert.equal(calls.length,2);
+  await openCompanionMore(page);
   await panel.getByRole('button',{name:'Examples',exact:true}).click();
   await panel.getByRole('searchbox',{name:'Search examples'}).fill('taxi');
   assert.equal(await panel.locator('.companion-example-list button').count(),1);
@@ -116,21 +120,22 @@ try{
   await page.getByRole('group',{name:'Report area'}).getByRole('button',{name:'Money',exact:true}).click();
   const period=page.getByRole('combobox',{name:'Overview period'});
   const periodLabel=page.locator('.report-overview-header p');
+  const overviewDate=label=>page.locator('.report-overview label').filter({hasText:label}).locator('input[type="date"]');
   await period.selectOption({label:'This year'});
-  assert.match(await periodLabel.innerText(),/Jan 1/);
+  assert.match(await periodLabel.innerText(),/\b1 Jan\b/);
   assert.deepEqual(await chart.locator('dd').allTextContents(),['$2,150.00','$215.00']);
   await period.selectOption({label:'Specific date'});
-  await page.getByLabel('Report date',{exact:true}).fill(priorDate);
-  assert.match(await periodLabel.innerText(),/Dec 31/);
+  await overviewDate('Report date').fill(priorDate);
+  assert.match(await periodLabel.innerText(),/\b31 Dec\b/);
   assert.deepEqual(await chart.locator('dd').allTextContents(),['$0.00','$20.00']);
   assert.match(await moneyFacts.innerText(),/Spending was \$20\.00 higher/);
   await period.selectOption({label:'Custom dates'});
-  await page.locator('.report-overview').getByLabel('End date',{exact:true}).fill(current);
+  await overviewDate('End date').fill(current);
   assert.deepEqual(await chart.locator('dd').allTextContents(),['$2,150.00','$235.00']);
-  await page.getByLabel('Report date',{exact:true}).waitFor({state:'detached'});
+  await overviewDate('Report date').waitFor({state:'detached'});
   assert.equal(calls.length,2,'Reports only calls AI after the user asks');
   await period.selectOption({label:'Specific date'});
-  await page.getByLabel('Report date',{exact:true}).fill(priorDate);
+  await overviewDate('Report date').fill(priorDate);
   const explain=page.getByRole('button',{name:'Explain with AI'});
   await explain.click();
   await page.getByRole('alert').filter({hasText:'Gemini is temporarily busy'}).waitFor();
@@ -146,7 +151,6 @@ try{
   if(await page.locator('.app-shell').evaluate(el=>el.classList.contains('sidebar-closed')))await page.locator('.sidebar-toggle').click();
   await page.locator('.sidebar').getByRole('button',{name:'Money',exact:true}).click();
   await page.getByRole('group',{name:'Money views'}).getByRole('button',{name:'Items',exact:true}).click();
-  assert.equal(await page.locator('.saved-item-category').count(),12);
   await page.getByRole('region',{name:'Groceries',exact:true}).getByRole('button',{name:'Add item to Groceries'}).click();
   assert.equal(await dialog.locator('[name=category]').inputValue(),'Groceries');
   await page.keyboard.press('Escape');

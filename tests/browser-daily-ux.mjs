@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {openCompanionMore} from './helpers/companion-tools.mjs';
 import {once} from 'node:events';
 import {isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -140,11 +141,13 @@ try {
   await chat.getByLabel('Customize assistant appearance').selectOption('nova');
   await chat.locator('.assistant-icon-artwork').waitFor();
   assert.equal(await live.evaluate(()=>localStorage.getItem('daywell-companion:live:321:look')),'nova');
+  await openCompanionMore(live);
   await chat.getByRole('button',{name:'Examples',exact:true}).click();
   const examples=chat.getByRole('region',{name:'Request examples'});
   assert.equal(await examples.evaluate(el=>{
     const rect=el.getBoundingClientRect();
-    return rect.height>0&&rect.bottom<=el.parentElement.querySelector('.companion-bottom-tools').getBoundingClientRect().top;
+    const panel=el.closest('.companion-chat-panel').getBoundingClientRect();
+    return rect.height>0&&rect.bottom<=panel.bottom+1;
   }),true);
   await examples.locator('.companion-example-list button').first().click();
   assert.ok(await chat.locator('#companion-question').inputValue());
