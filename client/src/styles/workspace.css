@@ -91,7 +91,8 @@ h1,h2,h3 {font-weight:600}
 .app-shell .card .card {background:transparent;border:0;border-block-start:1px solid var(--border);border-radius:0}
 .card-heading,.currency-report-heading,.monthly-money-header {padding:var(--space-4) var(--space-4);border-block-end:1px solid var(--border)}
 .app-shell .card-heading h3,.currency-report-heading h3,.app-shell .monthly-money .monthly-money-header h2 {font-size:var(--fs-base);font-weight:600;letter-spacing:0}
-.app-shell .card-heading p,.currency-report-heading p,.monthly-money-header p {font-size:var(--fs-xs);margin-block-start:var(--space-1);color:var(--text-muted)}
+.app-shell .card-heading p {font-size:var(--fs-base);margin-block-start:var(--space-1);color:var(--text)}
+.currency-report-heading p,.monthly-money-header p {font-size:var(--fs-xs);margin-block-start:var(--space-1);color:var(--text-muted)}
 .app-shell .stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);background:transparent;border:0}
 .app-shell .stat-grid:empty {display:none}
 .app-shell .stat-grid .stat-card {border:0;border-radius:var(--radius-card);padding:var(--space-6)}
@@ -393,7 +394,7 @@ dialog form[hidden] {display:none}
 .app-shell .amount:not(.positive) {color:var(--text)}
 .app-shell .transaction-icon {background:var(--surface-2);color:var(--text-muted)}
 .app-shell .transaction-icon.income,.app-shell .amount.positive {color:var(--income)}
-.app-shell .empty {padding:var(--space-5);color:var(--text-muted)}
+.app-shell .empty {padding:var(--space-5);color:var(--text);font-size:var(--fs-base)}
 .app-shell .report-chart,.app-shell .report-review-chart {border:0;border-block-start:1px solid var(--border);border-radius:0;background:transparent}
 .app-shell .report-overview-header {border-block-end:1px solid var(--border)}
 .app-shell .report-overview h2 {font-size:var(--fs-lg);font-weight:600}
@@ -519,6 +520,6 @@ dialog form[hidden] {display:none}
 .help-note>summary::-webkit-details-marker {display:none}
 .help-note>summary:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
 .help-note>summary:hover {background:var(--surface-2);color:var(--text)}
-.help-note>div {padding:var(--space-3);background:var(--surface-2);color:var(--text);border-radius:var(--radius-sm)}
+.help-note>div {padding:var(--space-3);background:var(--surface-2);color:var(--text);font-size:var(--fs-base);border-radius:var(--radius-sm)}
 .help-note>div>p {margin:0}
 .help-note>div>p+p {margin-block-start:var(--space-2)}

@@ -9,8 +9,13 @@
 }
 
 .quick-card.quick-purchase-card p {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   color: var(--text);
+}
+
+.app-shell .today-next-empty p {
+  color:var(--text);
+  font-size:var(--fs-base);
 }
 
 .quick-purchase-card .quick-items {
