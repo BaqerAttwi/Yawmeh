@@ -28,7 +28,7 @@
  }
  .phone-quick-count {
   position:absolute;inset-block-start:-4px;inset-inline-end:-3px;
-  min-inline-size:20px;min-block-size:20px;display:grid;place-items:center;padding-inline:3px;
+  min-inline-size:20px;min-block-size:20px;display:grid;place-items:center;padding-inline:var(--space-1);
   border-radius:var(--radius-pill);background:var(--danger);color:var(--on-danger);
   font-size:12px;font-weight:600;
  }

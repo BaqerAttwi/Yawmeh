@@ -24,25 +24,25 @@ h1,h2,h3 {font-weight:600}
   overflow-y:auto;
 }
 .sidebar-open .main-shell {margin-inline-start:var(--workspace-sidebar-width);width:calc(100% - var(--workspace-sidebar-width));min-width:0}
-.app-shell .sidebar .brand {justify-content:flex-start;gap:10px;padding:var(--space-2) var(--space-2) var(--space-4)}
+.app-shell .sidebar .brand {justify-content:flex-start;gap:var(--space-3);padding:var(--space-2) var(--space-2) var(--space-4)}
 .app-shell .sidebar .brand .brand-logo {width:28px;height:28px}
 .app-shell .sidebar .brand .brand-name {display:inline;font-size:var(--fs-md);font-weight:600;letter-spacing:0;color:var(--text)}
-.app-shell .sidebar .workspace {display:flex;margin:0 0 var(--space-3);padding:var(--space-2) 10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface)}
+.app-shell .sidebar .workspace {display:flex;margin:0 0 var(--space-3);padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface)}
 .app-shell .workspace strong {font-size:var(--fs-base);font-weight:600}
-.app-shell .workspace small {font-size:var(--fs-xs);margin:1px 0 0}
-.app-shell .sidebar nav {margin:0;gap:1px}
+.app-shell .workspace small {font-size:var(--fs-xs);margin:var(--space-1) 0 0}
+.app-shell .sidebar nav {margin:0;gap:var(--space-1)}
 .app-shell .sidebar nav button,.app-shell .sidebar .settings-nav {
-  width:100%;padding:7px 10px;min-height:40px;justify-content:flex-start;gap:10px;border:0;border-radius:var(--radius-sm);
+  width:100%;padding:var(--space-2) var(--space-3);min-height:40px;justify-content:flex-start;gap:var(--space-3);border:0;border-radius:var(--radius-sm);
   font-size:var(--fs-base);font-weight:500;color:var(--text-muted);background:transparent;
 }
 .app-shell .sidebar nav button svg,.app-shell .sidebar .settings-nav svg {color:inherit;width:16px;height:16px}
 .app-shell .sidebar nav button:hover,.app-shell .sidebar .settings-nav:hover {background:var(--surface-2);color:var(--text)}
 .app-shell .sidebar nav button.active,.app-shell .sidebar .settings-nav.active {background:var(--text);color:var(--bg);font-weight:500}
 .app-shell .sidebar nav button.active::after {display:none}
-.app-shell .sidebar .nav-label {display:block;margin:var(--space-2) 10px var(--space-1);font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+.app-shell .sidebar .nav-label {display:block;margin:var(--space-2) var(--space-3) var(--space-1);font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
 .app-shell .sidebar .sidebar-bottom {padding:var(--space-3) 0 0;margin-top:auto}
 .app-shell .sidebar .settings-nav,.app-shell .sidebar .profile {display:flex}
-.app-shell .sidebar .profile {padding:10px;margin:var(--space-2) 0 0;border-color:var(--border)}
+.app-shell .sidebar .profile {padding:var(--space-3);margin:var(--space-2) 0 0;border-color:var(--border)}
 .app-shell .sidebar .profile strong,.app-shell .sidebar .profile small {font-size:var(--fs-xs)}
 .app-shell .avatar,.app-shell .workspace-avatar {background:var(--surface-2);color:var(--text-muted);font-size:var(--fs-xs)}
 .app-shell .sidebar-open .sidebar-close {inset-block-start:9px;inset-inline-end:9px}
@@ -71,9 +71,9 @@ h1,h2,h3 {font-weight:600}
 .topbar-popover button[aria-pressed="true"] {color:var(--primary);background:var(--primary-soft)}
 .topbar-popover.account-menu strong {display:block;padding:var(--space-2);font-size:var(--fs-sm)}
 .account-app-links {padding-inline-start:var(--space-3)}
-.language-switch {padding:4px 8px;min-height:28px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:var(--fs-xs)}
+.language-switch {padding:var(--space-1) var(--space-2);min-height:28px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:var(--fs-xs)}
 .language-switch:hover {background:var(--surface-2)}
-.sync-status {display:flex;align-items:center;gap:6px;padding:var(--space-1);font-size:var(--fs-xs);color:var(--text-muted);white-space:nowrap}
+.sync-status {display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1);font-size:var(--fs-xs);color:var(--text-muted);white-space:nowrap}
 .sync-status svg {flex:none}
 .offline-menu-content {padding:var(--space-2);font-size:var(--fs-xs)}
 .offline-menu-content a {color:var(--primary)}
@@ -90,12 +90,12 @@ h1,h2,h3 {font-weight:600}
 .app-shell .card:has(:is(.finance-chart,.finance-ring,.report-chart,.insight-ring,.priority-chart,.demo-ring,.monthly-money-plot)),
 .app-shell :is(.monthly-money,.currency-report,.today-metric,.today-balance) {border:1px solid transparent}
 .app-shell .card .card {background:transparent;border:0;border-block-start:1px solid var(--border);border-radius:0}
-.card-heading,.currency-report-heading,.monthly-money-header {padding:14px 18px;border-block-end:1px solid var(--border)}
+.card-heading,.currency-report-heading,.monthly-money-header {padding:var(--space-4) var(--space-4);border-block-end:1px solid var(--border)}
 .app-shell .card-heading h3,.currency-report-heading h3,.app-shell .monthly-money .monthly-money-header h2 {font-size:var(--fs-base);font-weight:600;letter-spacing:0}
-.app-shell .card-heading p,.currency-report-heading p,.monthly-money-header p {font-size:var(--fs-xs);margin-block-start:2px;color:var(--text-muted)}
+.app-shell .card-heading p,.currency-report-heading p,.monthly-money-header p {font-size:var(--fs-xs);margin-block-start:var(--space-1);color:var(--text-muted)}
 .app-shell .stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);background:transparent;border:0}
 .app-shell .stat-grid:empty {display:none}
-.app-shell .stat-grid .stat-card {border:0;border-radius:var(--radius-card);padding:var(--space-5)}
+.app-shell .stat-grid .stat-card {border:0;border-radius:var(--radius-card);padding:var(--space-6)}
 .app-shell .stat-card h2 {font-size:var(--fs-xl);font-weight:600;font-variant-numeric:tabular-nums}
 .app-shell .stat-card p,.app-shell .stat-card>div>span:first-child {font-size:var(--fs-xs);color:var(--text-muted)}
 .app-shell :is(.primary,.secondary),.login-page :is(.primary,.secondary) {
@@ -129,7 +129,7 @@ progress:not(:is(.report-chart *, .insight-ring *, .priority-chart *, .demo-ring
   padding:0;background:transparent;border:0;border-radius:0;gap:var(--space-1);min-width:0;max-width:100%;overflow-x:auto;
 }
 .app-shell .segmented button,.app-shell .overview-tabs button {
-  margin:0;padding:10px;border:0;border-block-end:2px solid transparent;background:transparent;border-radius:0;color:var(--text-muted);
+  margin:0;padding:var(--space-3);border:0;border-block-end:2px solid transparent;background:transparent;border-radius:0;color:var(--text-muted);
   font-size:var(--fs-sm);font-weight:500;white-space:nowrap;box-shadow:none;
 }
 .app-shell .segmented button:hover,.app-shell .overview-tabs button:hover {color:var(--text)}
@@ -217,8 +217,8 @@ html:has(.app-shell) {
     mask:radial-gradient(circle at 50% var(--cradle-hole-y),transparent var(--cradle-hole-r),var(--black) calc(var(--cradle-hole-r) + .4px));
   }
   .phone-navigation button {
-    min-inline-size:0;min-block-size:52px;display:flex;flex-direction:column;gap:2px;
-    padding:2px;border:0;border-radius:var(--radius-sm);background:transparent;
+    min-inline-size:0;min-block-size:52px;display:flex;flex-direction:column;gap:var(--space-1);
+    padding:var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;
     color:var(--text-muted);font-size:var(--font-badge);line-height:1.2;
   }
   .phone-navigation:lang(ar) button {font-size:13px}
@@ -269,21 +269,27 @@ dialog form[hidden] {display:none}
 .overview-details {display:grid;gap:var(--space-3);margin-block-start:var(--space-3);min-inline-size:0}
 .app-shell .overview-details>.card {margin:0}
 .today-screen>.overview-disclosure {margin-block-start:0}
+.today-screen {gap:var(--space-4)}
+.today-screen .today-hero,.today-screen .today-panel,.today-screen>.overview-disclosure {padding:var(--space-6)}
+@media(max-width:700px) {
+  .app-shell .stat-grid .stat-card,
+  .today-screen .today-hero,.today-screen .today-panel,.today-screen>.overview-disclosure {padding:var(--space-5)}
+}
 .app-shell .date-range {margin-block:0 var(--space-2);border-color:var(--border-strong);background:var(--surface)}
 .app-shell .date-range input {font-size:var(--fs-xs)}
 
 .app-shell .currency-report:has(.currency-report-grid) {padding:0;margin-bottom:var(--space-5)}
 .currency-report-heading .field {margin:0}
-.currency-report-heading select {padding:6px 8px}
+.currency-report-heading select {padding:var(--space-2) var(--space-2)}
 .app-shell .currency-report-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
-.app-shell .currency-report-grid>div {gap:var(--space-1);padding:var(--space-4) 18px;border-inline-end:1px solid var(--border);border-block-end:1px solid var(--border)}
+.app-shell .currency-report-grid>div {gap:var(--space-1);padding:var(--space-4) var(--space-4);border-inline-end:1px solid var(--border);border-block-end:1px solid var(--border)}
 .currency-report-grid>div:nth-child(3n) {border-inline-end:0}
 .app-shell .currency-report-grid [data-money] strong {font-size:var(--fs-lg);font-weight:600;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .app-shell .currency-report-grid [data-money="income"] strong {color:var(--income)}
-.currency-report-grid :is([data-money="savings"],[data-money="spent"]) small::before {content:"";display:inline-block;width:8px;height:8px;margin-inline-end:6px;border-radius:var(--radius-sm);background:var(--savings)}
+.currency-report-grid :is([data-money="savings"],[data-money="spent"]) small::before {content:"";display:inline-block;width:8px;height:8px;margin-inline-end:var(--space-2);border-radius:var(--radius-sm);background:var(--savings)}
 .currency-report-grid [data-money="spent"] small::before {background:var(--expense)}
 .app-shell .currency-report-grid :is(small,span),.currency-report-note {font-size:var(--fs-xs);color:var(--text-muted)}
-.currency-report-note {padding:10px 18px}
+.currency-report-note {padding:var(--space-3) var(--space-4)}
 
 .app-shell .currency-report:has(.featured-currency-summary) {background:transparent}
 .currency-report:has(.featured-currency-summary) .currency-report-heading {padding-inline:0;border-block-end:0}
@@ -347,20 +353,20 @@ dialog form[hidden] {display:none}
 .money-overview-grid {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;gap:var(--space-5);margin-block-end:var(--space-5)}
 .app-shell .monthly-money {padding:0;margin:0}
 .app-shell .monthly-money-range {background:var(--surface-2);color:var(--text-muted)}
-.app-shell .monthly-money-key {margin:14px 18px}
-.app-shell .monthly-money-plot {margin:0 18px}
+.app-shell .monthly-money-key {margin:var(--space-4) var(--space-4)}
+.app-shell .monthly-money-plot {margin:0 var(--space-4)}
 .app-shell .monthly-money-column {background:transparent;color:var(--text-muted)}
 .app-shell .monthly-money-column:hover {color:var(--text);text-decoration:underline;text-underline-offset:3px}
 .app-shell .monthly-money-column[aria-pressed="true"] {color:var(--primary)}
 .app-shell .monthly-money-month {font-weight:500}
 .app-shell .monthly-money-column[aria-pressed="true"] .monthly-money-month {font-weight:700}
-.app-shell .monthly-money-detail {background:transparent;border:0;border-radius:0;margin:var(--space-4) 18px 0;padding:0}
+.app-shell .monthly-money-detail {background:transparent;border:0;border-radius:0;margin:var(--space-4) var(--space-4) 0;padding:0}
 .app-shell .monthly-money-detail dl {border:0;padding-block-start:0}
 .app-shell .monthly-money-detail dl>div {min-inline-size:0;border-block-start:1px solid var(--border);padding-block-start:var(--space-2)}
 .app-shell .monthly-money-detail dd {font-size:var(--fs-md);font-weight:600}
-.app-shell .monthly-money-note {margin-block-start:var(--space-3);padding:0 18px var(--space-3);color:var(--text-muted)}
-.budget-overview-list {padding:var(--space-4) 18px;display:grid;gap:var(--space-4);font-size:var(--fs-sm)}
-.budget-overview-row>div:first-child {display:flex;justify-content:space-between;gap:var(--space-2);margin-bottom:6px}
+.app-shell .monthly-money-note {margin-block-start:var(--space-3);padding:0 var(--space-4) var(--space-3);color:var(--text-muted)}
+.budget-overview-list {padding:var(--space-4) var(--space-4);display:grid;gap:var(--space-4);font-size:var(--fs-sm)}
+.budget-overview-row>div:first-child {display:flex;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-2)}
 .budget-overview-row>div:first-child span {min-inline-size:0;overflow-wrap:anywhere}
 .budget-overview-row>div:first-child span:last-child {color:var(--text-muted);font-variant-numeric:tabular-nums}
 .app-shell .progress-track {height:6px;background:var(--surface-2)}
@@ -374,8 +380,8 @@ dialog form[hidden] {display:none}
 .donut svg circle:first-child {stroke:var(--surface-2)}
 .donut>div {transform:none;background:transparent}
 
-.app-shell table th {padding:9px 18px;background:var(--surface-2);font-size:var(--fs-xs);font-weight:500;color:var(--text-muted)}
-.app-shell table td {padding:11px 18px;border-color:var(--border);font-size:var(--fs-sm)}
+.app-shell table th {padding:var(--space-3) var(--space-4);background:var(--surface-2);font-size:var(--fs-xs);font-weight:500;color:var(--text-muted)}
+.app-shell table td {padding:var(--space-3) var(--space-4);border-color:var(--border);font-size:var(--fs-sm)}
 .app-shell table tbody tr:hover {background:var(--surface-2)}
 .app-shell table :is(.right,.report-number) {text-align:end;font-variant-numeric:tabular-nums}
 .app-shell .amount:not(.positive) {color:var(--text)}
@@ -386,11 +392,10 @@ dialog form[hidden] {display:none}
 .app-shell .report-overview-header {border-block-end:1px solid var(--border)}
 .app-shell .report-overview h2 {font-size:var(--fs-base)}
 .app-shell .report-metrics {padding:0;gap:0;margin-block-end:var(--space-4);border-block-end:1px solid var(--border)}
-.app-shell .report-metrics>div {background:transparent;border-radius:0;border-inline-end:1px solid var(--border);padding:var(--space-4) 18px}
+.app-shell .report-metrics>div {background:transparent;border-radius:0;border-inline-end:1px solid var(--border);padding:var(--space-4) var(--space-4)}
 .app-shell .report-metrics>div:last-child {border-inline-end:0}
 .app-shell .report-metrics dt {font-size:var(--fs-xs);color:var(--text-muted)}
 .app-shell .report-metrics dd {font-size:var(--fs-lg);font-weight:600}
-.app-shell .today-hero {padding:var(--space-4) 18px}
 .app-shell .today-hero h2,.app-shell .today-panel h3 {font-size:var(--fs-base);margin:0 0 var(--space-2)}
 .app-shell .today-hero p {margin:0 0 var(--space-2);color:var(--text-muted)}
 .app-shell .today-date {background:transparent;padding:0;color:var(--text-muted)}
@@ -418,7 +423,7 @@ dialog form[hidden] {display:none}
 @media(max-width:700px){
   .app-shell .main-shell {margin-inline-start:0;width:100%}
   .app-shell.sidebar-open .sidebar {width:min(250px,calc(100vw - 48px));padding:var(--space-5) var(--space-3) var(--space-3)}
-  .app-shell.sidebar-open .sidebar nav>button {padding:7px 10px!important;min-height:38px}
+  .app-shell.sidebar-open .sidebar nav>button {padding:var(--space-2) var(--space-3);min-height:38px}
   .app-shell .topbar {position:relative;flex:none;padding-inline:var(--space-2);gap:var(--space-1)}
   .app-shell .topbar-leading,.app-shell .topbar-actions {gap:var(--space-1)}
   .app-shell .topbar-leading {flex:1 1 0}
