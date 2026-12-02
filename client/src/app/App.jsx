@@ -554,6 +554,9 @@ function Workspace({session}){
  const isToday=page==='overview'&&overviewTab==='checkin';
  const hasMoneyRecords=data.entries.some(entry=>!entry.voided_on);
  const hasTasks=data.tasks.length>0;
+ const newWorkspace=![data.entries,data.tasks,data.cancelled_tasks,data.budgets,data.goals,data.subscriptions,data.items].some(records=>records.length>0);
+ const month=current.slice(0,7),monthStart=month+'-01';
+ const hasMonthTransactions=data.entries.some(entry=>!entry.voided_on&&entry.date>=monthStart&&entry.date<=current);
  const showDashboard=can('money')&&(hasMoneyRecords||data.budgets.length>0||data.subscriptions.length>0)||can('tasks')&&hasTasks;
  const dashboardHeading=useRef(null);
  const [dashboardVisible,setDashboardVisible]=useState(false);
@@ -567,6 +570,7 @@ function Workspace({session}){
    return()=>observer.disconnect();
  },[isToday,showDashboard,dashboardVisible]);
  const firstTask=can('tasks')&&!hasTasks&&!data.cancelled_tasks.length;
+ const showTaskCallout=firstTask&&(newWorkspace||!can('money')||hasMonthTransactions);
  const firstIncome=can('money')&&!data.entries.some(entry=>entry.type==='income'&&!entry.voided_on);
  const savedFirstTask=can('tasks')&&firstTaskId!=null?data.tasks.find(task=>String(task.id)===String(firstTaskId)):null;
  function startFirstRecord(type){
@@ -599,9 +603,11 @@ function Workspace({session}){
      <h3>{t("Task saved")}</h3>
      <p><strong>{savedFirstTask.title}</strong> · {t("Due {date}",{date:friendlyDate(savedFirstTask.due,current,language)})}</p>
    </section>}
-   {(firstTask||firstIncome&&!hasMoneyRecords)&&<section className="card today-panel first-record">
-     <Empty text={t(firstTask?'Start with one task.':'Start by recording your first transaction.')}>
-       <button type="button" data-tour={!showDashboard&&!isPhone?'today-add':undefined} className="primary" disabled={busy||needsRefresh} onClick={()=>firstTask?startFirstRecord('task'):quickAdd('expense')}>{t(firstTask?'Add my first task':'Add your first expense')}</button>
+   {(showTaskCallout||can('money')&&!hasMonthTransactions)&&<section className="card today-panel first-record">
+     <Empty text={t(showTaskCallout?(newWorkspace?'Start with one task.':'No tasks yet.'):
+       newWorkspace?'Start by recording your first transaction.':'No transactions this month yet.')}>
+       <button type="button" data-tour={!showDashboard&&!isPhone?'today-add':undefined} className="primary" disabled={busy||needsRefresh} onClick={()=>showTaskCallout?startFirstRecord('task'):newWorkspace?quickAdd('expense'):open('transactionChoice')}>
+        {t(showTaskCallout?(newWorkspace?'Add my first task':'Add task'):newWorkspace?'Add your first expense':'Add transaction')}</button>
      </Empty>
    </section>}
    {can('money')&&hasMoneyRecords&&<TodayMoneySummary data={data} end={current} language={language}/>}
@@ -750,14 +756,14 @@ function Workspace({session}){
  {page==='money'&&<>
  <CurrencyReport language={language} data={data} start={start} end={end} featured showBalanceSummary={tab==='transactions'}>
  {tab==='transactions'&&
-   <TransactionRegister language={language} isPhone={isPhone} entries={filteredEntries} hasRecords={data.entries.length>0}
+   <TransactionRegister language={language} isPhone={isPhone} entries={filteredEntries} hasRecords={data.entries.length>0} newWorkspace={newWorkspace} thisMonth={start===monthStart&&end.startsWith(month)}
     query={query} onSearch={setQuery} type={transactionType} onType={setTransactionType} dates={transactionDates}
     review={<MoneyReviewQueue drafts={receiptQueue} entries={data.entries} language={language} busy={busy||needsRefresh}
       onReceipt={reviewReceiptDraft} onDiscard={discardReceiptDraft} onCategory={entry=>editEntry(entry,true)}/>}
     action={<div className="button-row"><button className="secondary" data-tour={tab==='transactions'?'add-income':undefined} onClick={()=>open('income')}><Plus size={15}/>{t("Income")}</button><button className="primary" data-tour={tab==='transactions'?'add-expense':undefined} onClick={()=>open('expense')}><Plus size={15}/>{t("Expense")}</button></div>}
     feedbackId={toast?.entryId} busy={busy||needsRefresh} onEdit={editEntry} onAdd={()=>open('transactionChoice')}/>}
  {tab==='savings'&&<section className="card money-tab-panel"><CardTitle title={t("Savings activity")} subtitle={t("Withdrawals always include a reason and date. Transfers do not count as expenses.")} action={<div className="button-row"><button data-tour="add-savings" className="secondary" onClick={()=>open('opening')}>{t("Savings you already have")}</button><button className="primary" onClick={()=>open('withdrawal')}>{t("Withdraw savings")}</button></div>}/>{renderTransactions(filteredEntries.filter(e=>e.type==='withdrawal'||e.type==='opening'||(e.type==='income'&&e.saved>0)))}</section>}
- {tab==='goals'&&<><SavingsGoals language={language} data={data} busy={busy} error={error} clearError={()=>setError('')} onCreate={value=>add('goals',value)} onMove={moveGoal}/>{data.goals.length>0&&<Forecasts language={language} data={data} busy={busy} onSave={saveDetail}/>}</>}
+ {tab==='goals'&&<><SavingsGoals language={language} data={data} newWorkspace={newWorkspace} busy={busy} error={error} clearError={()=>setError('')} onCreate={value=>add('goals',value)} onMove={moveGoal}/>{data.goals.length>0&&<Forecasts language={language} data={data} busy={busy} onSave={saveDetail}/>}</>}
  {tab==='items'&&<SavedItems language={language} items={data.items} catalog={purchaseCatalog} categories={[...new Set([...categories,...data.entries.filter(entry=>entry.type==='expense'&&entry.category).map(entry=>entry.category)])]}
   busy={busy} needsRefresh={needsRefresh} onAdd={category=>open('item',category?{category}:{})}
   onLog={logSavedPurchase} onAdjust={item=>open('expense',{...item,currency:currencyOf(item)})}/>}
@@ -767,8 +773,8 @@ function Workspace({session}){
  </CurrencyReport>
  {tab==='transactions'&&(hasMoneyRecords||data.budgets.length>0)&&<div className="money-overview-grid"><MonthlyMoney language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div>}
  </>}
- {page==='tasks'&&<>{hasTasks&&<div className="stat-grid three"><Stat icon={CheckSquare} label={t("Completed")} value={data.tasks.filter(record=>record.completed).length} foot={t("Completed tasks")} color="green"/><Stat icon={CalendarDays} label={t("Due today")} value={data.tasks.filter(record=>record.due===current&&!record.completed).length} foot={t("A little focus for today")} color="blue"/><Stat icon={Target} label={t("Still to do")} value={data.tasks.filter(record=>!record.completed).length} foot={t("One step at a time")} color="purple"/></div>}<section className="card"><CardTitle title={t("Task list")}/>{hasTasks&&<div className="task-toolbar"><label className="category-filter"><span>{t("Category")}</span><select aria-label={t("Filter tasks by category")} value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">{t("All categories")}</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div>}<div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(hasTasks?'No tasks match this view.':'Start with one task.')}>
-   {!hasTasks?<button type="button" data-tour="add-task" className="primary" onClick={()=>firstTask?startFirstRecord('task'):open('task')}>{t(firstTask?'Add my first task':'Add task')}</button>:
+ {page==='tasks'&&<>{hasTasks&&<div className="stat-grid three"><Stat icon={CheckSquare} label={t("Completed")} value={data.tasks.filter(record=>record.completed).length} foot={t("Completed tasks")} color="green"/><Stat icon={CalendarDays} label={t("Due today")} value={data.tasks.filter(record=>record.due===current&&!record.completed).length} foot={t("A little focus for today")} color="blue"/><Stat icon={Target} label={t("Still to do")} value={data.tasks.filter(record=>!record.completed).length} foot={t("One step at a time")} color="purple"/></div>}<section className="card"><CardTitle title={t("Task list")}/>{hasTasks&&<div className="task-toolbar"><label className="category-filter"><span>{t("Category")}</span><select aria-label={t("Filter tasks by category")} value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">{t("All categories")}</option>{taskCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(isPhone?'Search…':'Find a task…')}/></div></div>}<div className="task-list">{filteredTasks.map(renderTask)}{!filteredTasks.length&&<Empty text={t(hasTasks?'No tasks match this view.':newWorkspace?'Start with one task.':'No tasks yet.')}>
+   {!hasTasks?<button type="button" data-tour="add-task" className="primary" onClick={()=>firstTask?startFirstRecord('task'):open('task')}>{t(newWorkspace?'Add my first task':'Add task')}</button>:
     <button type="button" className="primary" onClick={()=>animateView(()=>{
      setQuery('');setTaskFilter('all');setCategoryFilter('');
     },taskFilter!=='all')}>{t('Clear filters')}</button>}

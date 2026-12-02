@@ -11,9 +11,12 @@ import {entryCategories} from '../../../../shared/expense-splits.js';
 const types=[['','All transactions'],['income','Income'],['expense','Expense'],['opening','Savings you already have'],['withdrawal','Savings → spending']];
 const columns=['Transaction','Category','Date','Actions','Amount'];
 
-export function TransactionRegister({language,isPhone,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd}){
+export function TransactionRegister({language,isPhone,entries,hasRecords,newWorkspace,thisMonth,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd}){
  const t=workspaceText(language);
  const rows=type?entries.filter(entry=>entry.type===type):entries;
+ const filtering=Boolean(query||type);
+ const emptyText=filtering?'No transactions match this view.':newWorkspace?'Start by recording your first transaction.':
+  thisMonth?'No transactions this month yet.':'No transactions match this view.';
  return <section className="card money-tab-panel transaction-register">
   <CardTitle title={t('Transactions')} subtitle={hasRecords?t('Income, expenses, and savings transfers.'):undefined} action={hasRecords?action:undefined}/>
   <div className="transaction-toolbar">
@@ -52,8 +55,8 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
      </tr>;
     })}</tbody>
    </table>
-  </div>:<Empty text={t(hasRecords?'No transactions match this view.':'Start by recording your first transaction.')}>
-   {hasRecords&&(query||type)?<button type="button" className="primary" onClick={()=>{onSearch('');onType('');}}>{t('Clear filters')}</button>:
+  </div>:<Empty text={t(emptyText)}>
+   {hasRecords&&filtering?<button type="button" className="primary" onClick={()=>{onSearch('');onType('');}}>{t('Clear filters')}</button>:
     <button type="button" className="primary" data-tour="add-first-transaction" disabled={busy} onClick={onAdd}>{t('Add transaction')}</button>}
   </Empty>}
  </section>;

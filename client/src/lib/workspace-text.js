@@ -1,4 +1,7 @@
 const arabic={
+ 'No transactions this month yet.':'لهلّق ما في معاملات هالشهر.',
+ 'No tasks yet.':'بعد ما في مهمّات.',
+ 'No savings goals yet.':'بعد ما في أهداف توفير.',
  'No budgets yet.':'بعد ما في ميزانيات.',
  'More information':'معلومات إضافية',
  'Email reminders wait until quiet hours end, in the server timezone (default Asia/Beirut). Clear both times to disable. Overnight ranges are supported.':'تذكيرات الإيميل بتنطر لتخلص ساعات الهدوء حسب توقيت الخادم (بيروت افتراضيًا). امسح الوقتين لتوقّفها. فيك تختار فترة بتمرق بنصّ الليل.',
