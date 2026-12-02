@@ -3,7 +3,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {entryDetailsSchema} from '../../../../shared/validation.js';
 import {formatMoney,originalCurrency,originalAmount,savedRates} from '../../../../shared/currency.js';
 import {cents} from '../../../../shared/domain.js';
-import {Field} from '../../components/ui.jsx';
+import {Field,HelpNote} from '../../components/ui.jsx';
 import {workspaceText} from '../../lib/workspace-text.js';
 import {MoneyCategoryField} from './MoneyCategoryField.jsx';
 import {ReceiptCategoryPicker} from './ReceiptSplits.jsx';
@@ -52,7 +52,7 @@ export function TransactionDetailsDialog({entry,current,language,categories,busy
    </>:
     <MoneyCategoryField language={language} categories={categories} value={entry.category||'Other'}/>}
    <label className="field"><span>{t('Note (optional)')}</span><textarea name="note" dir="auto" defaultValue={entry.note||''} maxLength={2000} rows={3}/></label>
-   <p className="form-hint">{t('To correct the amount or currency, reverse the transaction in History and enter it again.')}</p>
+   <HelpNote language={language}>{t('To correct the amount or currency, reverse the transaction in History and enter it again.')}</HelpNote>
    {(validation||error)&&<p className="error" role="alert">{validation||t(error)}</p>}
    <div className="modal-footer">
     <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t('Cancel')}</button>

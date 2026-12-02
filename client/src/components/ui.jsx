@@ -1,11 +1,20 @@
 import React from 'react';
+import {CircleHelp} from 'lucide-react';
 import {FriendlyDateInput} from './FriendlyDateInput.jsx';
 import {RingChart} from './FinanceCharts.jsx';
 import {Character} from '../features/assistant/Character.jsx';
 import {useCompanionLook} from '../features/assistant/CompanionLook.jsx';
+import {workspaceText} from '../lib/workspace-text.js';
 
 export function Stat({icon:Icon,label,value,foot,color}){return <section className="stat-card"><div><span>{label}</span><span className={'stat-icon '+color}><Icon size={17}/></span></div><h2>{value}</h2><p>{foot}</p></section>;}
 export function CardTitle({title,subtitle,action}){return <div className="card-heading"><div><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>;}
+export function HelpNote({language,children}){
+ const t=workspaceText(language);
+ return <details className="help-note">
+  <summary aria-label={t('More information')} title={t('More information')}><CircleHelp size={16} aria-hidden="true"/></summary>
+  <div>{children}</div>
+ </details>;
+}
 export function Empty({text,children}){
  const [look]=useCompanionLook();
  return <div className={children?'empty actionable-empty':'empty'}>

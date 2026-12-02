@@ -515,3 +515,12 @@ dialog form[hidden] {display:none}
 @keyframes skeleton-pulse {from {opacity:.6} to {opacity:1}}
 @keyframes navigation-in {from {opacity:0}}
 @keyframes navigation-out {to {opacity:0}}
+
+.help-note {min-inline-size:0;color:var(--text-muted);font-size:var(--fs-xs)}
+.help-note>summary {display:grid;place-items:center;list-style:none;cursor:pointer;inline-size:44px;min-block-size:44px;border-radius:var(--radius-sm)}
+.help-note>summary::-webkit-details-marker {display:none}
+.help-note>summary:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.help-note>summary:hover {background:var(--surface-2);color:var(--text)}
+.help-note>div {padding:var(--space-3);background:var(--surface-2);color:var(--text);border-radius:var(--radius-sm)}
+.help-note>div>p {margin:0}
+.help-note>div>p+p {margin-block-start:var(--space-2)}

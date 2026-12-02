@@ -5,7 +5,7 @@ import {taskCategorySummary} from '../../../../shared/domain.js';
 
 export function TaskCategoryField({categories,value='Personal',language='en'}){
   const t=text=>formText(text,language);
-  return <><label className="field"><span>{t("Task category")}</span><input name="category" list="task-category-options" defaultValue={value} required maxLength={80} placeholder={t("Choose a category or type a new one")}/><datalist id="task-category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist></label><p className="form-hint">{t("Choose a suggestion or type your own, such as Fitness or Side project.")}</p></>;
+  return <><label className="field"><span>{t("Task category")}</span><input name="category" list="task-category-options" defaultValue={value} required maxLength={80} placeholder={t("Choose a category or type a new one")}/><datalist id="task-category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist></label></>;
 }
 
 export function TaskCategoryBreakdown({tasks,subtitle}){
