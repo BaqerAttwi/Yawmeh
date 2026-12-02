@@ -55,7 +55,7 @@ export function PlanningTaskRow({language,current=today(),task,parts,hasNext,bus
    {task.note&&<p className="task-note" dir="auto">{task.note}</p>}
    <button type="button" className="task-category-tag" aria-label={t('Change category for {name}',{name:task.title})}
     onClick={()=>onCategory(task)}>{t(taskCategory(task))}<ChevronDown size={10} aria-hidden="true"/></button>
-   {task.reminder&&<p className="planning-hint"><Mail size={13} aria-hidden="true"/> {t('Reminder')} {label(task.reminder)}</p>}
+   {task.reminder&&<p className="planning-hint"><Mail size={13} aria-hidden="true"/> {t('Reminder')} {friendlyDate(task.reminder,current,language)}</p>}
    <EstimateEditor language={language} task={task} busy={busy} onSave={onSaveDetail}/>
    {!complete&&<Reschedule language={language} task={task} busy={busy} onReschedule={onReschedule}/>}
    <label className="repeat-setting"><Repeat size={14} aria-hidden="true"/><span>{t('Repeat')}</span>
