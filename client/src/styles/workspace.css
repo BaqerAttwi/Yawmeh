@@ -3,8 +3,7 @@ body {background:var(--bg);color:var(--text);line-height:1.45}
 h1,h2,h3 {font-weight:600}
 :where([lang="ar"]) {
   --fs-xs:14px;
-  --fs-sm:15px;
-  --fs-base:var(--font-arabic);
+  --font-badge:var(--fs-xs);
   --font-xs:var(--fs-xs);
   --font-sm:var(--fs-sm);
   --font-md:var(--fs-base);
@@ -82,7 +81,7 @@ h1,h2,h3 {font-weight:600}
 
 .app-shell main {max-width:1120px;padding:var(--space-7) var(--space-8) 56px;margin-inline:auto}
 .app-shell .page-heading,.app-shell .dashboard-page .page-heading {align-items:flex-end;margin-bottom:var(--space-4);gap:var(--space-4)}
-.app-shell .main-shell .page-heading h1 {font-size:var(--font-page);line-height:1.25;font-weight:600;letter-spacing:-.02em}
+.app-shell .main-shell .page-heading h1 {font-size:var(--font-page);line-height:1.25;font-weight:700;letter-spacing:-.02em}
 .app-shell .page-heading .page-date {font-size:var(--fs-sm);margin-block:0 var(--space-1);color:var(--text-muted)}
 .app-shell .eyebrow,.modal-heading .eyebrow,.login-page .eyebrow {display:none}
 
@@ -221,7 +220,7 @@ html:has(.app-shell) {
     padding:var(--space-1);border:0;border-radius:var(--radius-sm);background:transparent;
     color:var(--text-muted);font-size:var(--font-badge);line-height:1.2;
   }
-  .phone-navigation:lang(ar) button {font-size:13px}
+  .phone-navigation button {font-size:var(--fs-xs)}
   .phone-navigation button[aria-current="page"] {background:var(--surface-2);color:var(--text);font-weight:600}
   .phone-navigation [data-phone-page="overview"] {grid-column:1}
   .phone-navigation [data-phone-page="money"] {grid-column:2}
@@ -313,18 +312,25 @@ dialog form[hidden] {display:none}
 .today-balance .spending-breakdown>summary::-webkit-details-marker {display:none}
 .balance-hero-label,.today-balance .spending-breakdown>summary>.balance-hero-label {color:var(--hero-2);font-size:var(--fs-base)}
 .balance-hero-value,.today-balance .spending-breakdown>summary>.balance-hero-value {
-  font-size:var(--fs-2xl);line-height:1.15;font-weight:600;letter-spacing:-.04em;
+  font-size:var(--fs-xl);line-height:1.15;font-weight:600;letter-spacing:-.025em;
   color:var(--hero-fg);overflow-wrap:anywhere;
 }
 .balance-hero-pill,.today-balance .spending-breakdown>summary>.balance-hero-pill {
   padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);
   background:var(--hero-accent);color:var(--hero);font-size:var(--fs-xs);font-weight:600;
 }
-.today-balance .spending-breakdown>summary>.balance-hero-value {font-size:clamp(32px,5vw,40px)}
 .today-balance .spending-breakdown>summary>.balance-hero-pill {color:var(--spend-card)}
 .today-balance .spending-breakdown>summary>span {text-decoration:none}
 .today-balance .spending-breakdown>summary:hover>.balance-hero-pill {background:var(--brand-hover)}
 .balance-hero-value bdi,[data-money] strong bdi,.table-wrap .amount bdi {direction:ltr;unicode-bidi:isolate}
+.app-shell .card-heading :is(h2,h3),
+.app-shell .quick-card.quick-purchase-card h3 {font-size:var(--fs-lg);font-weight:600}
+.app-shell :is(.balance-hero-value,[data-money],.amount,.report-number,.statement-amount) {font-variant-numeric:tabular-nums}
+@media(max-width:700px) {
+  :is(.app-shell,.login-page,.offline-page) :is(input:not([type="checkbox"],[type="radio"],[type="file"]),textarea,select) {
+    font-size:var(--font-phone-input);
+  }
+}
 :dir(rtl) .task-detail-toggle svg,
 :dir(rtl) :is(.lucide-chevron-left,.lucide-chevron-right,.lucide-arrow-left,.lucide-arrow-right):not(.report-chart *,.finance-chart *,.priority-chart *) {scale:-1 1}
 .app-shell .quick-purchase-card {
@@ -390,21 +396,21 @@ dialog form[hidden] {display:none}
 .app-shell .empty {padding:var(--space-5);color:var(--text-muted)}
 .app-shell .report-chart,.app-shell .report-review-chart {border:0;border-block-start:1px solid var(--border);border-radius:0;background:transparent}
 .app-shell .report-overview-header {border-block-end:1px solid var(--border)}
-.app-shell .report-overview h2 {font-size:var(--fs-base)}
+.app-shell .report-overview h2 {font-size:var(--fs-lg);font-weight:600}
 .app-shell .report-metrics {padding:0;gap:0;margin-block-end:var(--space-4);border-block-end:1px solid var(--border)}
 .app-shell .report-metrics>div {background:transparent;border-radius:0;border-inline-end:1px solid var(--border);padding:var(--space-4) var(--space-4)}
 .app-shell .report-metrics>div:last-child {border-inline-end:0}
 .app-shell .report-metrics dt {font-size:var(--fs-xs);color:var(--text-muted)}
-.app-shell .report-metrics dd {font-size:var(--fs-lg);font-weight:600}
-.app-shell .today-hero h2,.app-shell .today-panel h3 {font-size:var(--fs-base);margin:0 0 var(--space-2)}
-.app-shell .today-hero p {margin:0 0 var(--space-2);color:var(--text-muted)}
+.app-shell .report-metrics dd {font-size:var(--fs-xl);font-weight:600}
+.app-shell .today-hero h2,.app-shell .today-panel h3 {font-size:var(--fs-lg);font-weight:600;margin:0 0 var(--space-2)}
+.app-shell .today-hero p {margin:0 0 var(--space-2);color:var(--text)}
 .app-shell .today-date {background:transparent;padding:0;color:var(--text-muted)}
 .app-shell .today-hero .eyebrow {display:none}
 .app-shell .companion-chat-panel {background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
 .app-shell .companion-reply {background:var(--surface);border:0;border-block-start:1px solid var(--border);border-radius:0}
 .app-shell .companion-question,.app-shell .companion-chat-message.user {background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--text)}
 .app-shell .companion-welcome .companion-eyebrow {display:none}
-.app-shell .companion-welcome h2 {font-size:var(--fs-md);font-weight:600}
+.app-shell .companion-welcome h2 {font-size:var(--fs-lg);font-weight:600}
 .app-shell .companion-chat-panel .companion-tools {background:var(--surface);border-color:var(--border)}
 .app-shell .toast {background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:none}
 .app-shell .toast-undo {color:var(--primary)}

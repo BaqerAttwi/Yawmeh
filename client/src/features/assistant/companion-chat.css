@@ -184,7 +184,7 @@
   padding-block-end:env(safe-area-inset-bottom,0px);
  }
  .companion-redesign .companion-chat-input {padding:var(--space-2)}
- .companion-redesign .companion-chat-input input {font-size:max(16px,var(--fs-md));min-width:0}
+ .companion-redesign .companion-chat-input input {font-size:var(--font-phone-input);min-width:0}
  .companion-redesign .companion-chat-input button {min-block-size:44px;min-inline-size:44px}
  .companion-redesign .companion-chat-input .companion-more-tools {
   flex:none;background:transparent;color:var(--text);font-size:var(--fs-xs);padding-inline:var(--space-1);
