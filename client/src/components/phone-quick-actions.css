@@ -6,9 +6,8 @@
   --quick-lift:54px;
   --quick-center:calc(100% - var(--phone-bar-clearance) + var(--fab-offset) + var(--fab-size) / 2);
   position:fixed;inset:0;z-index:1;
-  animation:phone-quick-enter .2s ease both;
  }
- .phone-quick-layer[data-state="closing"] {pointer-events:none;animation:phone-quick-exit .18s ease both}
+ .phone-quick-layer[data-state="closing"] {pointer-events:none}
  .phone-quick-scrim {position:absolute;inset:0;background:rgb(11 20 16 / .45)}
  .phone-navigation .phone-quick-action {
   --quick-left:calc(var(--quick-x) * var(--quick-radius));
@@ -40,6 +39,8 @@
   font-size:var(--fs-sm);font-weight:600;
  }
  @media(prefers-reduced-motion:no-preference) {
+  .phone-quick-layer {animation:phone-quick-enter var(--motion-panel) ease-out both}
+  .phone-quick-layer[data-state="closing"] {animation:phone-quick-exit var(--motion-panel) ease-out both}
   .phone-quick-layer[data-state="open"] .phone-quick-action {
    animation:phone-quick-spring .32s cubic-bezier(.34,1.56,.64,1) both;
    animation-delay:calc(var(--quick-order) * 35ms);

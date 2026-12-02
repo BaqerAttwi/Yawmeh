@@ -238,7 +238,7 @@ html:has(.app-shell) {
   .phone-navigation .phone-add[aria-expanded="true"] svg {transform:rotate(45deg)}
   @media(prefers-reduced-motion:no-preference) {
     .phone-navigation .phone-add {transition:scale .18s ease}
-    .phone-navigation .phone-add:active {scale:.92}
+    .phone-navigation .phone-add:active:not(:disabled) {scale:.98}
     .phone-navigation .phone-add svg {transition:transform .25s ease}
   }
   .app-shell>.toast,.app-shell .getting-started-coach {inset-block-end:calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance) + var(--space-2))}
@@ -494,21 +494,18 @@ dialog form[hidden] {display:none}
 ::view-transition-old(root) {display:none}
 ::view-transition-group(workspace-content) {animation-duration:0s}
 @media(prefers-reduced-motion:no-preference){
-  :is(button,summary,a) {transition:background-color 120ms,color 120ms,border-color 120ms}
-  dialog[open] {animation:panel-in var(--motion-base) var(--motion-ease)}
-  .toast {animation:toast-in var(--motion-base) var(--motion-ease)}
+  :is(button,summary,a) {transition:background-color var(--motion-fast),color var(--motion-fast),border-color var(--motion-fast),scale var(--motion-fast) ease-out}
+  button:enabled:active:not([aria-disabled="true"],.finance-chart *,.finance-ring *,.monthly-money-plot *,.report-chart *,.report-review-chart *,.insight-ring *,.priority-chart *,.demo-ring *,.donut *) {scale:.98}
+  dialog[open],.companion-tool-view {animation:panel-in var(--motion-panel) ease-out}
+  .toast {animation:toast-in var(--motion-panel) ease-out}
   .task-feedback svg {animation:task-tick var(--motion-fast) var(--motion-ease)}
   .workspace-tabs button.selected::before {animation:tab-marker var(--motion-fast) var(--motion-ease)}
   .transaction-feedback td {animation:row-feedback var(--motion-slow) var(--motion-ease)}
   .workspace-skeleton-card span {animation:skeleton-pulse 1.6s var(--motion-ease) infinite alternate}
   ::view-transition-old(workspace-content) {animation:navigation-out 150ms var(--motion-ease) both}
   ::view-transition-new(workspace-content) {animation:navigation-in 150ms var(--motion-ease) both}
-  @media(max-width:700px) {
-    .quick-add-dialog[open] {animation:sheet-in var(--motion-base) var(--motion-ease)}
-  }
 }
-@keyframes panel-in {from {translate:0 4px;opacity:0}}
-@keyframes sheet-in {from {translate:calc(8px * var(--inline-direction)) 0;opacity:0}}
+@keyframes panel-in {from {translate:0 8px;opacity:0}}
 @keyframes toast-in {from {translate:0 8px;opacity:0}}
 @keyframes task-tick {from {opacity:.35;transform:scale(.78)}}
 @keyframes tab-marker {from {opacity:0;translate:calc(-4px * var(--inline-direction)) 0}}

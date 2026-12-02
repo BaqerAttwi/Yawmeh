@@ -122,6 +122,7 @@
   --font-heading: var(--font-body);
   --inline-direction: 1;
   --motion-fast: 120ms;
+  --motion-panel: 160ms;
   --motion-base: 200ms;
   --motion-slow: 280ms;
   --motion-ease: cubic-bezier(.2,0,.38,.9);

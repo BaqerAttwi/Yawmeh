@@ -29,7 +29,7 @@ export function PhoneQuickActions({language,money,tasks,canCheckScan,draftCount,
  },[canCheckScan]);
 
  function close(restoreFocus){
-  setState('closing');
+  setState(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'closed':'closing');
   if(restoreFocus)trigger.current?.focus({preventScroll:true});
  }
 
