@@ -1,11 +1,45 @@
-.friendly-date-input {position:relative;display:inline-grid;min-inline-size:0;max-inline-size:100%;vertical-align:middle}
-.friendly-date-input>input[type="date"] {inline-size:100%;min-inline-size:0}
-.friendly-date-label {position:absolute;inset-inline:var(--space-2) 2rem;inset-block-start:50%;transform:translateY(-50%);color:var(--text);font-size:var(--fs-xs);pointer-events:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.friendly-date-input[data-filled="true"]:not(:focus-within)>input {color:transparent}
-.friendly-date-input:focus-within .friendly-date-label {display:none}
-.date-range>.friendly-date-input {flex:0 1 10rem;inline-size:10rem}
-.date-range>.friendly-date-input>input[type="date"] {inline-size:100%}
-.date-range .friendly-date-label {inset-inline:0 1.125rem}
-@media(max-width:700px) {
- .date-range>.friendly-date-input {flex:1 1 0;inline-size:7rem}
+.friendly-date-input {
+  position: relative;
+  display: inline-grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+.friendly-date-input > input[type='date'] {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.friendly-date-label {
+  position: absolute;
+  inset-inline: var(--space-2) 2rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.friendly-date-input[data-filled='true']:not(:focus-within) > input {
+  color: transparent;
+}
+.friendly-date-input:focus-within .friendly-date-label {
+  display: none;
+}
+.date-range > .friendly-date-input {
+  flex: 0 1 10rem;
+  inline-size: 10rem;
+}
+.date-range > .friendly-date-input > input[type='date'] {
+  inline-size: 100%;
+}
+.date-range .friendly-date-label {
+  inset-inline: 0 1.125rem;
+}
+@media (max-width: 700px) {
+  .date-range > .friendly-date-input {
+    flex: 1 1 0;
+    inline-size: 7rem;
+  }
 }

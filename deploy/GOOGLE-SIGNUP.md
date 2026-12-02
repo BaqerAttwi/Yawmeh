@@ -14,6 +14,7 @@ Email signup works without Google credentials. The Google option becomes availab
    ```
 
    Keep `APP_ORIGIN=https://yawmeh.me`. These are separate from your Gemini API key. Do not put the client secret in frontend code or Git.
+
 4. Restart: `systemctl restart daywell`. Test **Continue with Google** with a new account.
 
 Both Google and email signups start **unpaid and inactive**. Email signup requires the greeting's verification link. Google identities are checked using Google's signed identity token. Addresses outside Gmail or a verified Google Workspace domain also receive an email verification link. Existing password accounts are never linked automatically; use password sign-in for those accounts.

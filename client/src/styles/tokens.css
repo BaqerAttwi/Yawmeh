@@ -15,17 +15,16 @@
   --brand-base: #2f6b4f;
   --brand: var(--palette-lime);
   --brand-soft: light-dark(#eaf2ed, #243329);
-  --brand-hover: color-mix(in srgb,var(--brand) 92%,var(--on-brand));
+  --brand-hover: color-mix(in srgb, var(--brand) 92%, var(--on-brand));
   --on-brand: #0b1f14;
   --hero: light-dark(#0b2a1c, #13311f);
   --hero-fg: var(--white);
   --hero-2: #a7c4b5;
   --hero-accent: var(--brand);
-  --accent-strong: light-dark(var(--brand-base),var(--palette-lime));
+  --accent-strong: light-dark(var(--brand-base), var(--palette-lime));
   --spend-card: var(--hero);
   --positive: #1f7a4d;
   --negative: #b42318;
-
 
   --line: var(--border);
   --border: light-dark(#e5e7eb, #262a31);
@@ -79,8 +78,8 @@
   --chart-5: light-dark(#645772, #b8a8c6);
   --chart-6: light-dark(#5d6a74, #a3b2be);
   --focus: var(--accent-strong);
-  --overlay: light-dark(rgba(37,37,35,.42), rgba(10,11,13,.72));
-  --shadow-color: light-dark(rgba(37,37,35,.08), rgba(0,0,0,.28));
+  --overlay: light-dark(rgba(37, 37, 35, 0.42), rgba(10, 11, 13, 0.72));
+  --shadow-color: light-dark(rgba(37, 37, 35, 0.08), rgba(0, 0, 0, 0.28));
 
   --shadow-sm: 0 2px 8px var(--shadow-color);
   --shadow-md: 0 4px 14px var(--shadow-color);
@@ -125,43 +124,64 @@
   --motion-panel: 160ms;
   --motion-base: 200ms;
   --motion-slow: 280ms;
-  --motion-ease: cubic-bezier(.2,0,.38,.9);
+  --motion-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 }
-:root[data-palette="ocean"] {
+:root[data-palette='ocean'] {
   --brand: var(--palette-ocean);
   --on-brand: var(--white);
-  --hero: light-dark(#0b1b3a,#10244d);
+  --hero: light-dark(#0b1b3a, #10244d);
   --hero-2: #9fb3d9;
   --hero-accent: #60a5fa;
-  --accent-strong: light-dark(var(--palette-ocean),var(--hero-accent));
+  --accent-strong: light-dark(var(--palette-ocean), var(--hero-accent));
 }
-:root[data-palette="coral"] {
+:root[data-palette='coral'] {
   --brand: var(--palette-coral);
   --on-brand: var(--white);
-  --hero: light-dark(#17171c,#1e1e25);
+  --hero: light-dark(#17171c, #1e1e25);
   --hero-2: #a9a9b5;
   --hero-accent: #ff8a6e;
-  --accent-strong: light-dark(#17171c,#f2f3f5);
+  --accent-strong: light-dark(#17171c, #f2f3f5);
 }
-:root[data-palette="emerald"] {
+:root[data-palette='emerald'] {
   --brand: var(--palette-emerald);
   --on-brand: var(--white);
   --hero: var(--palette-emerald);
-  --spend-card: color-mix(in srgb,var(--palette-emerald) 55%,var(--ink));
+  --spend-card: color-mix(in srgb, var(--palette-emerald) 55%, var(--ink));
   --hero-2: #c8f0df;
   --hero-accent: var(--white);
   --accent-strong: var(--palette-emerald);
 }
 @media (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+  }
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-:dir(rtl) { --inline-direction: -1; }
-:dir(ltr) { --inline-direction: 1; }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+:dir(rtl) {
+  --inline-direction: -1;
+}
+:dir(ltr) {
+  --inline-direction: 1;
+}
 
 /* The existing plots share some of the workspace tokens. Keep their original palette. */
-:is(.finance-chart, .finance-ring, .donut, .progress-track, .report-chart, .report-review-chart, .insight-ring, .priority-chart, .demo-ring, .monthly-money-plot) {
+:is(
+  .finance-chart,
+  .finance-ring,
+  .donut,
+  .progress-track,
+  .report-chart,
+  .report-review-chart,
+  .insight-ring,
+  .priority-chart,
+  .demo-ring,
+  .monthly-money-plot
+) {
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-base: 14px;

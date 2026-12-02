@@ -1,389 +1,1086 @@
-import {FriendlyDateInput} from '../../components/FriendlyDateInput.jsx';
-import {friendlyDate,friendlyDateRange} from '../../lib/friendly-date.js';
-import {PeriodChart,ReportValueChart as ValueChart} from '../../components/FinanceCharts.jsx';
-import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ChevronLeft,ChevronRight,Download,Plus} from 'lucide-react';
-import {Empty} from '../../components/ui.jsx';
-import {MoneyPeriodSummary,moneyPeriodHeading} from '../../components/MoneyPeriodSummary.jsx';
-import {workspaceText} from '../../lib/workspace-text.js';
-import {currencyCatalog,currencyLabel,formatMoney} from '../../../../shared/currency.js';
-import {buildWorkspaceReport,moneyStatement,moneyStatementCsv,reportPreset,reportsFor,validReportRange,workspaceReportCsv,workspaceOverview} from '../../../../shared/workspace-reports.js';
-import {daysUntil} from '../../../../shared/domain.js';
-import {companionRequestTimeoutMs} from '../../../../shared/companion-status.js';
+import { FriendlyDateInput } from '../../components/FriendlyDateInput.jsx';
+import { friendlyDate, friendlyDateRange } from '../../lib/friendly-date.js';
+import { PeriodChart, ReportValueChart as ValueChart } from '../../components/FinanceCharts.jsx';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
+import { Empty } from '../../components/ui.jsx';
+import { MoneyPeriodSummary, moneyPeriodHeading } from '../../components/MoneyPeriodSummary.jsx';
+import { workspaceText } from '../../lib/workspace-text.js';
+import { currencyCatalog, currencyLabel, formatMoney } from '../../../../shared/currency.js';
+import {
+  buildWorkspaceReport,
+  moneyStatement,
+  moneyStatementCsv,
+  reportPreset,
+  reportsFor,
+  validReportRange,
+  workspaceReportCsv,
+  workspaceOverview,
+} from '../../../../shared/workspace-reports.js';
+import { daysUntil } from '../../../../shared/domain.js';
+import { companionRequestTimeoutMs } from '../../../../shared/companion-status.js';
 import './reports.css';
 
-const presets=[
- ['today','Today'],['week','Week to date'],['month','Month to date'],['last-month','Last month'],
- ['quarter','Quarter to date'],['year','Year to date'],['next-30','Next 30 days'],['custom','Custom dates'],
+const presets = [
+  ['today', 'Today'],
+  ['week', 'Week to date'],
+  ['month', 'Month to date'],
+  ['last-month', 'Last month'],
+  ['quarter', 'Quarter to date'],
+  ['year', 'Year to date'],
+  ['next-30', 'Next 30 days'],
+  ['custom', 'Custom dates'],
 ];
-const overviewPresets=[['today','Today'],['week','This week'],['month','This month'],['last-month','Last month'],['year','This year'],['date','Specific date'],['custom','Custom dates']];
-const convertedReports=['comparison','cash-flow','income','expenses','transactions'];
-const pageSize=25;
-const reportCounts=new Intl.NumberFormat('en-US');
-const reportPercent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
+const overviewPresets = [
+  ['today', 'Today'],
+  ['week', 'This week'],
+  ['month', 'This month'],
+  ['last-month', 'Last month'],
+  ['year', 'This year'],
+  ['date', 'Specific date'],
+  ['custom', 'Custom dates'],
+];
+const convertedReports = ['comparison', 'cash-flow', 'income', 'expenses', 'transactions'];
+const pageSize = 25;
+const reportCounts = new Intl.NumberFormat('en-US');
+const reportPercent = new Intl.NumberFormat('en-US', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
 
-function exportReport(report,name,start,end){
- exportCsv(workspaceReportCsv(report),name,start,end);
+function exportReport(report, name, start, end) {
+  exportCsv(workspaceReportCsv(report), name, start, end);
 }
 
-function exportCsv(csv,name,start,end){
- const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'});
- const url=URL.createObjectURL(blob);
- const link=document.createElement('a');
- link.href=url;
- link.download=`yawmeh-${name}-${start}-${end}.csv`;
- link.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
+function exportCsv(csv, name, start, end) {
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `yawmeh-${name}-${start}-${end}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const dateColumns=new Set(['Date','Starts','Ends','Target date','Estimated finish','Next renewal','Due date','Completed on']);
+const dateColumns = new Set([
+  'Date',
+  'Starts',
+  'Ends',
+  'Target date',
+  'Estimated finish',
+  'Next renewal',
+  'Due date',
+  'Completed on',
+]);
 
-function ReportTable({report,title,catalog,onAddItem,onAddRecord,language,busy}){
- const t=workspaceText(language);
- const [page,setPage]=useState(0);
- const count=report.rows.length,lastPage=Math.max(0,Math.ceil(count/pageSize)-1);
- const currentPage=Math.min(page,lastPage),offset=currentPage*pageSize;
- if(!count)return <Empty text={t('No records match this report.')}>
-  <button type="button" className="primary" disabled={busy} onClick={onAddRecord}>{t('Add a record')}</button>
- </Empty>;
- return <>
-  <div className="report-table-wrap" role="region" aria-label={title+' table'} tabIndex={0}>
-   <table className="report-table">
-    <thead><tr>{report.columns.map(column=><th key={column.label} scope="col" className={column.currency||column.native?'report-number':undefined}>
-     {column.label}{column.currency&&<small>{column.currency}</small>}
-    </th>)}</tr></thead>
-    <tbody>{report.rows.slice(offset,offset+pageSize).map((row,index)=><tr key={offset+index}>{row.map((value,i)=>{
-     const column=report.columns[i],code=column.currency||(column.native?row[column.native===true?0:column.native]:null);
-     const displayed=value==null?'—':code?formatMoney(value,code,catalog):
-      dateColumns.has(column.label)&&typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?friendlyDate(value,undefined,language):value;
-     return i===0?<th key={column.label} scope="row">{onAddItem?<div className="report-category-action"><span>{displayed}</span>
-      <button type="button" className="secondary" disabled={busy} aria-label={`Add item to ${value}`} onClick={()=>onAddItem(value)}><Plus size={14} aria-hidden="true"/>Add item</button>
-     </div>:displayed}</th>:<td key={column.label} className={code?'report-number':undefined}>{displayed}</td>;
-    })}</tr>)}</tbody>
-   </table>
-  </div>
-  <div className="report-pagination">
-   <span aria-live="polite">{offset+1}–{Math.min(offset+pageSize,count)} of {count} rows</span>
-   {lastPage>0&&<div><button type="button" className="secondary" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)} aria-label="Previous report page"><ChevronLeft size={17}/></button>
-    <button type="button" className="secondary" disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)} aria-label="Next report page"><ChevronRight size={17}/></button></div>}
-  </div>
- </>;
+function ReportTable({ report, title, catalog, onAddItem, onAddRecord, language, busy }) {
+  const t = workspaceText(language);
+  const [page, setPage] = useState(0);
+  const count = report.rows.length,
+    lastPage = Math.max(0, Math.ceil(count / pageSize) - 1);
+  const currentPage = Math.min(page, lastPage),
+    offset = currentPage * pageSize;
+  if (!count)
+    return (
+      <Empty text={t('No records match this report.')}>
+        <button type="button" className="primary" disabled={busy} onClick={onAddRecord}>
+          {t('Add a record')}
+        </button>
+      </Empty>
+    );
+  return (
+    <>
+      <div className="report-table-wrap" role="region" aria-label={title + ' table'} tabIndex={0}>
+        <table className="report-table">
+          <thead>
+            <tr>
+              {report.columns.map((column) => (
+                <th
+                  key={column.label}
+                  scope="col"
+                  className={column.currency || column.native ? 'report-number' : undefined}
+                >
+                  {column.label}
+                  {column.currency && <small>{column.currency}</small>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {report.rows.slice(offset, offset + pageSize).map((row, index) => (
+              <tr key={offset + index}>
+                {row.map((value, i) => {
+                  const column = report.columns[i],
+                    code =
+                      column.currency ||
+                      (column.native ? row[column.native === true ? 0 : column.native] : null);
+                  const displayed =
+                    value == null
+                      ? '—'
+                      : code
+                        ? formatMoney(value, code, catalog)
+                        : dateColumns.has(column.label) &&
+                            typeof value === 'string' &&
+                            /^\d{4}-\d{2}-\d{2}$/.test(value)
+                          ? friendlyDate(value, undefined, language)
+                          : value;
+                  return i === 0 ? (
+                    <th key={column.label} scope="row">
+                      {onAddItem ? (
+                        <div className="report-category-action">
+                          <span>{displayed}</span>
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={busy}
+                            aria-label={`Add item to ${value}`}
+                            onClick={() => onAddItem(value)}
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                            Add item
+                          </button>
+                        </div>
+                      ) : (
+                        displayed
+                      )}
+                    </th>
+                  ) : (
+                    <td key={column.label} className={code ? 'report-number' : undefined}>
+                      {displayed}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="report-pagination">
+        <span aria-live="polite">
+          {offset + 1}–{Math.min(offset + pageSize, count)} of {count} rows
+        </span>
+        {lastPage > 0 && (
+          <div>
+            <button
+              type="button"
+              className="secondary"
+              disabled={currentPage === 0}
+              onClick={() => setPage(currentPage - 1)}
+              aria-label="Previous report page"
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={currentPage === lastPage}
+              onClick={() => setPage(currentPage + 1)}
+              aria-label="Next report page"
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
 }
 
-const cashFlowSeries=[{key:"income",name:"Income",color:"var(--income)"},{key:"expenses",name:"Expenses",color:"var(--chart-expense)"}];
-function CashFlowChart({report,currency,catalog,language}){
- const rows=report.rows.slice(-12).filter(([,income,expenses])=>Number.isFinite(income)&&Number.isFinite(expenses));
- if(!rows.some(([,income,expenses])=>income>0||expenses>0))return null;
- const t=workspaceText(language);
- const [month,,spent,,saved]=rows.at(-1);
- return <div className="money-period-chart-layout report-period-layout">
-  <MoneyPeriodSummary heading={moneyPeriodHeading(t,language,month+'-01',null,currency)} rows={[
-   {key:'spent',label:t('Spent'),value:t(formatMoney(spent,currency,catalog)),color:cashFlowSeries[1].color},
-   {key:'saved',label:t('Saved'),value:t(formatMoney(saved,currency,catalog))},
-  ]}/>
-  <figure className="report-chart">
-  <figcaption>{t('Income and expenses · Latest 12 recorded months · In {currency}',{currency})}</figcaption>
-  <div className="report-chart-key"><span>{t('Income')}</span><span>{t('Expenses')}</span></div>
-  <PeriodChart data={rows.map(([key,income,expenses])=>({key,income,expenses}))} series={cashFlowSeries.map(item=>({...item,name:t(item.name)}))}
-   format={value=>formatMoney(value,currency,catalog)} label={t('Monthly income and expenses')} periodLabel={key=>key.slice(5)+"/"+key.slice(2,4)}/>
-  </figure>
- </div>;
+const cashFlowSeries = [
+  { key: 'income', name: 'Income', color: 'var(--income)' },
+  { key: 'expenses', name: 'Expenses', color: 'var(--chart-expense)' },
+];
+function CashFlowChart({ report, currency, catalog, language }) {
+  const rows = report.rows
+    .slice(-12)
+    .filter(([, income, expenses]) => Number.isFinite(income) && Number.isFinite(expenses));
+  if (!rows.some(([, income, expenses]) => income > 0 || expenses > 0)) return null;
+  const t = workspaceText(language);
+  const [month, , spent, , saved] = rows.at(-1);
+  return (
+    <div className="money-period-chart-layout report-period-layout">
+      <MoneyPeriodSummary
+        heading={moneyPeriodHeading(t, language, month + '-01', null, currency)}
+        rows={[
+          {
+            key: 'spent',
+            label: t('Spent'),
+            value: t(formatMoney(spent, currency, catalog)),
+            color: cashFlowSeries[1].color,
+          },
+          { key: 'saved', label: t('Saved'), value: t(formatMoney(saved, currency, catalog)) },
+        ]}
+      />
+      <figure className="report-chart">
+        <figcaption>
+          {t('Income and expenses · Latest 12 recorded months · In {currency}', { currency })}
+        </figcaption>
+        <div className="report-chart-key">
+          <span>{t('Income')}</span>
+          <span>{t('Expenses')}</span>
+        </div>
+        <PeriodChart
+          data={rows.map(([key, income, expenses]) => ({ key, income, expenses }))}
+          series={cashFlowSeries.map((item) => ({ ...item, name: t(item.name) }))}
+          format={(value) => formatMoney(value, currency, catalog)}
+          label={t('Monthly income and expenses')}
+          periodLabel={(key) => key.slice(5) + '/' + key.slice(2, 4)}
+        />
+      </figure>
+    </div>
+  );
 }
 
-function BudgetReportSummary({report,language,catalog}){
- const t=workspaceText(language);
- if(report.rows.length!==1)return null;
- const [title,start,end,limit,spent,remaining]=report.rows[0];
- const display=value=>t(formatMoney(value,'USD',catalog));
- const over=remaining<0;
- return <div className="report-period-layout"><MoneyPeriodSummary heading={moneyPeriodHeading(t,language,start,end,'USD')} rows={[
-  {key:'spent',label:t('Spent'),value:display(spent)},
-  {key:'limit',label:t('Limit'),value:display(limit)},
- ]} status={Number.isFinite(remaining)?{over,label:t(over?'Over by':'Remaining'),value:display(Math.abs(remaining))}:undefined}>
-  <p className="report-period-budget-title">{title}</p>
- </MoneyPeriodSummary></div>;
+function BudgetReportSummary({ report, language, catalog }) {
+  const t = workspaceText(language);
+  if (report.rows.length !== 1) return null;
+  const [title, start, end, limit, spent, remaining] = report.rows[0];
+  const display = (value) => t(formatMoney(value, 'USD', catalog));
+  const over = remaining < 0;
+  return (
+    <div className="report-period-layout">
+      <MoneyPeriodSummary
+        heading={moneyPeriodHeading(t, language, start, end, 'USD')}
+        rows={[
+          { key: 'spent', label: t('Spent'), value: display(spent) },
+          { key: 'limit', label: t('Limit'), value: display(limit) },
+        ]}
+        status={
+          Number.isFinite(remaining)
+            ? {
+                over,
+                label: t(over ? 'Over by' : 'Remaining'),
+                value: display(Math.abs(remaining)),
+              }
+            : undefined
+        }
+      >
+        <p className="report-period-budget-title">{title}</p>
+      </MoneyPeriodSummary>
+    </div>
+  );
 }
-function ReportDetails({data,user,current,reports,initialRange,initialPreset,onAddItem,onAddRecord,language,busy}){
- const t=workspaceText(language);
- const [selected,setSelected]=useState(reports[0]?.id);
- const [preset,setPreset]=useState(initialPreset);
- const [range,setRange]=useState(initialRange);
- const [preferredCurrency,setCurrency]=useState(data.settings?.home_currency||'USD');
- const definition=reports.find(report=>report.id===selected)||reports[0];
- const allDates=definition?.id==='subscriptions'||definition?.id==='items';
- const catalog=useMemo(()=>currencyCatalog(data.settings),[data.settings]);
- const currency=catalog.some(item=>item.code===preferredCurrency)?preferredCurrency:'USD';
- const {start,end}=allDates?{start:current,end:current}:range;
- const goodRange=validReportRange(start,end);
- const report=useMemo(()=>definition&&goodRange?buildWorkspaceReport(definition.id,data,user,{start,end,current,currency}):null,
-  [definition,goodRange,data,user,start,end,current,currency]);
- if(!definition)return null;
- function changePreset(value){
-  setPreset(value);
-  if(value!=='custom')setRange(reportPreset(value,current));
- }
- function changeDate(field,value){
-  setPreset('custom');
-  setRange(old=>({...old,[field]:value}));
- }
- function chooseReport(id){
-  setSelected(id);
-  if(id==='renewals'&&range.end<=current)changePreset('next-30');
- }
- return <div className="report-detail-body">
-   <label className="field"><span>{t('Detailed report')}</span><select aria-label={t('Detailed report')} value={definition.id} onChange={event=>chooseReport(event.target.value)}>
-    {reports.map(item=><option key={item.id} value={item.id}>{t(item.title)}</option>)}
-   </select></label>
-   <section className="card report-card" aria-labelledby="report-title">
-    <header className="report-heading">
-     <div><h2 id="report-title">{t(definition.title)}</h2><p>{t(definition.description)}</p></div>
-     <button type="button" className="secondary" disabled={!report?.rows.length}
-      onClick={()=>exportReport(report,definition.id,allDates?'all':start,allDates?'dates':end)}><Download size={16}/>{t('Export CSV')}</button>
-    </header>
-    {!allDates&&<div className="report-filters">
-     <label className="field"><span>{t('Period')}</span><select aria-label={t('Period')} value={preset} onChange={event=>changePreset(event.target.value)}>
-      {presets.map(([id,label])=><option value={id} key={id}>{t(label)}</option>)}
-     </select></label>
-     <label className="field"><span>{t('Start date')}</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>changeDate('start',event.target.value)}/></label>
-     <label className="field"><span>{t('End date')}</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>changeDate('end',event.target.value)}/></label>
-     {convertedReports.includes(definition.id)&&<label className="field"><span>{t('Report currency')}</span><select aria-label={t('Report currency')} value={currency} onChange={event=>setCurrency(event.target.value)}>
-      {catalog.map(item=><option key={item.code} value={item.code}>{currencyLabel(item)}</option>)}
-     </select></label>}
-    </div>}
-    {!report?<p className="report-note" role="alert">Choose an ordered date range of up to 3,660 days.</p>:<>
-     {report.note&&<p className="report-note">{report.note}</p>}
-     {definition.id==='cash-flow'&&<CashFlowChart report={report} currency={currency} catalog={catalog} language={language}/>}
-     {definition.id==='budgets'&&<BudgetReportSummary report={report} language={language} catalog={catalog}/>}
-     <ReportTable key={[definition.id,start,end,currency].join('|')} report={report} title={definition.title} catalog={catalog} language={language} onAddRecord={()=>onAddRecord(definition.area,definition.id)}
-      onAddItem={definition.id==='expenses'?onAddItem:undefined} busy={busy}/>
-    </>}
-   </section>
- </div>;
-}
-
-function summarizeReport(area,overview,display,topCategory,t){
- if(area==='tasks')return {
-  summary:t('Completed in this period: {completed}. Still open and due in this period: {open}, including {overdue} overdue.',{
-   completed:reportCounts.format(overview.completed),open:reportCounts.format(overview.open),overdue:reportCounts.format(overview.overdue),
-  }),
-  recommendation:overview.overdue?'Review one overdue task and decide whether to finish it or move it to a realistic date.':overview.open?'Pick one open task to tackle next and give it a realistic time estimate.':'Review what helped you finish your tasks and repeat it in your next plan.',
- };
- const {expenses,net}=overview;
- const difference=!Number.isFinite(net)?t('No rate saved for a record. Open History to see the original amount.'):
-  net>0?t('Income was {amount} higher than spending.',{amount:display(net)}):
-  net<0?t('Spending was {amount} higher than income.',{amount:display(-net)}):t('Income and spending were equal.');
- const largest=topCategory?' '+t('{category} was your largest spending category at {amount} ({share} of spending).',{
-  category:t(topCategory[0]),amount:display(topCategory[2]),share:reportPercent.format(topCategory[2]/expenses),
- }):'';
- return {summary:difference+largest,recommendation:topCategory?`Review your ${topCategory[0]} purchases and pick one optional cost to reduce next period.`:
-  !Number.isFinite(net)?'Check the original amounts in Balances by currency before setting a spending target.':'Keep recording expenses as they happen so your next report shows where your money went.'};
-}
-
-function ReportReviewChart({title,series,display,scale,money=true}){
- const rows=series.map(([name,value,tone])=>({name,value,color:"var(--"+tone+")"}));
- return <figure className="report-chart report-review-chart" aria-label={title+" chart"}>
-  <figcaption>{title}</figcaption>
-  <ValueChart data={rows} label={money?"Amount":"Tasks"} format={display} axis={money?undefined:reportCounts.format} scale={scale}/>
-  <dl>{series.map(([name,value])=><div key={name} className="report-review-value"><dt>{name}</dt><dd>{display(value)}</dd></div>)}</dl>
- </figure>;
-}
-function ReportExplanation({api,area,start,end,period,language}){
- const t=(en,ar)=>language==='ar'?ar:en;
- const [answer,setAnswer]=useState(null),[pending,setPending]=useState(false),[error,setError]=useState('');
- const active=useRef(null);
- useEffect(()=>()=>active.current?.abort(),[]);
-
- async function explain(){
-  if(active.current)return;
-  const controller=new AbortController();
-  active.current=controller;
-  setPending(true);
-  setError('');
-  try{
-   const result=await api('/companion/chat','POST',{question:'report',reportArea:area,reportFormat:'analysis',language:language==='ar'?'ar':'en',avatar:'sage',start,end},
-    {timeoutMs:companionRequestTimeoutMs,signal:controller.signal});
-   if((!result.steps?.length&&!result.summary)||!result.recommendation)throw new Error(t('AI returned an incomplete explanation. You can try again.','شرح الذكاء الاصطناعي ما كان كامل. فيك تجرّب مرّة تانية.'));
-   if(!controller.signal.aborted)setAnswer(result);
-  }catch(failure){
-   if(!controller.signal.aborted)setError(failure.code==='provider_busy'?'Gemini is temporarily busy. You can try again shortly.':
-    ['timeout','request_timeout'].includes(failure.code)?'AI took too long to reply. You can try again.':failure.message);
-  }finally{
-   if(!controller.signal.aborted){active.current=null;setPending(false);}
+function ReportDetails({
+  data,
+  user,
+  current,
+  reports,
+  initialRange,
+  initialPreset,
+  onAddItem,
+  onAddRecord,
+  language,
+  busy,
+}) {
+  const t = workspaceText(language);
+  const [selected, setSelected] = useState(reports[0]?.id);
+  const [preset, setPreset] = useState(initialPreset);
+  const [range, setRange] = useState(initialRange);
+  const [preferredCurrency, setCurrency] = useState(data.settings?.home_currency || 'USD');
+  const definition = reports.find((report) => report.id === selected) || reports[0];
+  const allDates = definition?.id === 'subscriptions' || definition?.id === 'items';
+  const catalog = useMemo(() => currencyCatalog(data.settings), [data.settings]);
+  const currency = catalog.some((item) => item.code === preferredCurrency)
+    ? preferredCurrency
+    : 'USD';
+  const { start, end } = allDates ? { start: current, end: current } : range;
+  const goodRange = validReportRange(start, end);
+  const report = useMemo(
+    () =>
+      definition && goodRange
+        ? buildWorkspaceReport(definition.id, data, user, { start, end, current, currency })
+        : null,
+    [definition, goodRange, data, user, start, end, current, currency]
+  );
+  if (!definition) return null;
+  function changePreset(value) {
+    setPreset(value);
+    if (value !== 'custom') setRange(reportPreset(value, current));
   }
- }
-
- return <section className="report-ai" aria-label={t('AI report explanation','شرح التقرير بالذكاء الاصطناعي')}>
-  <p id="report-ai-data">{area==='money'?t('Gemini reviews report dates, totals, income dates, budgets, upcoming bills, and spending details.','Gemini بيراجع تواريخ التقرير والمجاميع وتواريخ الدخل والميزانيّات والفواتير الجايي وتفاصيل المصاريف.'):t('Gemini reviews selected dates, task counts, categories, and time estimates.','Gemini بيراجع التواريخ وعدد المهام وفئاتها والوقت المتوقّع.')}</p>
-  <button type="button" className="secondary" aria-describedby="report-ai-data" disabled={pending} onClick={explain}>
-   {answer?t('Explain again','اشرح مرّة تانية'):t('Explain with AI','اشرح بالذكاء الاصطناعي')}
-  </button>
-  {pending&&<p role="status">{t('Reviewing your records…','عم نراجع سجلاتك…')}</p>}
-  {error&&<p role="alert">{error}</p>}
-  {answer&&<div className="report-ai-answer" aria-live="polite">
-   <h3>{t('AI step-by-step explanation','شرح خطوة بخطوة')}</h3>
-   <p>{period}</p>
-   {answer.summary&&<section><h4>{t('What happened','شو صار')}</h4><p>{answer.summary}</p></section>}
-   <ol className="report-review-steps">{answer.steps.map(step=><li key={step.evidenceId}>
-    <strong>{step.title}</strong>{!answer.summary&&<p>{step.evidence}</p>}<p>{step.explanation}</p>
-   </li>)}</ol>
-   <div className="report-next-step"><h3>{t('One action for this week','خطوة لهالأسبوع')}</h3><p>{answer.recommendation}</p></div>
-  </div>}
- </section>;
-}
-
-function SpendingCategories({categories,total,display,language}){
- const t=workspaceText(language);
- const percent=new Intl.NumberFormat(language==='ar'?'ar-LB':'en',{style:'percent',maximumFractionDigits:1});
- const top=categories.filter(([name])=>name!=='Other').slice(0,6).map(([name,,amount])=>[name,amount]);
- const remaining=total-top.reduce((sum,[,amount])=>sum+amount,0);
- const rows=remaining?[...top,['Other',remaining]]:top;
- return <section className="report-spending-categories" aria-labelledby="report-spending-categories-title">
-  <h3 id="report-spending-categories-title">{t('Spending by category')}</h3>
-  <dl>{rows.map(([name,amount])=><div key={name}>
-   <dt dir="auto">{t(name)}</dt>
-   <dd><bdi>{display(amount)}</bdi><bdi className="report-category-share">{percent.format(amount/total)}</bdi></dd>
-  </div>)}</dl>
- </section>;
-}
-
-function StatementTable({table,label,display,language,t}){
- const {columns,rows,footer}=table;
- return <div className="statement-table-wrap" role="region" aria-label={label} tabIndex={0}>
-  <table className="statement-table" aria-label={label}>
-   <thead><tr>{columns.map(({label:columnLabel,currency})=><th key={columnLabel} scope="col" className={currency?'statement-number':undefined}>{t(columnLabel)}</th>)}</tr></thead>
-   <tbody>{rows.map((row,index)=><tr key={index}>{row.map((value,i)=>{
-    const column=columns[i];
-    return <td key={column.label} className={column.currency?'statement-number':undefined}>
-     {column.currency?<bdi>{display(value)}</bdi>:column.label==='Date'?<time dateTime={value}>{friendlyDate(value,undefined,language)}</time>:<bdi>{value||'—'}</bdi>}
-    </td>;
-   })}</tr>)}</tbody>
-   {footer&&<tfoot><tr><th scope="row" colSpan={2}>{t(footer[0])}</th>
-    {footer.slice(2).map((value,index)=><td key={index} className="statement-number"><bdi>{display(value)}</bdi></td>)}
-   </tr></tfoot>}
-  </table>
- </div>;
-}
-
-function Statement({statement,display,language,isPhone}){
- const t=workspaceText(language);
- const money=value=>t(display(value));
- const {summary,totals,income,spending,withdrawals,savings}=statement;
- const table=section=><StatementTable table={section} label={t(section.title)} display={money} language={language} t={t}/>;
- const section=part=>part.rows.length>0&&<section><h4>{t(part.title)}</h4>{table(part)}</section>;
- const sentence=summary.map(([label,value])=>t(label,{amount:language==='ar'?'\u2066'+money(value)+'\u2069':money(value)})).join(' ');
- return <section className="money-statement" aria-labelledby="money-statement-title">
-  <h3 id="money-statement-title">{t('Money statement')}</h3>
-  {sentence&&<p className="statement-summary">{sentence}</p>}
-  <StatementTable table={totals} label={t('Statement totals')} display={money} language={language} t={t}/>
-  {totals.rows[0].some(value=>!Number.isFinite(value))&&<p className="statement-rate-note">{t('Converted totals use each entry’s saved exchange rate. Totals with missing rates are unavailable.')}</p>}
-  {section(income)}
-  {spending.length>0&&<section className="statement-spending">
-   <h4>{t('Spending by category')}</h4>
-   {spending.map((category,index)=><details key={category.title} open={!isPhone||index<3}>
-    <summary><bdi>{t(category.title)}</bdi><bdi className="statement-number">{money(category.footer[2])}</bdi></summary>
-    {table(category)}
-   </details>)}
-   <div className="statement-spent-total"><strong>{t('Total spent')}</strong><bdi className="statement-number">{money(totals.rows[0][1])}</bdi></div>
-  </section>}
-  {section(withdrawals)}
-  {section(savings)}
- </section>;
-}
-
-function ReportSummary({area,overview,display,expenseCategories,language,children}){
- const t=workspaceText(language);
- const {summary,recommendation}=summarizeReport(area,overview,display,expenseCategories[0],t);
- const money=area==='money';
- const series=money
-  ?[['Income',overview.income,'income'],['Spending',overview.expenses,'expense']]
-  :[['Completed',overview.completed,'success'],['Open and on schedule',overview.open-overview.overdue,'chart-2'],['Overdue',overview.overdue,'danger']];
- return <div className="report-summary">
-  <p className="report-summary-facts">{summary}</p>
-  <ReportReviewChart title={t(money?'Income and spending':'Task status')} series={series.map(([name,value,tone])=>[t(name),value,tone])}
-   display={money?display:reportCounts.format} money={money}/>
-  <details className="report-breakdown">
-   <summary>{t('Step-by-step review')}</summary>
-   <div className="report-breakdown-body">
-    <ol className="report-review-steps">{money?<>
-     <li><strong>Add recorded income and expenses separately.</strong> The totals use transactions in the selected dates through today. Currency conversions use the rates saved with each transaction.</li>
-     <li><strong>Subtract spending from income.</strong> This shows the difference for the period. Savings transfers are excluded.</li>
-    </>:<>
-     <li><strong>Count completions by finish date.</strong> A task counts if you finished it during the selected period.</li>
-     <li><strong>Count open tasks by due date.</strong> A task counts as overdue if it is still open and its due date has passed.</li>
-    </>}</ol>
-    {expenseCategories.length>0&&<ReportReviewChart title="Largest spending categories" scale={overview.expenses}
-     series={expenseCategories.slice(0,5).map(([name,,total])=>[name,total,'expense'])}
-     display={total=>`${display(total)} · ${reportPercent.format(total/overview.expenses)}`}/>}
-    <div className="report-next-step"><h3>How to improve</h3><p>{recommendation}</p></div>
-   </div>
-  </details>
-  {children}
- </div>;
-}
-
-export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,language,busy,selectedArea,isPhone}){
- const t=workspaceText(language);
- const reports=reportsFor(user);
- const [preset,setPreset]=useState('month');
- const [range,setRange]=useState(()=>reportPreset('month',current));
- const [detailsOpened,setDetailsOpened]=useState(false);
- const area=reports.some(report=>report.area===selectedArea)?selectedArea:reports[0]?.area;
- if(!area)return null;
- const selectedRange=preset==='custom'||preset==='date'?range:reportPreset(preset,current);
- const {start,end}=selectedRange;
- const catalog=currencyCatalog(data.settings);
- const currency=data.settings?.home_currency||'USD';
- const overview=workspaceOverview(area,data,user,{start,end,current,currency});
- const statement=area==='money'?moneyStatement(data,user,{start,end,current,currency}):null;
- const hasStatementRows=statement&&Boolean(statement.income.rows.length||statement.spending.length||statement.withdrawals.rows.length||statement.savings.rows.length);
- const period=overview?friendlyDateRange(start,end,current,language):'';
- const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
-  ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0):[];
- const display=value=>formatMoney(value,currency,catalog);
- const metrics=overview&&area==='tasks'&&[['Completed',reportCounts.format(overview.completed)],
-  ['Still open',reportCounts.format(overview.open)],['Overdue',reportCounts.format(overview.overdue)]];
- return <div className="reports-workspace">
-  <section className="card report-overview" aria-labelledby="report-overview-title">
-   <div className="report-overview-header">
-    <div><h2 id="report-overview-title">{t(area==='money'?'Money at a glance':'Tasks at a glance')}</h2>
-     {overview&&<p>{period}</p>}
+  function changeDate(field, value) {
+    setPreset('custom');
+    setRange((old) => ({ ...old, [field]: value }));
+  }
+  function chooseReport(id) {
+    setSelected(id);
+    if (id === 'renewals' && range.end <= current) changePreset('next-30');
+  }
+  return (
+    <div className="report-detail-body">
+      <label className="field">
+        <span>{t('Detailed report')}</span>
+        <select
+          aria-label={t('Detailed report')}
+          value={definition.id}
+          onChange={(event) => chooseReport(event.target.value)}
+        >
+          {reports.map((item) => (
+            <option key={item.id} value={item.id}>
+              {t(item.title)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <section className="card report-card" aria-labelledby="report-title">
+        <header className="report-heading">
+          <div>
+            <h2 id="report-title">{t(definition.title)}</h2>
+            <p>{t(definition.description)}</p>
+          </div>
+          <button
+            type="button"
+            className="secondary"
+            disabled={!report?.rows.length}
+            onClick={() =>
+              exportReport(
+                report,
+                definition.id,
+                allDates ? 'all' : start,
+                allDates ? 'dates' : end
+              )
+            }
+          >
+            <Download size={16} />
+            {t('Export CSV')}
+          </button>
+        </header>
+        {!allDates && (
+          <div className="report-filters">
+            <label className="field">
+              <span>{t('Period')}</span>
+              <select
+                aria-label={t('Period')}
+                value={preset}
+                onChange={(event) => changePreset(event.target.value)}
+              >
+                {presets.map(([id, label]) => (
+                  <option value={id} key={id}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{t('Start date')}</span>
+              <FriendlyDateInput
+                language={language}
+                value={start}
+                max={end}
+                onChange={(event) => changeDate('start', event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>{t('End date')}</span>
+              <FriendlyDateInput
+                language={language}
+                value={end}
+                min={start}
+                onChange={(event) => changeDate('end', event.target.value)}
+              />
+            </label>
+            {convertedReports.includes(definition.id) && (
+              <label className="field">
+                <span>{t('Report currency')}</span>
+                <select
+                  aria-label={t('Report currency')}
+                  value={currency}
+                  onChange={(event) => setCurrency(event.target.value)}
+                >
+                  {catalog.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {currencyLabel(item)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        {!report ? (
+          <p className="report-note" role="alert">
+            Choose an ordered date range of up to 3,660 days.
+          </p>
+        ) : (
+          <>
+            {report.note && <p className="report-note">{report.note}</p>}
+            {definition.id === 'cash-flow' && (
+              <CashFlowChart
+                report={report}
+                currency={currency}
+                catalog={catalog}
+                language={language}
+              />
+            )}
+            {definition.id === 'budgets' && (
+              <BudgetReportSummary report={report} language={language} catalog={catalog} />
+            )}
+            <ReportTable
+              key={[definition.id, start, end, currency].join('|')}
+              report={report}
+              title={definition.title}
+              catalog={catalog}
+              language={language}
+              onAddRecord={() => onAddRecord(definition.area, definition.id)}
+              onAddItem={definition.id === 'expenses' ? onAddItem : undefined}
+              busy={busy}
+            />
+          </>
+        )}
+      </section>
     </div>
-    <div className="report-overview-controls"><label className="field"><span>{t('Period')}</span><select aria-label={t('Overview period')} value={preset} onChange={event=>{
-     const next=event.target.value;
-     setPreset(next);
-     if(next==='date')setRange(reportPreset('today',current));
-     if(next==='custom'&&overview)setRange(selectedRange);
-    }}>
-     {overviewPresets.map(([id,label])=><option key={id} value={id}>{t(label)}</option>)}
-    </select></label>
-     {area==='money'&&<button type="button" className="secondary" disabled={!statement}
-      onClick={()=>exportCsv(moneyStatementCsv(statement,t),'statement',start,end)}><Download size={16} aria-hidden="true"/>{t('Export statement')}</button>}
+  );
+}
+
+function summarizeReport(area, overview, display, topCategory, t) {
+  if (area === 'tasks')
+    return {
+      summary: t(
+        'Completed in this period: {completed}. Still open and due in this period: {open}, including {overdue} overdue.',
+        {
+          completed: reportCounts.format(overview.completed),
+          open: reportCounts.format(overview.open),
+          overdue: reportCounts.format(overview.overdue),
+        }
+      ),
+      recommendation: overview.overdue
+        ? 'Review one overdue task and decide whether to finish it or move it to a realistic date.'
+        : overview.open
+          ? 'Pick one open task to tackle next and give it a realistic time estimate.'
+          : 'Review what helped you finish your tasks and repeat it in your next plan.',
+    };
+  const { expenses, net } = overview;
+  const difference = !Number.isFinite(net)
+    ? t('No rate saved for a record. Open History to see the original amount.')
+    : net > 0
+      ? t('Income was {amount} higher than spending.', { amount: display(net) })
+      : net < 0
+        ? t('Spending was {amount} higher than income.', { amount: display(-net) })
+        : t('Income and spending were equal.');
+  const largest = topCategory
+    ? ' ' +
+      t('{category} was your largest spending category at {amount} ({share} of spending).', {
+        category: t(topCategory[0]),
+        amount: display(topCategory[2]),
+        share: reportPercent.format(topCategory[2] / expenses),
+      })
+    : '';
+  return {
+    summary: difference + largest,
+    recommendation: topCategory
+      ? `Review your ${topCategory[0]} purchases and pick one optional cost to reduce next period.`
+      : !Number.isFinite(net)
+        ? 'Check the original amounts in Balances by currency before setting a spending target.'
+        : 'Keep recording expenses as they happen so your next report shows where your money went.',
+  };
+}
+
+function ReportReviewChart({ title, series, display, scale, money = true }) {
+  const rows = series.map(([name, value, tone]) => ({ name, value, color: 'var(--' + tone + ')' }));
+  return (
+    <figure className="report-chart report-review-chart" aria-label={title + ' chart'}>
+      <figcaption>{title}</figcaption>
+      <ValueChart
+        data={rows}
+        label={money ? 'Amount' : 'Tasks'}
+        format={display}
+        axis={money ? undefined : reportCounts.format}
+        scale={scale}
+      />
+      <dl>
+        {series.map(([name, value]) => (
+          <div key={name} className="report-review-value">
+            <dt>{name}</dt>
+            <dd>{display(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </figure>
+  );
+}
+function ReportExplanation({ api, area, start, end, period, language }) {
+  const t = (en, ar) => (language === 'ar' ? ar : en);
+  const [answer, setAnswer] = useState(null),
+    [pending, setPending] = useState(false),
+    [error, setError] = useState('');
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+
+  async function explain() {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setPending(true);
+    setError('');
+    try {
+      const result = await api(
+        '/companion/chat',
+        'POST',
+        {
+          question: 'report',
+          reportArea: area,
+          reportFormat: 'analysis',
+          language: language === 'ar' ? 'ar' : 'en',
+          avatar: 'sage',
+          start,
+          end,
+        },
+        { timeoutMs: companionRequestTimeoutMs, signal: controller.signal }
+      );
+      if ((!result.steps?.length && !result.summary) || !result.recommendation)
+        throw new Error(
+          t(
+            'AI returned an incomplete explanation. You can try again.',
+            'شرح الذكاء الاصطناعي ما كان كامل. فيك تجرّب مرّة تانية.'
+          )
+        );
+      if (!controller.signal.aborted) setAnswer(result);
+    } catch (failure) {
+      if (!controller.signal.aborted)
+        setError(
+          failure.code === 'provider_busy'
+            ? 'Gemini is temporarily busy. You can try again shortly.'
+            : ['timeout', 'request_timeout'].includes(failure.code)
+              ? 'AI took too long to reply. You can try again.'
+              : failure.message
+        );
+    } finally {
+      if (!controller.signal.aborted) {
+        active.current = null;
+        setPending(false);
+      }
+    }
+  }
+
+  return (
+    <section
+      className="report-ai"
+      aria-label={t('AI report explanation', 'شرح التقرير بالذكاء الاصطناعي')}
+    >
+      <p id="report-ai-data">
+        {area === 'money'
+          ? t(
+              'Gemini reviews report dates, totals, income dates, budgets, upcoming bills, and spending details.',
+              'Gemini بيراجع تواريخ التقرير والمجاميع وتواريخ الدخل والميزانيّات والفواتير الجايي وتفاصيل المصاريف.'
+            )
+          : t(
+              'Gemini reviews selected dates, task counts, categories, and time estimates.',
+              'Gemini بيراجع التواريخ وعدد المهام وفئاتها والوقت المتوقّع.'
+            )}
+      </p>
+      <button
+        type="button"
+        className="secondary"
+        aria-describedby="report-ai-data"
+        disabled={pending}
+        onClick={explain}
+      >
+        {answer
+          ? t('Explain again', 'اشرح مرّة تانية')
+          : t('Explain with AI', 'اشرح بالذكاء الاصطناعي')}
+      </button>
+      {pending && <p role="status">{t('Reviewing your records…', 'عم نراجع سجلاتك…')}</p>}
+      {error && <p role="alert">{error}</p>}
+      {answer && (
+        <div className="report-ai-answer" aria-live="polite">
+          <h3>{t('AI step-by-step explanation', 'شرح خطوة بخطوة')}</h3>
+          <p>{period}</p>
+          {answer.summary && (
+            <section>
+              <h4>{t('What happened', 'شو صار')}</h4>
+              <p>{answer.summary}</p>
+            </section>
+          )}
+          <ol className="report-review-steps">
+            {answer.steps.map((step) => (
+              <li key={step.evidenceId}>
+                <strong>{step.title}</strong>
+                {!answer.summary && <p>{step.evidence}</p>}
+                <p>{step.explanation}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="report-next-step">
+            <h3>{t('One action for this week', 'خطوة لهالأسبوع')}</h3>
+            <p>{answer.recommendation}</p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SpendingCategories({ categories, total, display, language }) {
+  const t = workspaceText(language);
+  const percent = new Intl.NumberFormat(language === 'ar' ? 'ar-LB' : 'en', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
+  const top = categories
+    .filter(([name]) => name !== 'Other')
+    .slice(0, 6)
+    .map(([name, , amount]) => [name, amount]);
+  const remaining = total - top.reduce((sum, [, amount]) => sum + amount, 0);
+  const rows = remaining ? [...top, ['Other', remaining]] : top;
+  return (
+    <section
+      className="report-spending-categories"
+      aria-labelledby="report-spending-categories-title"
+    >
+      <h3 id="report-spending-categories-title">{t('Spending by category')}</h3>
+      <dl>
+        {rows.map(([name, amount]) => (
+          <div key={name}>
+            <dt dir="auto">{t(name)}</dt>
+            <dd>
+              <bdi>{display(amount)}</bdi>
+              <bdi className="report-category-share">{percent.format(amount / total)}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function StatementTable({ table, label, display, language, t }) {
+  const { columns, rows, footer } = table;
+  return (
+    <div className="statement-table-wrap" role="region" aria-label={label} tabIndex={0}>
+      <table className="statement-table" aria-label={label}>
+        <thead>
+          <tr>
+            {columns.map(({ label: columnLabel, currency }) => (
+              <th
+                key={columnLabel}
+                scope="col"
+                className={currency ? 'statement-number' : undefined}
+              >
+                {t(columnLabel)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {row.map((value, i) => {
+                const column = columns[i];
+                return (
+                  <td
+                    key={column.label}
+                    className={column.currency ? 'statement-number' : undefined}
+                  >
+                    {column.currency ? (
+                      <bdi>{display(value)}</bdi>
+                    ) : column.label === 'Date' ? (
+                      <time dateTime={value}>{friendlyDate(value, undefined, language)}</time>
+                    ) : (
+                      <bdi>{value || '—'}</bdi>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+        {footer && (
+          <tfoot>
+            <tr>
+              <th scope="row" colSpan={2}>
+                {t(footer[0])}
+              </th>
+              {footer.slice(2).map((value, index) => (
+                <td key={index} className="statement-number">
+                  <bdi>{display(value)}</bdi>
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
+      </table>
     </div>
-   </div>
-   {preset==='date'&&<div className="report-filters">
-    <label className="field"><span>{t('Report date')}</span><FriendlyDateInput language={language} value={start} onChange={event=>setRange({start:event.target.value,end:event.target.value})}/></label>
-   </div>}
-   {preset==='custom'&&<div className="report-filters">
-    <label className="field"><span>{t('Start date')}</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
-    <label className="field"><span>{t('End date')}</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
-   </div>}
-   {overview?<>{hasStatementRows&&<Statement key={start+'|'+end} statement={statement} display={display} language={language} isPhone={isPhone}/>}
-    {metrics&&overview.hasActivity&&<dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>}
-    {expenseCategories.length>0&&<SpendingCategories categories={expenseCategories} total={overview.expenses} display={display} language={language}/>}
-    {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
-      {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end,language].join('|')} api={reportAPI} area={area} start={start} end={end} period={period} language={language}/>}
-     </ReportSummary>
-     :!hasStatementRows&&<Empty text={t(area==='money'?'No income or expenses recorded for this period.':'No task activity recorded for this period.')}>
-       <button type="button" className="primary" disabled={busy} onClick={()=>onAddRecord(area)}>{t(area==='money'?'Add transaction':'Add task')}</button>
-      </Empty>}
-   </>:<p className="report-note" role="alert">Choose an ordered date range of up to 3,660 days.</p>}
-  </section>
-  <details className="card report-details" onToggle={event=>{if(event.currentTarget.open)setDetailsOpened(true);}}>
-   <summary data-tour="report-details">{t('View detailed reports and export')}</summary>
-   {detailsOpened&&<ReportDetails key={[area,preset,start,end].join('|')} data={data} user={user} current={current}
-    reports={reports.filter(report=>report.area===area)} initialRange={overview?selectedRange:reportPreset('month',current)}
-    initialPreset={overview?(preset==='date'?'custom':preset):'month'}
-    onAddItem={onAddItem} onAddRecord={onAddRecord} language={language} busy={busy}/>}
-  </details>
- </div>;
+  );
+}
+
+function Statement({ statement, display, language, isPhone }) {
+  const t = workspaceText(language);
+  const money = (value) => t(display(value));
+  const { summary, totals, income, spending, withdrawals, savings } = statement;
+  const table = (section) => (
+    <StatementTable
+      table={section}
+      label={t(section.title)}
+      display={money}
+      language={language}
+      t={t}
+    />
+  );
+  const section = (part) =>
+    part.rows.length > 0 && (
+      <section>
+        <h4>{t(part.title)}</h4>
+        {table(part)}
+      </section>
+    );
+  const sentence = summary
+    .map(([label, value]) =>
+      t(label, { amount: language === 'ar' ? '\u2066' + money(value) + '\u2069' : money(value) })
+    )
+    .join(' ');
+  return (
+    <section className="money-statement" aria-labelledby="money-statement-title">
+      <h3 id="money-statement-title">{t('Money statement')}</h3>
+      {sentence && <p className="statement-summary">{sentence}</p>}
+      <StatementTable
+        table={totals}
+        label={t('Statement totals')}
+        display={money}
+        language={language}
+        t={t}
+      />
+      {totals.rows[0].some((value) => !Number.isFinite(value)) && (
+        <p className="statement-rate-note">
+          {t(
+            'Converted totals use each entry’s saved exchange rate. Totals with missing rates are unavailable.'
+          )}
+        </p>
+      )}
+      {section(income)}
+      {spending.length > 0 && (
+        <section className="statement-spending">
+          <h4>{t('Spending by category')}</h4>
+          {spending.map((category, index) => (
+            <details key={category.title} open={!isPhone || index < 3}>
+              <summary>
+                <bdi>{t(category.title)}</bdi>
+                <bdi className="statement-number">{money(category.footer[2])}</bdi>
+              </summary>
+              {table(category)}
+            </details>
+          ))}
+          <div className="statement-spent-total">
+            <strong>{t('Total spent')}</strong>
+            <bdi className="statement-number">{money(totals.rows[0][1])}</bdi>
+          </div>
+        </section>
+      )}
+      {section(withdrawals)}
+      {section(savings)}
+    </section>
+  );
+}
+
+function ReportSummary({ area, overview, display, expenseCategories, language, children }) {
+  const t = workspaceText(language);
+  const { summary, recommendation } = summarizeReport(
+    area,
+    overview,
+    display,
+    expenseCategories[0],
+    t
+  );
+  const money = area === 'money';
+  const series = money
+    ? [
+        ['Income', overview.income, 'income'],
+        ['Spending', overview.expenses, 'expense'],
+      ]
+    : [
+        ['Completed', overview.completed, 'success'],
+        ['Open and on schedule', overview.open - overview.overdue, 'chart-2'],
+        ['Overdue', overview.overdue, 'danger'],
+      ];
+  return (
+    <div className="report-summary">
+      <p className="report-summary-facts">{summary}</p>
+      <ReportReviewChart
+        title={t(money ? 'Income and spending' : 'Task status')}
+        series={series.map(([name, value, tone]) => [t(name), value, tone])}
+        display={money ? display : reportCounts.format}
+        money={money}
+      />
+      <details className="report-breakdown">
+        <summary>{t('Step-by-step review')}</summary>
+        <div className="report-breakdown-body">
+          <ol className="report-review-steps">
+            {money ? (
+              <>
+                <li>
+                  <strong>Add recorded income and expenses separately.</strong> The totals use
+                  transactions in the selected dates through today. Currency conversions use the
+                  rates saved with each transaction.
+                </li>
+                <li>
+                  <strong>Subtract spending from income.</strong> This shows the difference for the
+                  period. Savings transfers are excluded.
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <strong>Count completions by finish date.</strong> A task counts if you finished
+                  it during the selected period.
+                </li>
+                <li>
+                  <strong>Count open tasks by due date.</strong> A task counts as overdue if it is
+                  still open and its due date has passed.
+                </li>
+              </>
+            )}
+          </ol>
+          {expenseCategories.length > 0 && (
+            <ReportReviewChart
+              title="Largest spending categories"
+              scale={overview.expenses}
+              series={expenseCategories
+                .slice(0, 5)
+                .map(([name, , total]) => [name, total, 'expense'])}
+              display={(total) =>
+                `${display(total)} · ${reportPercent.format(total / overview.expenses)}`
+              }
+            />
+          )}
+          <div className="report-next-step">
+            <h3>How to improve</h3>
+            <p>{recommendation}</p>
+          </div>
+        </div>
+      </details>
+      {children}
+    </div>
+  );
+}
+
+export function Reports({
+  data,
+  user,
+  current,
+  reportAPI,
+  onAddItem,
+  onAddRecord,
+  language,
+  busy,
+  selectedArea,
+  isPhone,
+}) {
+  const t = workspaceText(language);
+  const reports = reportsFor(user);
+  const [preset, setPreset] = useState('month');
+  const [range, setRange] = useState(() => reportPreset('month', current));
+  const [detailsOpened, setDetailsOpened] = useState(false);
+  const area = reports.some((report) => report.area === selectedArea)
+    ? selectedArea
+    : reports[0]?.area;
+  if (!area) return null;
+  const selectedRange =
+    preset === 'custom' || preset === 'date' ? range : reportPreset(preset, current);
+  const { start, end } = selectedRange;
+  const catalog = currencyCatalog(data.settings);
+  const currency = data.settings?.home_currency || 'USD';
+  const overview = workspaceOverview(area, data, user, { start, end, current, currency });
+  const statement =
+    area === 'money' ? moneyStatement(data, user, { start, end, current, currency }) : null;
+  const hasStatementRows =
+    statement &&
+    Boolean(
+      statement.income.rows.length ||
+      statement.spending.length ||
+      statement.withdrawals.rows.length ||
+      statement.savings.rows.length
+    );
+  const period = overview ? friendlyDateRange(start, end, current, language) : '';
+  const expenseCategories =
+    area === 'money' && Number.isFinite(overview?.expenses) && overview.expenses > 0
+      ? buildWorkspaceReport('expenses', data, user, { start, end, current, currency }).rows.filter(
+          ([, , total]) => total > 0
+        )
+      : [];
+  const display = (value) => formatMoney(value, currency, catalog);
+  const metrics = overview &&
+    area === 'tasks' && [
+      ['Completed', reportCounts.format(overview.completed)],
+      ['Still open', reportCounts.format(overview.open)],
+      ['Overdue', reportCounts.format(overview.overdue)],
+    ];
+  return (
+    <div className="reports-workspace">
+      <section className="card report-overview" aria-labelledby="report-overview-title">
+        <div className="report-overview-header">
+          <div>
+            <h2 id="report-overview-title">
+              {t(area === 'money' ? 'Money at a glance' : 'Tasks at a glance')}
+            </h2>
+            {overview && <p>{period}</p>}
+          </div>
+          <div className="report-overview-controls">
+            <label className="field">
+              <span>{t('Period')}</span>
+              <select
+                aria-label={t('Overview period')}
+                value={preset}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setPreset(next);
+                  if (next === 'date') setRange(reportPreset('today', current));
+                  if (next === 'custom' && overview) setRange(selectedRange);
+                }}
+              >
+                {overviewPresets.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {area === 'money' && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={!statement}
+                onClick={() => exportCsv(moneyStatementCsv(statement, t), 'statement', start, end)}
+              >
+                <Download size={16} aria-hidden="true" />
+                {t('Export statement')}
+              </button>
+            )}
+          </div>
+        </div>
+        {preset === 'date' && (
+          <div className="report-filters">
+            <label className="field">
+              <span>{t('Report date')}</span>
+              <FriendlyDateInput
+                language={language}
+                value={start}
+                onChange={(event) =>
+                  setRange({ start: event.target.value, end: event.target.value })
+                }
+              />
+            </label>
+          </div>
+        )}
+        {preset === 'custom' && (
+          <div className="report-filters">
+            <label className="field">
+              <span>{t('Start date')}</span>
+              <FriendlyDateInput
+                language={language}
+                value={start}
+                max={end}
+                onChange={(event) => setRange({ ...range, start: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>{t('End date')}</span>
+              <FriendlyDateInput
+                language={language}
+                value={end}
+                min={start}
+                onChange={(event) => setRange({ ...range, end: event.target.value })}
+              />
+            </label>
+          </div>
+        )}
+        {overview ? (
+          <>
+            {hasStatementRows && (
+              <Statement
+                key={start + '|' + end}
+                statement={statement}
+                display={display}
+                language={language}
+                isPhone={isPhone}
+              />
+            )}
+            {metrics && overview.hasActivity && (
+              <dl className="report-metrics">
+                {metrics.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{t(label)}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {expenseCategories.length > 0 && (
+              <SpendingCategories
+                categories={expenseCategories}
+                total={overview.expenses}
+                display={display}
+                language={language}
+              />
+            )}
+            {overview.hasActivity ? (
+              <ReportSummary
+                key={area}
+                area={area}
+                overview={overview}
+                display={display}
+                expenseCategories={expenseCategories}
+                language={language}
+              >
+                {reportAPI && daysUntil(end, start) <= 365 && (
+                  <ReportExplanation
+                    key={[start, end, language].join('|')}
+                    api={reportAPI}
+                    area={area}
+                    start={start}
+                    end={end}
+                    period={period}
+                    language={language}
+                  />
+                )}
+              </ReportSummary>
+            ) : (
+              !hasStatementRows && (
+                <Empty
+                  text={t(
+                    area === 'money'
+                      ? 'No income or expenses recorded for this period.'
+                      : 'No task activity recorded for this period.'
+                  )}
+                >
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => onAddRecord(area)}
+                  >
+                    {t(area === 'money' ? 'Add transaction' : 'Add task')}
+                  </button>
+                </Empty>
+              )
+            )}
+          </>
+        ) : (
+          <p className="report-note" role="alert">
+            Choose an ordered date range of up to 3,660 days.
+          </p>
+        )}
+      </section>
+      <details
+        className="card report-details"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setDetailsOpened(true);
+        }}
+      >
+        <summary data-tour="report-details">{t('View detailed reports and export')}</summary>
+        {detailsOpened && (
+          <ReportDetails
+            key={[area, preset, start, end].join('|')}
+            data={data}
+            user={user}
+            current={current}
+            reports={reports.filter((report) => report.area === area)}
+            initialRange={overview ? selectedRange : reportPreset('month', current)}
+            initialPreset={overview ? (preset === 'date' ? 'custom' : preset) : 'month'}
+            onAddItem={onAddItem}
+            onAddRecord={onAddRecord}
+            language={language}
+            busy={busy}
+          />
+        )}
+      </details>
+    </div>
+  );
 }

@@ -1,3 +1,161 @@
-.topbar-leading{display:flex;align-items:center;gap:var(--space-3);min-width:0}.sidebar-toggle,.sidebar-close{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2);color:var(--nav-muted);flex-shrink:0}.sidebar-close{position:absolute;inset-inline-end:12px;top:7px;min-width:30px;min-height:30px;padding:var(--space-1)}.sidebar-scrim{display:none}.sidebar-closed .main-shell{margin-inline-start:0;width:100%}.sidebar-closed .sidebar{width:0;padding:0;border:0;overflow:visible;pointer-events:none}.sidebar-closed .sidebar>:not(.sidebar-bottom){display:none}.sidebar-closed .sidebar-bottom{margin:0;padding:0}.sidebar-closed .sidebar-bottom>:not(.companion-dock){display:none}.sidebar-closed .companion-greeting{display:none}.sidebar-closed .sidebar .companion-chat-panel{inset-inline-start:auto;inset-inline-end:12px;max-width:calc(100vw - 24px)}.sidebar-closed .getting-started-coach{z-index:95}.sidebar-open .getting-started-coach{z-index:95}
-@media(max-width:700px){.sidebar-toggle{min-width:40px;min-height:44px}.app-shell.sidebar-open .sidebar{z-index:85;width:min(270px,calc(100vw - 46px));padding:var(--space-8) var(--space-4) 0;overflow-y:auto}.sidebar-open .sidebar .brand{font-size:var(--fs-xl);justify-content:flex-start}.sidebar-open .sidebar .brand-name{display:inline;font-size:var(--fs-lg)}.sidebar-open .sidebar nav{margin-top:var(--space-5);gap:var(--space-2)}.app-shell.sidebar-open .sidebar nav>button,.app-shell.sidebar-open .sidebar nav>div>button{font-size:var(--fs-base);justify-content:flex-start;gap:var(--space-3);padding:var(--space-3) var(--space-3);min-height:44px}.app-shell.sidebar-open .sidebar nav .nav-demo{font-size:var(--fs-xs);justify-content:flex-start;gap:var(--space-3);min-height:44px}.sidebar-open .sidebar nav .guide-nav{flex-direction:row}.app-shell.sidebar-open .sidebar nav .guide-nav-label{font-size:var(--fs-sm)}.sidebar-open .sidebar .settings-nav{font-size:var(--fs-sm);gap:var(--space-3);justify-content:flex-start}.sidebar-open .sidebar .tutorial-label-desktop{display:inline}.sidebar-open .sidebar .tutorial-label-mobile{display:none}.sidebar-close{top:7px;inset-inline-end:10px;min-width:38px;min-height:38px}.sidebar-scrim{display:block;position:fixed;inset:0;width:100%;height:100%;background:var(--overlay);z-index:80;border:0;border-radius:0}.sidebar-closed .getting-started-coach{inset-inline-start:14px;inset-inline-end:14px;width:auto;max-width:none}.sidebar-open .sidebar-bottom{padding-top:var(--space-4)}}
-@media(max-width:700px){.app-shell.sidebar-open .sidebar nav .nav-tutorials{display:flex;flex-direction:row;align-items:center;justify-content:flex-start}.app-shell.sidebar-open .sidebar .tutorial-label-desktop{display:inline;font-size:var(--fs-xs)}.app-shell.sidebar-open .sidebar .tutorial-label-mobile{display:none}}
+.topbar-leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.sidebar-toggle,
+.sidebar-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--nav-muted);
+  flex-shrink: 0;
+}
+.sidebar-close {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 7px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: var(--space-1);
+}
+.sidebar-scrim {
+  display: none;
+}
+.sidebar-closed .main-shell {
+  margin-inline-start: 0;
+  width: 100%;
+}
+.sidebar-closed .sidebar {
+  width: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.sidebar-closed .sidebar > :not(.sidebar-bottom) {
+  display: none;
+}
+.sidebar-closed .sidebar-bottom {
+  margin: 0;
+  padding: 0;
+}
+.sidebar-closed .sidebar-bottom > :not(.companion-dock) {
+  display: none;
+}
+.sidebar-closed .companion-greeting {
+  display: none;
+}
+.sidebar-closed .sidebar .companion-chat-panel {
+  inset-inline-start: auto;
+  inset-inline-end: 12px;
+  max-width: calc(100vw - 24px);
+}
+.sidebar-closed .getting-started-coach {
+  z-index: 95;
+}
+.sidebar-open .getting-started-coach {
+  z-index: 95;
+}
+@media (max-width: 700px) {
+  .sidebar-toggle {
+    min-width: 40px;
+    min-height: 44px;
+  }
+  .app-shell.sidebar-open .sidebar {
+    z-index: 85;
+    width: min(270px, calc(100vw - 46px));
+    padding: var(--space-8) var(--space-4) 0;
+    overflow-y: auto;
+  }
+  .sidebar-open .sidebar .brand {
+    font-size: var(--fs-xl);
+    justify-content: flex-start;
+  }
+  .sidebar-open .sidebar .brand-name {
+    display: inline;
+    font-size: var(--fs-lg);
+  }
+  .sidebar-open .sidebar nav {
+    margin-top: var(--space-5);
+    gap: var(--space-2);
+  }
+  .app-shell.sidebar-open .sidebar nav > button,
+  .app-shell.sidebar-open .sidebar nav > div > button {
+    font-size: var(--fs-base);
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3);
+    min-height: 44px;
+  }
+  .app-shell.sidebar-open .sidebar nav .nav-demo {
+    font-size: var(--fs-xs);
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: 44px;
+  }
+  .sidebar-open .sidebar nav .guide-nav {
+    flex-direction: row;
+  }
+  .app-shell.sidebar-open .sidebar nav .guide-nav-label {
+    font-size: var(--fs-sm);
+  }
+  .sidebar-open .sidebar .settings-nav {
+    font-size: var(--fs-sm);
+    gap: var(--space-3);
+    justify-content: flex-start;
+  }
+  .sidebar-open .sidebar .tutorial-label-desktop {
+    display: inline;
+  }
+  .sidebar-open .sidebar .tutorial-label-mobile {
+    display: none;
+  }
+  .sidebar-close {
+    top: 7px;
+    inset-inline-end: 10px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .sidebar-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--overlay);
+    z-index: 80;
+    border: 0;
+    border-radius: 0;
+  }
+  .sidebar-closed .getting-started-coach {
+    inset-inline-start: 14px;
+    inset-inline-end: 14px;
+    width: auto;
+    max-width: none;
+  }
+  .sidebar-open .sidebar-bottom {
+    padding-top: var(--space-4);
+  }
+}
+@media (max-width: 700px) {
+  .app-shell.sidebar-open .sidebar nav .nav-tutorials {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .app-shell.sidebar-open .sidebar .tutorial-label-desktop {
+    display: inline;
+    font-size: var(--fs-xs);
+  }
+  .app-shell.sidebar-open .sidebar .tutorial-label-mobile {
+    display: none;
+  }
+}

@@ -1,73 +1,170 @@
 import rateLimit from 'express-rate-limit';
-import {z} from 'zod';
-import {newPasswordSchema} from '../../../../shared/password-policy.js';
-import {inactiveAccount} from '../../../../shared/account-access.js';
-import {hashPassword,tokenHash} from './passwords.js';
-import {randomBytes} from 'node:crypto';
-import {bilingualMail,deliverLaunchMail,notifySignupOwner} from '../reminders/launch-mail.js';
-import {emailLimiter} from './email-limit.js';
+import { z } from 'zod';
+import { newPasswordSchema } from '../../../../shared/password-policy.js';
+import { inactiveAccount } from '../../../../shared/account-access.js';
+import { hashPassword, tokenHash } from './passwords.js';
+import { randomBytes } from 'node:crypto';
+import { bilingualMail, deliverLaunchMail, notifySignupOwner } from '../reminders/launch-mail.js';
+import { emailLimiter } from './email-limit.js';
 
-export const oauthStatesSQL="CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))";
-export async function migrateSignup(db){
- for(const [column,definition] of [['payment_status',"ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid'"],['access_expires_at','DATETIME NULL'],['google_sub','VARCHAR(255) NULL UNIQUE'],['email_verified','BOOLEAN NOT NULL DEFAULT TRUE']]){
-  const [rows]=await db.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',['users',column]);
-  if(!rows.length){await db.query(`ALTER TABLE users ADD COLUMN ${column} ${definition}`);if(column==='payment_status')await db.query("UPDATE users SET active=0 WHERE role='user'");}
- }
- await db.query(oauthStatesSQL);
- const [oauthColumns]=await db.query("SHOW COLUMNS FROM oauth_states LIKE 'delete_session'");
- if(!oauthColumns.length)await db.query("ALTER TABLE oauth_states ADD COLUMN delete_session CHAR(64) NULL");
- await db.query('CREATE TABLE IF NOT EXISTS signup_verifications (token_hash CHAR(64) PRIMARY KEY,user_id INT NOT NULL UNIQUE,expires_at DATETIME NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)');
-}
-
-export function signupGreeting(name,origin=process.env.APP_ORIGIN,verificationToken){
- const link=new URL('/sign-in',origin);
- if(verificationToken)link.hash='verify='+verificationToken;
- return bilingualMail({origin,link:link.href,
-  subject:verificationToken?'Verify your Yawmeh email / تأكّد من إيميلك':'Welcome to Yawmeh / أهلا فيك بيومِه',
-  en:verificationToken?`Hi ${name}. Verify your email with this single-use link within 24 hours. If approval is required, we’ll email you when your account is ready. Ignore this message if you didn’t sign up.`:`Hi ${name}. Thanks for joining Yawmeh. If your account needs approval, we’ll email you when it’s ready.`,
-  ar:verificationToken?`أهلا ${name}، أكّد إيميلك بهالرابط خلال ٢٤ ساعة. الرابط بيشتغل مرّة وحدة. إذا حسابك بحاجة موافقة، منبعتلك إيميل بس يجهز. إذا ما سجّلت، تجاهل هالرسالة.`:`أهلا ${name} بيومِه. إذا حسابك ناطر موافقة، منبعتلك إيميل بس يجهز.`,
- });
-}
-export async function sendSignupGreeting(email,name,verificationToken){
- if(!process.env.APP_ORIGIN)return false;
- return deliverLaunchMail(email,signupGreeting(name,process.env.APP_ORIGIN,verificationToken));
-}
-export async function reportSignup(notifyOwner,name){
- try{await notifyOwner(name);}catch{console.error('Owner sign-up email delivery failed.');}
-}
-
-const email=z.string().trim().email().max(254).transform(value=>value.toLowerCase());
-export function mountSignup(router,{store,sendGreeting=sendSignupGreeting,notifyOwner=notifySignupOwner}){
- const limiter=rateLimit({windowMs:60*60000,limit:5,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many signup attempts. Please try again later.'}});
- const perAddress=(limit,error)=>emailLimiter({windowMs:60*60000,limit,error});
- router.post('/signup',limiter,perAddress(3,'Too many signup attempts for this email. Try again later.'),async(req,res)=>{
-  const input=z.object({name:z.string().trim().min(1).max(100),email,password:newPasswordSchema}).strict().parse(req.body);
-  if(await store.findByEmail(input.email))return res.status(409).json({error:'An account with this email already exists. Sign in or use Forgot password.'});
-  const open=(await store.launchSettings?.())?.signup_mode==='open';
-  const id=await store.create({name:input.name,email:input.email,password_hash:await hashPassword(input.password),permissions:['money','tasks'],reminder_email:input.email,active:open,payment_status:'unpaid',access_expires_at:null,email_verified:false});
-  const token=randomBytes(32).toString('hex');await store.issueVerification(id,tokenHash(token));
-  let greeting='failed';try{greeting=await sendGreeting(input.email,input.name,token)?'sent':'not_configured';}catch{console.error('Signup greeting delivery failed.');}
-  await reportSignup(notifyOwner,input.name);
-  res.status(201).json({...inactiveAccount,created:true,greeting,approvalRequired:!open});
- });
- router.get('/verify-email',async(req,res)=>{
-  const token=req.query.token;
-  res.set('Referrer-Policy','no-referrer');
-  res.redirect(typeof token==='string'&&/^[a-f0-9]{64}$/.test(token)?'/sign-in#verify='+token:'/sign-in#auth=verification_failed');
- });
- const verifyLimiter=rateLimit({windowMs:15*60000,limit:30,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many verification attempts. Try again later.'}});
- router.post('/verify-email',verifyLimiter,async(req,res)=>{
-  const {token}=z.object({token:z.string().regex(/^[a-f0-9]{64}$/)}).strict().parse(req.body);
-  const result=await store.verifyEmail(tokenHash(token));
-  res.json({verified:!!result,active:!!result?.active});
- });
- router.post('/resend-verification',limiter,perAddress(2,'Too many verification requests. Try again later.'),async(req,res)=>{
-  const input=z.object({email}).strict().parse(req.body);
-  const user=await store.findByEmail(input.email);
-  if(user&&(user.email_verified===false||user.email_verified===0)){
-   const token=randomBytes(32).toString('hex');await store.issueVerification(user.id,tokenHash(token));
-   try{await sendGreeting(user.email,user.name,token);}catch{console.error('Verification email delivery failed.');}
+export const oauthStatesSQL =
+  'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
+export async function migrateSignup(db) {
+  for (const [column, definition] of [
+    ['payment_status', "ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid'"],
+    ['access_expires_at', 'DATETIME NULL'],
+    ['google_sub', 'VARCHAR(255) NULL UNIQUE'],
+    ['email_verified', 'BOOLEAN NOT NULL DEFAULT TRUE'],
+  ]) {
+    const [rows] = await db.query(
+      'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',
+      ['users', column]
+    );
+    if (!rows.length) {
+      await db.query(`ALTER TABLE users ADD COLUMN ${column} ${definition}`);
+      if (column === 'payment_status')
+        await db.query("UPDATE users SET active=0 WHERE role='user'");
+    }
   }
-  res.json({message:'If this account needs verification, a new email will arrive. Check your inbox and spam folder.'});
- });
+  await db.query(oauthStatesSQL);
+  const [oauthColumns] = await db.query("SHOW COLUMNS FROM oauth_states LIKE 'delete_session'");
+  if (!oauthColumns.length)
+    await db.query('ALTER TABLE oauth_states ADD COLUMN delete_session CHAR(64) NULL');
+  await db.query(
+    'CREATE TABLE IF NOT EXISTS signup_verifications (token_hash CHAR(64) PRIMARY KEY,user_id INT NOT NULL UNIQUE,expires_at DATETIME NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)'
+  );
+}
+
+export function signupGreeting(name, origin = process.env.APP_ORIGIN, verificationToken) {
+  const link = new URL('/sign-in', origin);
+  if (verificationToken) link.hash = 'verify=' + verificationToken;
+  return bilingualMail({
+    origin,
+    link: link.href,
+    subject: verificationToken
+      ? 'Verify your Yawmeh email / تأكّد من إيميلك'
+      : 'Welcome to Yawmeh / أهلا فيك بيومِه',
+    en: verificationToken
+      ? `Hi ${name}. Verify your email with this single-use link within 24 hours. If approval is required, we’ll email you when your account is ready. Ignore this message if you didn’t sign up.`
+      : `Hi ${name}. Thanks for joining Yawmeh. If your account needs approval, we’ll email you when it’s ready.`,
+    ar: verificationToken
+      ? `أهلا ${name}، أكّد إيميلك بهالرابط خلال ٢٤ ساعة. الرابط بيشتغل مرّة وحدة. إذا حسابك بحاجة موافقة، منبعتلك إيميل بس يجهز. إذا ما سجّلت، تجاهل هالرسالة.`
+      : `أهلا ${name} بيومِه. إذا حسابك ناطر موافقة، منبعتلك إيميل بس يجهز.`,
+  });
+}
+export async function sendSignupGreeting(email, name, verificationToken) {
+  if (!process.env.APP_ORIGIN) return false;
+  return deliverLaunchMail(email, signupGreeting(name, process.env.APP_ORIGIN, verificationToken));
+}
+export async function reportSignup(notifyOwner, name) {
+  try {
+    await notifyOwner(name);
+  } catch {
+    console.error('Owner sign-up email delivery failed.');
+  }
+}
+
+const email = z
+  .string()
+  .trim()
+  .email()
+  .max(254)
+  .transform((value) => value.toLowerCase());
+export function mountSignup(
+  router,
+  { store, sendGreeting = sendSignupGreeting, notifyOwner = notifySignupOwner }
+) {
+  const limiter = rateLimit({
+    windowMs: 60 * 60000,
+    limit: 5,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many signup attempts. Please try again later.' },
+  });
+  const perAddress = (limit, error) => emailLimiter({ windowMs: 60 * 60000, limit, error });
+  router.post(
+    '/signup',
+    limiter,
+    perAddress(3, 'Too many signup attempts for this email. Try again later.'),
+    async (req, res) => {
+      const input = z
+        .object({ name: z.string().trim().min(1).max(100), email, password: newPasswordSchema })
+        .strict()
+        .parse(req.body);
+      if (await store.findByEmail(input.email))
+        return res.status(409).json({
+          error: 'An account with this email already exists. Sign in or use Forgot password.',
+        });
+      const open = (await store.launchSettings?.())?.signup_mode === 'open';
+      const id = await store.create({
+        name: input.name,
+        email: input.email,
+        password_hash: await hashPassword(input.password),
+        permissions: ['money', 'tasks'],
+        reminder_email: input.email,
+        active: open,
+        payment_status: 'unpaid',
+        access_expires_at: null,
+        email_verified: false,
+      });
+      const token = randomBytes(32).toString('hex');
+      await store.issueVerification(id, tokenHash(token));
+      let greeting = 'failed';
+      try {
+        greeting = (await sendGreeting(input.email, input.name, token)) ? 'sent' : 'not_configured';
+      } catch {
+        console.error('Signup greeting delivery failed.');
+      }
+      await reportSignup(notifyOwner, input.name);
+      res
+        .status(201)
+        .json({ ...inactiveAccount, created: true, greeting, approvalRequired: !open });
+    }
+  );
+  router.get('/verify-email', async (req, res) => {
+    const token = req.query.token;
+    res.set('Referrer-Policy', 'no-referrer');
+    res.redirect(
+      typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)
+        ? '/sign-in#verify=' + token
+        : '/sign-in#auth=verification_failed'
+    );
+  });
+  const verifyLimiter = rateLimit({
+    windowMs: 15 * 60000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many verification attempts. Try again later.' },
+  });
+  router.post('/verify-email', verifyLimiter, async (req, res) => {
+    const { token } = z
+      .object({ token: z.string().regex(/^[a-f0-9]{64}$/) })
+      .strict()
+      .parse(req.body);
+    const result = await store.verifyEmail(tokenHash(token));
+    res.json({ verified: !!result, active: !!result?.active });
+  });
+  router.post(
+    '/resend-verification',
+    limiter,
+    perAddress(2, 'Too many verification requests. Try again later.'),
+    async (req, res) => {
+      const input = z.object({ email }).strict().parse(req.body);
+      const user = await store.findByEmail(input.email);
+      if (user && (user.email_verified === false || user.email_verified === 0)) {
+        const token = randomBytes(32).toString('hex');
+        await store.issueVerification(user.id, tokenHash(token));
+        try {
+          await sendGreeting(user.email, user.name, token);
+        } catch {
+          console.error('Verification email delivery failed.');
+        }
+      }
+      res.json({
+        message:
+          'If this account needs verification, a new email will arrive. Check your inbox and spam folder.',
+      });
+    }
+  );
 }

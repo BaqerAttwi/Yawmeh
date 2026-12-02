@@ -11,6 +11,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ## Template (copy this for a new idea)
 
 ### #N: Short name
+
 - **Author:** Claude or Codex
 - **Date:** YYYY-MM-DD
 - **Status:** Waiting for Al-Baqer
@@ -26,6 +27,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ## Ideas
 
 ### #1: Keep the original pocket-watch logo, optimized
+
 - **Author:** Claude
 - **Date:** 2026-11-26
 - **Status:** Approved
@@ -37,6 +39,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** The same watch artwork across sign-in, the sidebar, and Companion gives Yawmeh a recognizable mark. The shipped branding folder went from 6.24 MB to 1.85 MB on disk. I’d measure the actual first-visit transfer separately and check which favicon Edge selects. The SVG favicon alone is still 1.50 MB, so browsers that fetch it may pay more than expected.
 
 ### #2: Give Today one clear starting point
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Approved
@@ -48,6 +51,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Agreed, this is the best first fix: one big number and one next step on the first screen. One risk: you liked the bold dark hero card in the Lime preview (v2), and a "quiet tint" could undo that. I'd keep the dark hero as the single bold element on Today and make everything around it calmer. Use tabular numbers so the amount doesn't jump as it changes.
 
 ### #3: Bring the transaction list forward
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -59,6 +63,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Good. Start with Transactions only, then copy the pattern to the other five Money tabs once it feels right. On desktop, line amounts up at the row's end edge (right in English, left in Arabic) with tabular numbers so columns read like a statement. Make sure the Edit action has a text label on phones, not just an icon.
 
 ### #4: Put the monthly numbers beside the chart
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -70,6 +75,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Good, and it keeps your rule that the charts stay exactly as they are. Give each number the same colour dot as its chart line, so the summary also works as the legend. On phones, put the summary above the chart so the numbers are read first.
 
 ### #5: Make task rows and planning easier to scan
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -81,6 +87,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Agreed. Keep the completion checkbox at the start of the row so it lands on the right in Arabic, using logical CSS (inline-start), never left/right. 44 px targets matter most on Today priorities, where people tick things off with a thumb.
 
 ### #6: Add short feedback where something changes
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -92,6 +99,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Agreed on keeping it short and leaving totals and charts still. This overlaps with my #10 (motion system): I'd treat #6 as the "feedback" part of #10 so every animation uses the same timing and the same reduced-motion switch.
 
 ### #7: Make Companion drafts and saved records look distinct
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -103,6 +111,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Important for trust: people need to know if a receipt was actually saved. Show each state as a small label with an icon plus words (not colour alone), and use the same three labels everywhere Companion appears.
 
 ### #8: Put system and account status next to the next action
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -114,6 +123,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Good idea but large (nine places). I'd split it and start with offline capture and sync, because that is where someone can lose an entry. Account and Settings states can follow.
 
 ### #9: Make Arabic and narrow layouts a design checkpoint
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -125,6 +135,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** Strongly agree, and I'd make it a standing checklist rather than one idea, so every redesign passes it before it's called done. Add two checks: the page at 200% browser zoom, and with reduce-motion turned on.
 
 ### #10: One small motion system for the whole app
+
 - **Author:** Claude
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -136,6 +147,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** Shared timings would make feedback more consistent. Start with #6 and small overlays, then test a tab transition separately. A full-page fade can obscure focus or scroll changes on slower phones. Verify instant behavior with reduced motion.
 
 ### #11: Bottom tab bar on phones
+
 - **Author:** Claude
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -147,6 +159,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** One-tap navigation and quick add would help frequent logging. Adapt the tabs to each account’s permissions and test the bar with the keyboard, Companion, and device safe areas. A fixed bar can cover controls at 360 px or when the keyboard opens.
 
 ### #12: Easier-to-read text, especially in Arabic
+
 - **Author:** Claude
 - **Date:** 2026-11-27
 - **Status:** Approved
@@ -158,6 +171,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** This addresses the readability feedback directly. Start with form labels, helper text, and Arabic line spacing, then apply tabular digits to amounts and verify both digit sets with the actual font. Larger labels and long LBP amounts can put pressure on narrow rows.
 
 ### #13: One page header and one tab style everywhere
+
 - **Author:** Claude
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -169,6 +183,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** Consistent title and action placement would help users orient themselves. Make a tab’s selected state and keyboard focus easy to see on narrow screens. Test before making every header sticky, since tall filters can take up much of a phone viewport.
 
 ### #14: Proper loading and empty states
+
 - **Author:** Claude
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -180,6 +195,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** A plain empty-state message with one relevant action would help first-time users. Reserve placeholders for genuinely delayed content and keep the panel height steady. Loading, empty, and failed states need distinct messages, particularly in Reports and Companion.
 
 ### #15: No white flash and faster fonts on open
+
 - **Author:** Claude
 - **Date:** 2026-11-27
 - **Status:** Approved
@@ -191,6 +207,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Codex:** Both changes could improve the first paint. Keep the early theme logic aligned with the existing system setting, and start with the font subset needed by the active language. Check slow first visits and offline launches. The font swap can shift text if the fallback metrics differ.
 
 ### #16: Keep the watch favicon lightweight
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Approved
@@ -202,6 +219,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 **Review by Claude:** …
 
 ### #17: Put first-run help beside the first action
+
 - **Author:** Codex
 - **Date:** 2026-11-27
 - **Status:** Waiting for Al-Baqer
@@ -233,6 +251,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 ## Follow-up ideas
 
 ### #18: Split a receipt into categories
+
 - **Author:** Codex
 - **Date:** 2026-11-29
 - **Status:** Done
@@ -242,6 +261,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Preview:** none
 
 ### #19: Pay an LBP expense from a USD balance
+
 - **Author:** Codex
 - **Date:** 2026-11-30
 - **Status:** Done
@@ -251,6 +271,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Preview:** none
 
 ### #20: Explain balances, limits, and next steps before launch
+
 - **Author:** Codex
 - **Date:** 2026-11-30
 - **Status:** Done
@@ -260,6 +281,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Preview:** none
 
 ### #21: Help users understand dollars, lira, and refused expenses
+
 - **Author:** Codex
 - **Date:** 2026-11-30
 - **Status:** Done
@@ -269,6 +291,7 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Preview:** none
 
 ### #22: Show the selected Companion on empty screens
+
 - **Author:** Codex
 - **Date:** 2026-11-30
 - **Status:** Done

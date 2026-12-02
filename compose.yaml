@@ -8,11 +8,11 @@ services:
       MYSQL_USER: ${MYSQL_USER:-daywell}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
     ports:
-      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+      - '127.0.0.1:${MYSQL_PORT:-3306}:3306'
     volumes:
       - daywell_mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
       interval: 10s
       timeout: 5s
       retries: 10
