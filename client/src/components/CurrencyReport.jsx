@@ -11,6 +11,7 @@ export function CurrencyReport({language,data,start,end,currency,onCurrency,filt
  const catalog=currencyCatalog(data.settings),codes=[...new Set([...catalog.map(c=>c.code),...data.entries.map(currencyOf)])];
  const [local,setLocal]=useState(data.settings?.home_currency||'USD'),display=currency||local,setDisplay=onCurrency||setLocal;
  const [showChart,setShowChart]=useState(false);
+ if(!data.entries.length)return children??null;
  const all=data.entries.filter(e=>!e.voided_on&&e.date<=end),summary=periodSummary(data,start,end,display),balance=balances(all,display);
  const native=Object.fromEntries(codes.map(c=>[c,{...periodSummary({...data,entries:nativeEntries(data.entries,c)},start,end,c),...balances(nativeEntries(all,c),c)}]));
  const values={...summary,...balance};

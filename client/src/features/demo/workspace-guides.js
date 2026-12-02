@@ -12,7 +12,10 @@ export const guideGroups={
 };
 
 const overview=(overviewTab='checkin',target)=>({page:'overview',overviewTab,target});
-const money=(tab,target)=>({page:'money',tab,target});
+const money=(tab,target)=>({
+ page:'money',tab,target,
+ ...(target==='add-expense'||target==='add-income'?{fallback:'add-first-transaction'}:{}),
+});
 const settings=target=>({page:'settings',target});
 const tasks=target=>({page:'tasks',target});
 const reports={page:'reports',target:'report-details'};

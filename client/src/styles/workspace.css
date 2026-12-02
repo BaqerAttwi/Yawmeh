@@ -487,6 +487,7 @@ dialog form[hidden] {display:none}
 .actionable-empty {display:grid;justify-items:center;gap:var(--space-2)}
 .actionable-empty .button-row {justify-content:center}
 .actionable-empty .empty-character {inline-size:52px;block-size:52px}
+.actionable-empty .empty-watch {inline-size:40px;block-size:40px;object-fit:contain}
 .page-loading .workspace-skeleton {max-inline-size:100%;margin:0}
 .workspace-page-content {view-transition-name:workspace-content}
 ::view-transition-group(root),::view-transition-new(root) {animation:none}

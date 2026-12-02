@@ -44,7 +44,7 @@ function ReportTable({report,title,catalog,onAddItem,onAddRecord,language,busy})
  const count=report.rows.length,lastPage=Math.max(0,Math.ceil(count/pageSize)-1);
  const currentPage=Math.min(page,lastPage),offset=currentPage*pageSize;
  if(!count)return <Empty text={t('No records match this report.')}>
-  <button type="button" className="secondary" disabled={busy} onClick={onAddRecord}>{t('Add a record')}</button>
+  <button type="button" className="primary" disabled={busy} onClick={onAddRecord}>{t('Add a record')}</button>
  </Empty>;
  return <>
   <div className="report-table-wrap" role="region" aria-label={title+' table'} tabIndex={0}>
@@ -335,6 +335,7 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
  const currency=data.settings?.home_currency||'USD';
  const overview=workspaceOverview(area,data,user,{start,end,current,currency});
  const statement=area==='money'?moneyStatement(data,user,{start,end,current,currency}):null;
+ const hasStatementRows=statement&&Boolean(statement.income.rows.length||statement.spending.length||statement.withdrawals.rows.length||statement.savings.rows.length);
  const period=overview?friendlyDateRange(start,end,current,language):'';
  const expenseCategories=area==='money'&&Number.isFinite(overview?.expenses)&&overview.expenses>0
   ?buildWorkspaceReport('expenses',data,user,{start,end,current,currency}).rows.filter(([, ,total])=>total>0):[];
@@ -366,14 +367,14 @@ export function Reports({data,user,current,reportAPI,onAddItem,onAddRecord,langu
     <label className="field"><span>{t('Start date')}</span><FriendlyDateInput language={language} value={start} max={end} onChange={event=>setRange({...range,start:event.target.value})}/></label>
     <label className="field"><span>{t('End date')}</span><FriendlyDateInput language={language} value={end} min={start} onChange={event=>setRange({...range,end:event.target.value})}/></label>
    </div>}
-   {overview?<>{statement&&<Statement key={start+'|'+end} statement={statement} display={display} language={language} isPhone={isPhone}/>}
-    {metrics&&<dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>}
+   {overview?<>{hasStatementRows&&<Statement key={start+'|'+end} statement={statement} display={display} language={language} isPhone={isPhone}/>}
+    {metrics&&overview.hasActivity&&<dl className="report-metrics">{metrics.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>}
     {expenseCategories.length>0&&<SpendingCategories categories={expenseCategories} total={overview.expenses} display={display} language={language}/>}
     {overview.hasActivity?<ReportSummary key={area} area={area} overview={overview} display={display} expenseCategories={expenseCategories} language={language}>
       {reportAPI&&daysUntil(end,start)<=365&&<ReportExplanation key={[start,end,language].join('|')} api={reportAPI} area={area} start={start} end={end} period={period} language={language}/>}
      </ReportSummary>
-     :<Empty text={t(area==='money'?'No income or expenses recorded for this period.':'No task activity recorded for this period.')}>
-       <button type="button" className="secondary" disabled={busy} onClick={()=>onAddRecord(area)}>{t(area==='money'?'Add transaction':'Add task')}</button>
+     :!hasStatementRows&&<Empty text={t(area==='money'?'No income or expenses recorded for this period.':'No task activity recorded for this period.')}>
+       <button type="button" className="primary" disabled={busy} onClick={()=>onAddRecord(area)}>{t(area==='money'?'Add transaction':'Add task')}</button>
       </Empty>}
    </>:<p className="report-note" role="alert">Choose an ordered date range of up to 3,660 days.</p>}
   </section>

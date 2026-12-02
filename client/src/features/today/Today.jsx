@@ -13,7 +13,7 @@ import {Ring} from '../insights/Insights.jsx';
 import {FocusDialog} from '../daily/DailyLife.jsx';
 import {Moon,Plus,Play,X,Check} from 'lucide-react';
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-export function TodayScreen({language,data,user,busy,error,spending,actions,renderTask,onReviewPayment,onPlan,onToggle,onSubtask,onCloseDay,onReopen,tools}){
+export function TodayScreen({language,data,user,busy,error,spending,actions,renderTask,onReviewPayment,onPlan,onToggle,onSubtask,onCloseDay,onReopen,tools,showNextTask=true}){
  const t=workspaceText(language);
  const current=today(data.settings?.timezone),[preset,setPreset]=useState('today'),[range,setRange]=useState(()=>rangeFor('today',current)),[rangeError,setRangeError]=useState(''),[closing,setClosing]=useState(false),[focus,setFocus]=useState(null);
  const tasksAccess=hasAccess(user,'tasks'),moneyAccess=hasAccess(user,'money'),plan=data.day_plans.find(p=>p.date===current),ids=topIds(plan).filter(id=>data.tasks.some(task=>String(task.id)===String(id))),priorities=ids.map(id=>data.tasks.find(task=>String(task.id)===String(id))).filter(Boolean),view=todayView(data,range),overdue=data.tasks.filter(task=>!task.completed&&task.due<current),focusTask=data.tasks.find(task=>task.id===focus);
@@ -56,9 +56,9 @@ export function TodayScreen({language,data,user,busy,error,spending,actions,rend
  }
  function choose(key){setPreset(key);setRangeError('');if(key!=='custom'){const r=rangeFor(key,current);setRange(r);}}
  return <div className="today-screen">
- {(spending||tasksAccess)&&<div className="today-lead">
+ {(spending||tasksAccess&&showNextTask)&&<div className="today-lead">
   {spending}
-  {tasksAccess&&<section className={'card today-panel today-next'+(!nextTask?' today-next-empty':'')}>
+  {tasksAccess&&showNextTask&&<section className={'card today-panel today-next'+(!nextTask?' today-next-empty':'')}>
    <h3>{t('Next task')}</h3>
    {nextTask?<><strong>{nextTask.title}</strong>
     <p>{nextTask.due<current?t('Overdue task · {date}',{date:nextDate}):

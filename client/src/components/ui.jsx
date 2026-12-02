@@ -2,8 +2,6 @@ import React from 'react';
 import {CircleHelp} from 'lucide-react';
 import {FriendlyDateInput} from './FriendlyDateInput.jsx';
 import {RingChart} from './FinanceCharts.jsx';
-import {Character} from '../features/assistant/Character.jsx';
-import {useCompanionLook} from '../features/assistant/CompanionLook.jsx';
 import {workspaceText} from '../lib/workspace-text.js';
 
 export function Stat({icon:Icon,label,value,foot,color}){return <section className="stat-card"><div><span>{label}</span><span className={'stat-icon '+color}><Icon size={17}/></span></div><h2>{value}</h2><p>{foot}</p></section>;}
@@ -16,9 +14,8 @@ export function HelpNote({language,children}){
  </details>;
 }
 export function Empty({text,children}){
- const [look]=useCompanionLook();
  return <div className={children?'empty actionable-empty':'empty'}>
-  {children&&<Character look={look} className="empty-character"/>}
+  {children&&<img className="empty-watch" src="/branding/yawmeh-watch-64.webp" alt="" width="40" height="40" decoding="async"/>}
   <p>{text}</p>
   {children&&<div className="button-row">{children}</div>}
  </div>;

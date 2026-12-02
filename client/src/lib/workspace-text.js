@@ -1,4 +1,5 @@
 const arabic={
+ 'No budgets yet.':'بعد ما في ميزانيات.',
  'More information':'معلومات إضافية',
  'Email reminders wait until quiet hours end, in the server timezone (default Asia/Beirut). Clear both times to disable. Overnight ranges are supported.':'تذكيرات الإيميل بتنطر لتخلص ساعات الهدوء حسب توقيت الخادم (بيروت افتراضيًا). امسح الوقتين لتوقّفها. فيك تختار فترة بتمرق بنصّ الليل.',
  'For example: 15 for a quick task, 60 for one hour. 0 means unestimated.':'مثلًا، ١٥ لمهمّة سريعة أو ٦٠ لساعة. صفر يعني بلا تقدير.',

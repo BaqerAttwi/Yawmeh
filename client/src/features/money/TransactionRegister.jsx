@@ -11,12 +11,13 @@ import {entryCategories} from '../../../../shared/expense-splits.js';
 const types=[['','All transactions'],['income','Income'],['expense','Expense'],['opening','Savings you already have'],['withdrawal','Savings → spending']];
 const columns=['Transaction','Category','Date','Actions','Amount'];
 
-export function TransactionRegister({language,isPhone,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd,onGuide}){
+export function TransactionRegister({language,isPhone,entries,hasRecords,query,onSearch,type,onType,dates,review,action,feedbackId,busy,onEdit,onAdd}){
  const t=workspaceText(language);
  const rows=type?entries.filter(entry=>entry.type===type):entries;
  return <section className="card money-tab-panel transaction-register">
-  <CardTitle title={t('Transactions')} subtitle={t('Income, expenses, and savings transfers.')} action={action}/>
+  <CardTitle title={t('Transactions')} subtitle={hasRecords?t('Income, expenses, and savings transfers.'):undefined} action={hasRecords?action:undefined}/>
   <div className="transaction-toolbar">
+   {hasRecords&&<>
    <label className="search-box"><Search size={17} aria-hidden="true"/><span className="sr-only">{t('Search transactions')}</span>
     <input placeholder={t(isPhone?'Search…':'Search transactions, categories or notes…')} value={query} onChange={event=>onSearch(event.target.value)}/>
    </label>
@@ -26,6 +27,7 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
     </select>
    </label>
    {dates}
+   </>}
    {review}
   </div>
   {rows.length?<div className="table-wrap register-table-wrap">
@@ -51,8 +53,8 @@ export function TransactionRegister({language,isPhone,entries,hasRecords,query,o
     })}</tbody>
    </table>
   </div>:<Empty text={t(hasRecords?'No transactions match this view.':'Start by recording your first transaction.')}>
-   {(query||type)?<button type="button" className="secondary" onClick={()=>{onSearch('');onType('');}}>{t('Clear filters')}</button>:
-    <><button type="button" className="secondary" disabled={busy} onClick={onAdd}>{t('Add transaction')}</button>{!hasRecords&&<button type="button" className="text-button" onClick={onGuide}>{t('Guide')}</button>}</>}
+   {hasRecords&&(query||type)?<button type="button" className="primary" onClick={()=>{onSearch('');onType('');}}>{t('Clear filters')}</button>:
+    <button type="button" className="primary" data-tour="add-first-transaction" disabled={busy} onClick={onAdd}>{t('Add transaction')}</button>}
   </Empty>}
  </section>;
 }

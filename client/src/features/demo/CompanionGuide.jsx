@@ -14,7 +14,7 @@ export const learningTopics=[
 ];
 const steps={
  today:{page:'overview',overviewTab:'checkin',target:'today-add',fallback:'today-tab',copy:['Start on Today to see your available spending and next task.','بلّش من «اليوم» لتشوف قديش فيك تصرف وشو مهمّتك الجايي.']},
- expense:{page:'money',tab:'transactions',target:'add-expense',copy:['Open Expense to record a purchase with its amount and category.','افتح «مصروف» وسجّل شو اشتريت، قديش دفعت، وبأي فئة.']},
+ expense:{page:'money',tab:'transactions',target:'add-expense',fallback:'add-first-transaction',copy:['Open Expense to record a purchase with its amount and category.','افتح «مصروف» وسجّل شو اشتريت، قديش دفعت، وبأي فئة.']},
  budget:{page:'money',tab:'budgets',target:'add-budget',copy:['Set a budget to track spending against a limit.','حطّ حدّ للميزانية لتتابع قديش عم تصرف وقديش ضلّ معك.']},
  task:{page:'tasks',target:'add-task',copy:['Open Add task to give your task a name and due date.','كبس «أضف مهمة»، سمّيها وحدّد إمتى لازم تخلّص.']},
  scan:{page:'overview',overviewTab:'checkin',target:'companion-launcher',scan:true,copy:['Open the receipt scanner to photograph a receipt and review its suggested categories.','افتح ماسح الإيصالات، صوّر الإيصال وراجع الفئات اللي بيقترحها المساعد.']},
