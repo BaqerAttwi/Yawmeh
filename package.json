@@ -14,6 +14,7 @@
     "db:init": "node server/scripts/migrate.js",
     "check:setup": "node server/scripts/check-setup.js",
     "check:default-admin": "node server/scripts/check-default-admin.js",
+    "check:receipt": "node server/scripts/check-receipt.js",
     "check:production": "node server/scripts/check-production.js",
     "db:backup": "node server/scripts/backup.js",
     "format": "prettier --write --ignore-unknown --ignore-path .gitignore .",

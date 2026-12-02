@@ -45,3 +45,15 @@ readlink -f /opt/daywell-current
 curl -fsS http://127.0.0.1:3001/health
 sudo journalctl -u daywell --since today --no-pager | grep -F '[client-error]'
 ```
+
+## Verify receipt scanning
+
+Run once after deployment from the same release directory and environment as the service. This sends the synthetic receipt in `tests/fixtures` to the configured Gemini model and prints the result code, provider HTTP status when available, model, and elapsed time. The check uses no workspace account or database records. A failed scan exits with status 1.
+
+```bash
+sudo systemd-run --wait --pipe --collect \
+  --property=User=daywell \
+  --property=WorkingDirectory=/opt/daywell-current \
+  --property=EnvironmentFile=/etc/daywell/daywell.env \
+  /usr/bin/npm run check:receipt
+```

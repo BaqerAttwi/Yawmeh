@@ -121,7 +121,17 @@ async function providerReason(response, image, key) {
 
 export function mountReceiptScan(
   app,
-  { env, fetchAI, usage, limiter, limits, reason, getModel, timeoutMs }
+  {
+    env,
+    fetchAI,
+    usage,
+    limiter,
+    limits,
+    reason,
+    getModel,
+    timeoutMs,
+    emitDiagnostic = (message) => console.warn(message),
+  }
 ) {
   app.post(
     '/api/companion/receipt',
@@ -136,7 +146,7 @@ export function mountReceiptScan(
         reasonDetail,
         refundFailed = false;
       const log = (code, status, finish, suffix = '') => {
-        console.warn(
+        emitDiagnostic(
           `[receipt-ai] code=${code} finishReason=${finish} status=${status} model=${model} ms=${Date.now() - started}${reasonDetail ? ' reason=' + JSON.stringify(reasonDetail) : ''}${suffix}`
         );
       };
