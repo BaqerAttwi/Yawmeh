@@ -208,8 +208,9 @@ try {
    assert.ok(launcherTop>=railTop&&launcherBottom<=railBottom&&Math.abs(railBottom-barTop)<=1);
    assert.ok(Math.abs(padding-(viewport-railTop))<=1,'Page padding matches the phone rail and navigation');
   }
-  for(const tab of ['Today','Dashboard','Calendar','Weekly review','History']){
-   await page.locator('.overview-tabs').getByRole('button',{name:t(tab),exact:true}).click();
+  for(const tab of ['Today','Dashboard','Calendar','Weekly review']){
+   if(tab==='Dashboard')await page.locator('[data-tour="today-dashboard"]').scrollIntoViewIfNeeded();
+   else await page.locator('.overview-tabs').getByRole('button',{name:t(tab),exact:true}).click();
    if(rtl&&(tab==='Today'||tab==='Dashboard')){
     assert.match(await page.locator('.page-date').textContent(),/\p{Script=Arabic}/u);
    }
@@ -266,7 +267,7 @@ try {
     });
     assert.equal(await alert.getByRole('progressbar').evaluate(node=>getComputedStyle(node).accentColor),expected);
     await checkPhoneScroll();
-   }else assert.equal(await page.locator('.budget-notices').count(),0);
+   }else assert.equal(await page.locator('.budget-notices:not(.today-dashboard *)').count(),0);
    await check(tab);
   }
   await go('Money');

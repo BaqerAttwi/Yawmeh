@@ -18,7 +18,7 @@ const steps={
  budget:{page:'money',tab:'budgets',target:'add-budget',copy:['Set a budget to track spending against a limit.','حطّ حدّ للميزانية لتتابع قديش عم تصرف وقديش ضلّ معك.']},
  task:{page:'tasks',target:'add-task',copy:['Open Add task to give your task a name and due date.','كبس «أضف مهمة»، سمّيها وحدّد إمتى لازم تخلّص.']},
  scan:{page:'overview',overviewTab:'checkin',target:'companion-launcher',scan:true,copy:['Open the receipt scanner to photograph a receipt and review its suggested categories.','افتح ماسح الإيصالات، صوّر الإيصال وراجع الفئات اللي بيقترحها المساعد.']},
- history:{page:'overview',overviewTab:'history',target:'edit-split',copy:['Open History to find a saved receipt and edit its item names or categories.','افتح «السجل» لتلاقي إيصال محفوظ وتعدّل أسماء البنود أو فئاتها.'],
+ history:{page:'reports',reportArea:'history',target:'edit-split',copy:['Open History in Reports to find a saved receipt and edit its item names or categories.','افتح «السجل» بـ«التقارير» لتلاقي إيصال محفوظ وتعدّل أسماء البنود أو فئاتها.'],
   unavailable:['Add a split receipt first to try this.','سجّل إيصال مقسّم بالأوّل لتجرّب هالخطوة.']},
  reports:{page:'reports',target:'report-details',copy:['Open detailed reports to choose a report and a date range.','افتح «التقارير التفصيلية» واختار التقرير والفترة اللي بدّك ياها.']},
 };

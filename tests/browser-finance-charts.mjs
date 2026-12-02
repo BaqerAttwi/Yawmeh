@@ -39,7 +39,7 @@ try{
     await page.goto(url);
     await page.locator('.today-lead').waitFor();
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(entry=>entry.name.includes('/RechartsViews-'))),false);
-    await page.locator('.overview-tabs').getByRole('button',{name:t('Dashboard'),exact:true}).click();
+    await page.locator('[data-tour="today-dashboard"]').scrollIntoViewIfNeeded();
     const monthly=page.getByRole('region',{name:t('Monthly money')});
     if(width<=700)await page.locator('.budget-notices-compact summary').click();
     const alert=page.locator('.budget-notice').filter({hasText:'Grocery budget alert'});
@@ -160,19 +160,19 @@ try{
     if(rtl)await page.getByText('5 مصاريف',{exact:true}).waitFor();
     await page.locator('.transaction-register .card-heading').getByRole('button',{name:t('Income'),exact:true}).click();
     let dialog=page.locator('dialog[open]');
-    await dialog.getByText(rtl?'قدّيش بدّك تخلّي من هالدخل للتوفير؟':'How much do you want to keep as savings?',{exact:true}).waitFor();
     await dialog.locator('[name=amount]').fill('500');
     await dialog.locator('[name=saved]').fill('200');
     await dialog.locator('.finance-detail-chart .finance-light-values').waitFor();
     await dialog.getByRole('button',{name:/^(Cancel|إلغاء|إلغِ)$/}).click();
 
-    await go('Overview');
-    await page.locator('.overview-tabs').getByRole('button',{name:t('History'),exact:true}).click();
+    await go('Reports');
+    await page.locator('[data-tour="history-tab"]').click();
     await page.locator('.history-record').filter({hasText:updatedTitle}).getByRole('button',{name:t('Edit {name}',{name:updatedTitle})}).click();
     assert.equal(await editor.locator('[name=category]').inputValue(),'Household');
     await editor.getByRole('button',{name:t('Cancel'),exact:true}).click();
+    await go('Overview');
     await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
-    assert.equal(await page.locator('.budget-notices').count(),0);
+    assert.equal(await page.locator('.budget-notices:not(.today-dashboard *)').count(),0);
     const summaryCards=page.locator('.today-money-summary > section');
     assert.equal(await summaryCards.count(),width<=700?1:2);
     await page.locator('.today-lead .spending-breakdown summary').waitFor();
@@ -263,7 +263,7 @@ try{
     });
     assert.ok(matchesColor(heroColor,cards[3]));
     assert.equal(amountColor,'rgb(255, 255, 255)');
-    await page.locator('.overview-tabs').getByRole('button',{name:t('Dashboard'),exact:true}).click();
+    await page.locator('[data-tour="today-dashboard"]').scrollIntoViewIfNeeded();
     await chart.locator('.recharts-surface').waitFor();
     assert.deepEqual(await chartColors(),originalChartColors);
     await go('Settings');

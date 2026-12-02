@@ -16,6 +16,7 @@ const money=(tab,target)=>({page:'money',tab,target});
 const settings=target=>({page:'settings',target});
 const tasks=target=>({page:'tasks',target});
 const reports={page:'reports',target:'report-details'};
+const history=target=>({page:'reports',reportArea:'history',target:target||'history-tab'});
 const form=(lead,kind)=>[lead,...formGuideSteps[kind]];
 
 // A destination is optional for instructions that happen outside the workspace.
@@ -25,8 +26,8 @@ export const workspaceGuides=[
   ['Use Add task or Add transaction. On a phone, the Add button in the bottom bar also opens Quick Add.','استعمل «أضف مهمة» أو «أضف معاملة». عالتلفون، فيك تكبس «أضف» بالشريط تحت.'],
   ['Expand the spending breakdown or daily tools when you need more detail.','افتح تفاصيل الصرف أو أدوات اليوم إذا بدّك تشوف أكتر.'],
  ]},
- {id:'dashboard',group:'overview',title:['Read the Dashboard and monthly chart','اقرأ لوحة المعلومات والرسم الشهري'],match:/dashboard|monthly money|monthly totals|لوحة المعلومات|المال شهريا/u,where:overview('dashboard'),steps:[
-  ['In Overview, choose Dashboard and filter to Money, Tasks, or both.','من «نظرة عامة»، اختار «لوحة المعلومات» ورشّح عالمال أو المهام أو التنين.'],
+ {id:'dashboard',group:'overview',title:['Read the Dashboard and monthly chart','اقرأ لوحة المعلومات والرسم الشهري'],match:/dashboard|monthly money|monthly totals|لوحة المعلومات|المال شهريا/u,where:overview('checkin','today-dashboard'),steps:[
+  ['Scroll down on Today to Dashboard and filter to Money, Tasks, or both.','انزل بصفحة «اليوم» للوحة المعلومات ورشّح عالمال أو المهام أو التنين.'],
   ['Set the date range for the page summaries. In Monthly Money, choose a month to compare spending, savings and the limit.','اختار الفترة للملخّصات. بـ«المال شهريًا»، اختار شهر لتقارن الصرف والمدّخرات والحدّ.'],
   ['Use the exact figures beside the chart and open the additional details for balances or upcoming tasks.','شوف الأرقام حدّ الرسم وافتح التفاصيل للأرصدة أو المهام الجايي.'],
  ]},
@@ -47,8 +48,8 @@ export const workspaceGuides=[
   ['Open Today’s daily tools and write your thought in Notes.','افتح أدوات اليوم واكتب فكرتك بالصندوق السريع.'],
   ['Save the note. Use its convert action and pick a due date to create a task, or archive the note to clear it from the active notes.','احفظ الملاحظة. حوّلها لمهمة واختار موعد، أو أرشفها إذا خلصت منها.'],
  ]},
- {id:'history',group:'overview',needs:'tasksOrMoney',title:['Search History','فتّش بالسجل'],match:/history|completed task records|السجل/u,where:overview('history'),steps:[
-  ['Choose History in Overview and search by name, category or note.','اختار «السجل» من «نظرة عامة» وفتّش بالاسم أو الفئة أو الملاحظة.'],
+ {id:'history',group:'reports',needs:'tasksOrMoney',title:['Search History','فتّش بالسجل'],match:/history|completed task records|السجل/u,where:history(),steps:[
+  ['Choose History in Reports and search by name, category or note.','اختار «السجل» من «التقارير» وفتّش بالاسم أو الفئة أو الملاحظة.'],
   ['Narrow the results by record type, category or dates to find a transaction or completed task you can access.','ضيّق النتايج بالنوع أو الفئة أو التواريخ لتلاقي المعاملة أو المهمة المخلّصة.'],
  ]},
  {id:'expense',group:'money',needs:'money',title:['Record an expense and choose a category','سجّل مصروف واختار فئة'],match:/add.*expense|(?:log|record).*(?:expense|purchase)|new expense|custom categor|choose a category|expense categor|ضيف مصروف|سجل مصروف|اختار فئة|تصنيف/u,where:money('transactions','add-expense'),video:'record-money',
@@ -69,8 +70,8 @@ export const workspaceGuides=[
   ...formGuideSteps.opening,
   ['Choose Withdraw savings to move money to spending. Enter the amount, currency, date and reason.','اختار «اسحب من المدخرات» لتنقل مصاري للصرف. اكتب المبلغ والعملة والتاريخ والسبب.'],
  ]},
- {id:'receipt-edit',group:'money',needs:'money',title:['Edit a saved receipt split','عدّل بند بإيصال محفوظ'],match:/(?:edit|change|rename|fix).*\b(?:split|receipt item)|(?:split|receipt item).*\b(?:edit|change|rename|fix)|(?:عدل|غير).*(?:بند|ايصال)|بند.*ايصال/u,where:overview('history','edit-split'),video:'receipt',steps:[
-  ['Find the receipt in Overview → History and choose Edit transaction.','لاقِ الإيصال بـ«نظرة عامة» ← «السجل» وكبس «عدّل المعاملة».'],
+ {id:'receipt-edit',group:'money',needs:'money',title:['Edit a saved receipt split','عدّل بند بإيصال محفوظ'],match:/(?:edit|change|rename|fix).*\b(?:split|receipt item)|(?:split|receipt item).*\b(?:edit|change|rename|fix)|(?:عدل|غير).*(?:بند|ايصال)|بند.*ايصال/u,where:history('edit-split'),video:'receipt',steps:[
+  ['Find the receipt in Reports → History and choose Edit transaction.','لاقِ الإيصال بـ«التقارير» ← «السجل» وكبس «عدّل المعاملة».'],
   ['Open Edit receipt items, change the item name or category, and save. Item amounts stay locked.','افتح «عدّل بنود الإيصال»، غيّر الاسم أو الفئة واحفظ. المبالغ بتضلّ ثابتة.'],
  ],unavailable:['Add a split receipt first to try this.','سجّل إيصال مقسّم بالأوّل لتجرّب هالخطوة.']},
  {id:'receipt',group:'money',needs:'money',title:['Scan and split a receipt','صوّر إيصال وقسّمه'],match:/receipt|vat|share the difference|ايصال|ضريبة|وزع الفرق/u,where:{...overview('checkin','companion-launcher'),scan:true},video:'receipt',steps:[
@@ -86,7 +87,7 @@ export const workspaceGuides=[
   ['Open Money → Transactions and set the date range. Use search and the transaction type filter to find a record.','افتح «المال» ← «المعاملات» وحدّد الفترة. استعمل البحث ونوع المعاملة لتلاقي السجل.'],
   ['Use the currency summary to compare spending, savings and balances. Open the balance breakdown on Today to check where the numbers come from.','استعمل ملخّص العملات لتقارن الإنفاق والمدّخرات والأرصدة. افتح تفاصيل الرصيد بصفحة اليوم لتعرف من وين إجت الأرقام.'],
  ]},
- {id:'reverse',group:'money',needs:'money',title:['Correct a wrong amount or currency','صحّح مبلغ أو عملة غلط'],match:/revers|undo.*transaction|wrong.*(?:amount|currency)|(?:edit|correct|change|fix).*(?:amount|currency).*(?:transaction|expense)|(?:مبلغ|عملة).*غلط|اعكس.*معاملة/u,where:overview('history'),steps:[
+ {id:'reverse',group:'money',needs:'money',title:['Correct a wrong amount or currency','صحّح مبلغ أو عملة غلط'],match:/revers|undo.*transaction|wrong.*(?:amount|currency)|(?:edit|correct|change|fix).*(?:amount|currency).*(?:transaction|expense)|(?:مبلغ|عملة).*غلط|اعكس.*معاملة/u,where:history(),steps:[
   ['Find the transaction in History, choose Cancel and re-enter and write a correction reason.','لاقِ المعاملة بالسجل، اختار «ألغي وسجّل من جديد» واكتب السبب.'],
   ['Confirm the reversal and record the corrected transaction with the right amount, currency and date.','أكّد التراجع وسجّل المعاملة من جديد بالمبلغ والعملة والتاريخ الصح.'],
  ]},

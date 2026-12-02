@@ -137,6 +137,8 @@ async function record(id,language){
    await share.click();
    await form.locator('.modal-footer .primary').click();
    await form.waitFor({state:'hidden'});
+   await page.locator('.phone-navigation .sidebar-toggle').click();
+   await page.locator('.sidebar [data-tour="nav-reports"]').click();
    await tab('History');
    const row=page.locator('.history-record').filter({hasText:merchant});
    await row.getByRole('button',{name:t('Edit {name}',{name:merchant})}).click();

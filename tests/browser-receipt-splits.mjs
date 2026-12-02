@@ -124,7 +124,8 @@ try{
   assert.equal(entry.amount,12.51);
   assert.deepEqual(records.entry_splits.filter(line=>line.entry_id===entry.id).map(line=>[line.amount,line.category]),[[6.28,'Gifts'],[1.7,'Gifts'],[4.53,'Learning']]);
 
-  await page.locator('.overview-tabs').getByRole('button',{name:t('History'),exact:true}).click();
+  await go('Reports');
+  await page.locator('[data-tour="history-tab"]').click();
   const history=page.locator('.history-record').filter({hasText:title});
   await page.locator('.history-controls select').nth(1).selectOption('Learning');
   await history.getByText(t('Receipt items'),{exact:true}).click();
@@ -159,6 +160,7 @@ try{
   await page.locator('.report-details select').first().selectOption('expenses');
   const reportRow=page.locator('.report-details tbody tr').filter({hasText:custom});
   await reportRow.getByText('$6.28',{exact:true}).waitFor();
+  await go('Overview');
   await go('Overview');
   await page.locator('.overview-tabs').getByRole('button',{name:t('Today'),exact:true}).click();
   if(width<=700){

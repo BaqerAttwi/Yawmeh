@@ -165,6 +165,7 @@ function Workspace({session}){
  const [tutorials,setTutorials]=useState(false),[trailer,setTrailer]=useState(false),[overviewTab,setOverviewTab]=useState('checkin');
  const [transactionType,setTransactionType]=useState('');
  const [reportArea,setReportArea]=useState(null);
+ const activeReportArea=reportArea||(can('money')?'money':'tasks');
  const learningKey=`daywell-companion:${mode}:${user.id}:learned`;
  const [learning,setLearning]=useState(null),[guideScan,setGuideScan]=useState(false);
  const [learned,setLearned]=useState(()=>{try{
@@ -551,6 +552,17 @@ function Workspace({session}){
  const filteredEntries=data.entries.filter(e=>e.date>=start&&e.date<=end&&(!query||[e.title,...entryCategories(e),...(e.splits||[]).map(line=>line.title),e.note].join(' ').toLowerCase().includes(query.toLowerCase()))).sort((a,right)=>right.date.localeCompare(a.date)||right.id-a.id);
  const taskIndex=useMemo(()=>{const parts=new Map(),parents=new Set();for(const part of data.subtasks){const rows=parts.get(part.task_id)||[];rows.push(part);parts.set(part.task_id,rows);}for(const task of data.tasks)if(task.previous_task_id)parents.add(task.previous_task_id);return {parts,parents};},[data.subtasks,data.tasks]);
  const isToday=page==='overview'&&overviewTab==='checkin';
+ const dashboardHeading=useRef(null);
+ const [dashboardVisible,setDashboardVisible]=useState(false);
+ useEffect(()=>{
+   if(!isToday||dashboardVisible)return;
+   if(!('IntersectionObserver' in window)){setDashboardVisible(true);return;}
+   const observer=new IntersectionObserver(entries=>{
+     if(entries.some(entry=>entry.isIntersecting))setDashboardVisible(true);
+   });
+   observer.observe(dashboardHeading.current);
+   return()=>observer.disconnect();
+ },[isToday,dashboardVisible]);
  const firstTask=can('tasks')&&!data.tasks.length&&!data.cancelled_tasks.length;
  const firstIncome=can('money')&&!data.entries.some(entry=>entry.type==='income'&&!entry.voided_on);
  const savedFirstTask=can('tasks')&&firstTaskId!=null?data.tasks.find(task=>String(task.id)===String(firstTaskId)):null;
@@ -652,9 +664,9 @@ function Workspace({session}){
    {can('tasks')&&phonePage('tasks')}
    <button type="button" ref={navigationToggle} className="sidebar-toggle" aria-label={t('Open navigation')} aria-current={page==='reports'?'page':undefined} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={toggleNavigation}><MoreHorizontal size={20} aria-hidden="true"/><span>{t('More')}</span></button>
  </nav>}
- <main className={page==='overview'&&overviewTab==='dashboard'?'dashboard-page':undefined}>{mode==='demo'&&<section className="demo-welcome-actions"><strong>You’re exploring demo data.</strong><button className="secondary" onClick={()=>session.onSignup?.()}>Create your account</button></section>}{mode==='demo'&&user.role!=='admin'&&<div className="preview-note"><span>Previewing {user.name}’s access: {user.permissions.filter(p=>p!=='assistant').map(p=>APP_LABELS[p]).join(', ')}</span><button className="text-button" onClick={()=>onPreview(demoAdmin)}>Back to admin demo <ArrowRight size={14}/></button></div>}<header className="workspace-page-header"><div className="page-heading">
-   <div><p className="page-date">{page==='money'||page==='overview'&&overviewTab==='dashboard'?<bdi dir="ltr">{friendlyDateRange(start,end,current,language)}</bdi>:calendarDate(current,language,current)}</p>
-   <h1>{t(page==='overview'?({checkin:'Today',dashboard:'Dashboard',history:'History',review:'Weekly review',calendar:'Calendar'}[overviewTab]):pages[page].name)}</h1></div>
+ <main>{mode==='demo'&&<section className="demo-welcome-actions"><strong>You’re exploring demo data.</strong><button className="secondary" onClick={()=>session.onSignup?.()}>Create your account</button></section>}{mode==='demo'&&user.role!=='admin'&&<div className="preview-note"><span>Previewing {user.name}’s access: {user.permissions.filter(p=>p!=='assistant').map(p=>APP_LABELS[p]).join(', ')}</span><button className="text-button" onClick={()=>onPreview(demoAdmin)}>Back to admin demo <ArrowRight size={14}/></button></div>}<header className="workspace-page-header"><div className="page-heading">
+   <div><p className="page-date">{page==='money'?<bdi dir="ltr">{friendlyDateRange(start,end,current,language)}</bdi>:calendarDate(current,language,current)}</p>
+   <h1>{t(page==='overview'?({checkin:'Today',review:'Weekly review',calendar:'Calendar'}[overviewTab]):pages[page].name)}</h1></div>
    <div className="button-row">
      {page==='tasks'&&<><button className="secondary" onClick={showTrailer}><Play size={15}/>{t("Watch demo")}</button><button data-tour="add-task" className="primary" onClick={()=>open('task')}><Plus size={15}/>{t("Add task")}</button></>}
      {page==='overview'&&!isToday&&can('money')&&<button className="primary" onClick={()=>open('transactionChoice')}><Plus size={15}/>{t("Add transaction")}</button>}
@@ -662,19 +674,10 @@ function Workspace({session}){
  </div>
  </header>
  {page==='overview'&&<WorkspaceTabs as="nav" className="overview-tabs" label={t('Overview views')} selected={overviewTab} language={language}>
-   {[['checkin','Today'],['dashboard','Dashboard'],['calendar','Calendar'],['review','Weekly review'],['history','History']].map(([key,title])=>
-     <button type="button" key={key} data-tour={key==='checkin'?'today-tab':key==='history'?'history-tab':undefined} className={overviewTab===key?'selected':''}
+   {[['checkin','Today'],['calendar','Calendar'],['review','Weekly review']].map(([key,title])=>
+     <button type="button" key={key} data-tour={key==='checkin'?'today-tab':undefined} className={overviewTab===key?'selected':''}
        aria-current={overviewTab===key?'page':undefined} onClick={()=>{if(overviewTab!==key)animateView(()=>setOverviewTab(key),true);}}>{t(title)}</button>)}
  </WorkspaceTabs>}
- {page==='overview'&&overviewTab==='dashboard'&&<div className="filterbar">
-  <div className="dashboard-filters" role="group" aria-label={t('Dashboard filters')}>
-   {['all','money','tasks'].filter(key=>key==='all'?can('money')&&can('tasks'):can(key)).map(key=>
-    <button type="button" key={key} aria-pressed={filter===key} onClick={()=>{if(filter!==key)animateView(()=>setFilter(key));}}>
-     {t(key==='all'?'All overview':key==='money'?'Money':'Tasks')}
-    </button>)}
-  </div>
-  {transactionDates}
- </div>}
  {page==='money'&&<WorkspaceTabs className="segmented" label={t('Money views')} selected={tab} language={language}>
    {['Transactions','Savings','Goals','Items','Budgets','Subscriptions'].map(label=>{
     const key=label.toLowerCase();
@@ -687,13 +690,14 @@ function Workspace({session}){
   {['all','today','pending','completed'].map(key=><button type="button" key={key} aria-pressed={taskFilter===key}
    className={taskFilter===key?'selected':''} onClick={()=>{if(taskFilter!==key)animateView(()=>setTaskFilter(key),true);}}>{t(key[0].toUpperCase()+key.slice(1))}</button>)}
  </WorkspaceTabs>}
- {page==='reports'&&can('money')&&can('tasks')&&<WorkspaceTabs className="segmented" label={t('Report area')} selected={reportArea||'money'} language={language}>
-  {[['money','Money'],['tasks','Tasks']].map(([key,label])=><button type="button" key={key} aria-pressed={(reportArea||'money')===key}
-   className={(reportArea||'money')===key?'selected':''} onClick={()=>{if((reportArea||'money')!==key)animateView(()=>setReportArea(key),true);}}>{t(label)}</button>)}
+ {page==='reports'&&allowed('reports')&&<WorkspaceTabs className="segmented" label={t('Report area')} selected={activeReportArea} language={language}>
+  {[['money','Money'],['tasks','Tasks'],['history','History']].filter(([key])=>key==='history'||can(key)).map(([key,label])=>
+   <button type="button" key={key} data-tour={key==='history'?'history-tab':undefined} aria-pressed={activeReportArea===key}
+    className={activeReportArea===key?'selected':''} onClick={()=>{if(activeReportArea!==key)animateView(()=>setReportArea(key),true);}}>{t(label)}</button>)}
  </WorkspaceTabs>}
- <GettingStarted language={language||document.documentElement.lang} firstTask={firstTask} firstIncome={firstIncome} onStartRecord={startFirstRecord} user={user} page={page} tab={tab} overviewTab={overviewTab} can={can} open={gettingStarted} onClose={()=>setGettingStarted(false)} onOpen={showGuide} onTutorials={()=>{setGettingStarted(false);showTutorials();}} onTrailer={()=>{setGettingStarted(false);showTrailer();}} onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})} onTourChange={setGuideActive}/>
+ <GettingStarted language={language||document.documentElement.lang} firstTask={firstTask} firstIncome={firstIncome} onStartRecord={startFirstRecord} user={user} page={page} tab={tab} overviewTab={overviewTab} can={can} open={gettingStarted} onClose={()=>setGettingStarted(false)} onOpen={showGuide} onTutorials={()=>{setGettingStarted(false);showTutorials();}} onTrailer={()=>{setGettingStarted(false);showTrailer();}} onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);if(step.page==='reports')setReportArea(step.reportArea||null);})} onTourChange={setGuideActive}/>
  {learning&&<CompanionGuide key={learning} topic={learning} user={user} mode={mode} language={language||document.documentElement.lang} paused={guideScan||!!modal}
-  onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);})}
+  onNavigate={step=>go(step.page,()=>{if(step.overviewTab)setOverviewTab(step.overviewTab);if(step.tab)setTab(step.tab);if(step.page==='reports')setReportArea(step.reportArea||null);})}
   onScan={()=>setGuideScan(true)} onFinish={topic=>{
    const next=[...new Set([...learned,topic])];setLearned(next);
    try{localStorage.setItem(learningKey,JSON.stringify(next));}catch{}
@@ -703,15 +707,28 @@ function Workspace({session}){
  {offlineEnabled&&showOfflinePanel&&<OfflineQueue language={language||document.documentElement.lang} records={queued} ready={offlineReady} offline={offline} busy={busy} syncing={syncingOffline} onRetry={()=>void retrySync.current()}/>}
  {needsRefresh&&<div className="info-note" role="status">Refresh the latest records before making more changes.<button className="secondary" disabled={busy} onClick={refreshRecords}>Refresh records</button></div>}
  {error&&!modal&&<div className="error" role="alert">{error}<button className="icon-button" onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>}
- {can('money')&&(page==='overview'&&overviewTab==='dashboard'||page==='money')&&<BudgetAlerts language={language} data={data} isPhone={isPhone}/>}
+ {can('money')&&page==='money'&&<BudgetAlerts language={language} data={data} isPhone={isPhone}/>}
 
  {page==='overview'&&overviewTab==='checkin'&&<TodayScreen spending={todaySpending} actions={todayActions} language={language} data={data} user={user} busy={busy} error={error} renderTask={renderTask} onReviewPayment={subscription=>open('renew',subscription)} onPlan={savePlan} onToggle={toggleTask} onSubtask={toggleSubtask} onCloseDay={finishToday} onReopen={reopenToday} tools={can('tasks')&&<DailyLife language={language} renderTask={renderTask} data={data} busy={busy} onPlan={savePlan} onCapture={captureNote} onArchive={archiveNote} onConvert={convertNote} onAdd={v=>add('tasks',v)} onToggle={toggleTask} onSubtask={toggleSubtask} onReschedule={moveTask}/>}/>}
  {page==='overview'&&overviewTab==='checkin'&&<details className="card overview-disclosure"><summary>{t('Suggestions and setup')}</summary><div className="overview-details"><Everyday language={language} data={data} user={user} current={current} mode={mode} open={open} busy={busy} moveTask={moveTask} cancelTask={cancelTask}/></div></details>}
- {page==='overview'&&overviewTab==='history'&&<History language={language} isPhone={isPhone} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
+ {page==='reports'&&activeReportArea==='history'&&<History language={language} isPhone={isPhone} data={data} user={user} busy={busy||needsRefresh} onEdit={editEntry} onVoid={voidEntry} renderTask={renderTask}/>}
  {page==='overview'&&overviewTab==='review'&&<WeeklyReview language={language} data={data} user={user}/>}
- {page==='reports'&&allowed('reports')&&<LazySection component="Reports" language={language} fallback={pageLoading}><Reports selectedArea={reportArea} language={language} onAddRecord={addReportRecord} data={data} user={user} current={current} reportAPI={mode==='live'?api:null} busy={busy} isPhone={isPhone} onAddItem={category=>open('item',{category})}/></LazySection>}
+ {page==='reports'&&allowed('reports')&&activeReportArea!=='history'&&<LazySection component="Reports" language={language} fallback={pageLoading}><Reports selectedArea={activeReportArea} language={language} onAddRecord={addReportRecord} data={data} user={user} current={current} reportAPI={mode==='live'?api:null} busy={busy} isPhone={isPhone} onAddItem={category=>open('item',{category})}/></LazySection>}
  {page==='overview'&&overviewTab==='calendar'&&<PlanningCalendar data={data} user={user} language={language} renderTask={renderTask} onOpen={event=>{if(event.kind==='task')go('tasks',()=>{setTaskFilter('all');setCategoryFilter('');setQuery(data.tasks.find(record=>record.id===event.sourceId)?.title||event.title);});else go('money',()=>setTab('subscriptions'));}}/>}
- {page==='overview'&&overviewTab==='dashboard'&&<>{can('money')&&filter!=='tasks'&&<><div className="money-overview-grid dashboard-money-overview"><MonthlyMoney showSummary language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div></>}
+ {isToday&&<section className="today-dashboard" aria-labelledby="today-dashboard-title">
+  <h2 ref={dashboardHeading} id="today-dashboard-title" data-tour="today-dashboard">{t('Dashboard')}</h2>
+  {dashboardVisible&&<>
+  <div className="filterbar">
+  <div className="dashboard-filters" role="group" aria-label={t('Dashboard filters')}>
+   {['all','money','tasks'].filter(key=>key==='all'?can('money')&&can('tasks'):can(key)).map(key=>
+    <button type="button" key={key} aria-pressed={filter===key} onClick={()=>{if(filter!==key)animateView(()=>setFilter(key));}}>
+     {t(key==='all'?'All overview':key==='money'?'Money':'Tasks')}
+    </button>)}
+  </div>
+  {transactionDates}
+ </div>
+  {can('money')&&<BudgetAlerts language={language} data={data} isPhone={isPhone}/>}
+  {can('money')&&filter!=='tasks'&&<><div className="money-overview-grid dashboard-money-overview"><MonthlyMoney showSummary language={language} data={data} current={current} end={end} onSetLimit={value=>open('budget',value)} onManage={()=>go('money',()=>setTab('budgets'))}/><BudgetOverview language={language} data={data} start={start} end={end} onManage={()=>go('money',()=>setTab('budgets'))}/></div></>}
  <div className="stat-grid">{can('tasks')&&filter!=='money'&&<Stat icon={CheckSquare} label="Tasks completed" value={<>{summary.completed}<em> / {summary.tasks.length}</em></>} foot={summary.tasks.length?`${Math.round(summary.completed/summary.tasks.length*100)}% of your plans, done`:'A fresh start for your plans'} color="blue"/>}</div>
  <div className="dashboard-essentials">
  {can('tasks')&&filter!=='money'&&<section className="card"><CardTitle title="Upcoming tasks" action={<button className="text-button" onClick={()=>go('tasks')}>All tasks <ArrowRight size={14}/></button>}/><div className="task-list">{data.tasks.filter(record=>!record.completed).sort((a,right)=>a.due.localeCompare(right.due)).slice(0,3).map(renderTask)}{!data.tasks.some(record=>!record.completed)&&<Empty text="All caught up. Enjoy a little breathing room."/>}</div><button className="add-inline" onClick={()=>open('task')}><Plus size={16}/>Add a task</button></section>}
@@ -726,6 +743,7 @@ function Workspace({session}){
 
  </div></details>
  </>}
+ </section>}
  {page==='money'&&<>
  <CurrencyReport language={language} data={data} start={start} end={end} featured showBalanceSummary={tab==='transactions'}>
  {tab==='transactions'&&
