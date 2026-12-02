@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { PasswordInput } from './PasswordInput.jsx';
-import { LegalLinks } from './PublicLaunch.jsx';
+import { AuthError, AuthSubmit } from './AuthPresentation.jsx';
+import { workspaceText } from '../../lib/workspace-text.js';
+import googleMark from './google-g.png';
 
 export const authText = (language) => (en, ar) => (language === 'ar' ? ar : en);
 export function InactiveAccount({
@@ -98,30 +100,50 @@ export function InactiveAccount({
     </main>
   );
 }
-export function GoogleSignup({ available, language = 'en' }) {
+export function GoogleSignup({ available, language = 'en', signup = false }) {
   if (!available) return null;
+  const t = workspaceText(language);
   return (
-    <a className="google-signup secondary" href="/api/auth/google">
-      {authText(language)('Continue with Google', 'كمّل مع Google')}
-    </a>
+    <div className="auth-provider">
+      <a className="auth-google" href="/api/auth/google">
+        <img src={googleMark} width="20" height="20" alt="" />
+        {t(signup ? 'Sign up with Google' : 'Continue with Google')}
+      </a>
+      <p className="auth-divider">{t('or with email')}</p>
+    </div>
   );
 }
+
+function passwordStrength(password) {
+  if (!password.length) return 0;
+  return (
+    1 +
+    Number(password.length >= 8) +
+    Number(password.length >= 12) +
+    Number(password.length >= 8 && /\p{L}/u.test(password) && /[^\p{L}\s]/u.test(password))
+  );
+}
+
 export function SignupForm({
   request,
   onCreated,
-  onBack,
   google,
   language = 'en',
   signupMode = 'approval',
 }) {
   const t = authText(language);
+  const text = workspaceText(language);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const [errorField, setErrorField] = useState(null);
+  const [strength, setStrength] = useState(0);
   async function submit(event) {
     event.preventDefault();
     const input = Object.fromEntries(new FormData(event.currentTarget));
     setError('');
+    setErrorField(null);
     if (input.password !== input.confirm) {
+      setErrorField('confirm');
       setError(t('Passwords do not match.', 'كلمتَي السرّ مش نفس الشي.'));
       return;
     }
@@ -131,6 +153,7 @@ export function SignupForm({
       const result = await request('/auth/signup', 'POST', input);
       onCreated(input.email, result);
     } catch (failure) {
+      if (failure.status === 409) setErrorField('email');
       setError(
         language === 'ar'
           ? failure.status === 409
@@ -147,27 +170,32 @@ export function SignupForm({
     }
   }
   return (
-    <section className="signup-panel">
-      <h2>{t('Create your account', 'اعمل حسابك')}</h2>
-      <p>
-        {signupMode === 'open'
-          ? t('Verify your email to open your workspace.', 'أكّد إيميلك لتفتح مساحتك.')
-          : t(
-              'Yawmeh is in early access. After you verify your email, we’ll review your request and email you when your account is ready.',
-              'يومِه بعده بمرحلة الدخول المبكر. بس تأكّد إيميلك، منراجع طلبك ومنبعتلك إيميل بس يجهز حسابك.'
-            )}
-      </p>
-      <GoogleSignup available={google} language={language} />
-      <form onSubmit={submit}>
-        <label className="field">
+    <section className="signup-panel auth-content">
+      <header className="auth-intro">
+        <h2>{text('Start fresh')}</h2>
+        <p>{text('Create an account to manage your money and tasks.')}</p>
+      </header>
+      <GoogleSignup available={google} language={language} signup />
+      <form className="auth-form" onSubmit={submit}>
+        <label className="auth-field">
           <span>{t('Full name', 'الاسم الكامل')}</span>
           <input name="name" autoComplete="name" required maxLength={100} />
         </label>
-        <label className="field">
+        <label className="auth-field">
           <span>{t('Email address', 'الإيميل')}</span>
-          <input type="email" name="email" autoComplete="email" required maxLength={254} />
+          <input
+            dir="ltr"
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            aria-invalid={errorField === 'email' || undefined}
+            aria-describedby={errorField === 'email' ? 'signup-error' : undefined}
+          />
         </label>
-        <label className="field">
+        {error && errorField === 'email' && <AuthError id="signup-error">{error}</AuthError>}
+        <label className="auth-field">
           <span>{t('Password', 'كلمة السرّ')}</span>
           <PasswordInput
             name="password"
@@ -175,9 +203,23 @@ export function SignupForm({
             minLength={8}
             maxLength={24}
             autoComplete="new-password"
+            aria-describedby="signup-password-hint"
+            onChange={(event) => setStrength(passwordStrength(event.currentTarget.value))}
           />
         </label>
-        <label className="field">
+        <div
+          className="auth-strength"
+          role="meter"
+          aria-label={text('Password strength')}
+          aria-valuemin={0}
+          aria-valuemax={4}
+          aria-valuenow={strength}
+        >
+          {[1, 2, 3, 4].map((segment) => (
+            <span key={segment} data-filled={segment <= strength} />
+          ))}
+        </div>
+        <label className="auth-field">
           <span>{t('Confirm password', 'أكّد كلمة السرّ')}</span>
           <PasswordInput
             name="confirm"
@@ -185,22 +227,26 @@ export function SignupForm({
             minLength={8}
             maxLength={24}
             autoComplete="new-password"
+            aria-invalid={errorField === 'confirm' || undefined}
+            aria-describedby={errorField === 'confirm' ? 'signup-error' : undefined}
           />
         </label>
-        <small>{t('Use 8–24 characters.', 'استعمل بين ٨ و٢٤ حرف أو رمز.')}</small>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="primary" disabled={busy}>
+        {error && errorField !== 'email' && <AuthError id="signup-error">{error}</AuthError>}
+        <small id="signup-password-hint">
+          {t('Use 8–24 characters.', 'استعمل بين ٨ و٢٤ حرف أو رمز.')}
+        </small>
+        <p className="auth-approval">
+          {signupMode === 'open'
+            ? t('Verify your email to open your workspace.', 'أكّد إيميلك لتفتح مساحتك.')
+            : t(
+                'Yawmeh is in early access. After you verify your email, we’ll review your request and email you when your account is ready.',
+                'يومِه بعده بمرحلة الدخول المبكر. بس تأكّد إيميلك، منراجع طلبك ومنبعتلك إيميل بس يجهز حسابك.'
+              )}
+        </p>
+        <AuthSubmit busy={busy}>
           {busy ? t('Creating account…', 'عم نعمل الحساب…') : t('Create account', 'اعمل حساب')}
-        </button>
+        </AuthSubmit>
       </form>
-      <button type="button" className="text-button" onClick={onBack}>
-        {t('Already have an account? Sign in', 'عندك حساب؟ سجّل دخول')}
-      </button>
-      <LegalLinks language={language} />
     </section>
   );
 }

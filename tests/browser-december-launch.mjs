@@ -150,18 +150,16 @@ try {
           }
           await page.getByRole('link', { name: t('Sign in', 'سجّل دخول'), exact: true }).click();
           await page
-            .getByRole('heading', { name: t('Welcome back.', 'أهلا فيك من جديد') })
+            .getByRole('heading', { name: t('Welcome back', 'أهلا فيك من جديد') })
             .waitFor();
           await layout();
           if (width <= 700) {
-            const toggle = await page.locator('.login-public-links>a').boundingBox();
+            const toggle = await page.locator('.auth-language').boundingBox();
             assert.ok(toggle.width >= 44 && toggle.height >= 44);
           }
           await page.goBack();
           await page.getByRole('link', { name: t('Request access', 'اطلب دخول') }).click();
-          await page
-            .getByRole('heading', { name: t('Create your account', 'اعمل حسابك') })
-            .waitFor();
+          await page.getByRole('heading', { name: t('Start fresh', 'بلّش من جديد') }).waitFor();
           await layout();
           await page.locator('[name=name]').fill(t('Launch Member', 'عضو تجريبي'));
           await page.locator('[name=email]').fill('test@example.test');

@@ -1,4 +1,5 @@
 import { PasswordInput } from './PasswordInput.jsx';
+import { AuthError, AuthSubmit } from './AuthPresentation.jsx';
 import React, { useState } from 'react';
 
 export function PasswordForm({
@@ -21,6 +22,13 @@ export function PasswordForm({
     : change
       ? t('Change password', 'غيّر كلمة السرّ')
       : t('Choose a new password', 'اختار كلمة سرّ جديدة');
+  const submitLabel = busy
+    ? t('Please wait…', 'انطر شوي…')
+    : forgot
+      ? t('Send reset link', 'ابعث رابط التغيير')
+      : change
+        ? title
+        : t('Reset password', 'غيّر كلمة السرّ');
   async function submit(e) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -60,8 +68,11 @@ export function PasswordForm({
     }
   }
   return (
-    <form className="settings-form" onSubmit={submit}>
-      <h3>{title}</h3>
+    <form
+      className={change ? 'settings-form' : 'auth-content auth-form auth-recovery'}
+      onSubmit={submit}
+    >
+      {change ? <h3>{title}</h3> : <h2>{title}</h2>}
       <p>
         {forgot
           ? t(
@@ -82,9 +93,17 @@ export function PasswordForm({
         </p>
       )}
       {forgot ? (
-        <label className="field">
+        <label className="auth-field">
           <span>{t('Account email', 'إيميل الحساب')}</span>
-          <input required type="email" name="email" autoComplete="email" maxLength={254} />
+          <input
+            dir="ltr"
+            required
+            type="email"
+            name="email"
+            autoComplete="email"
+            maxLength={254}
+            aria-describedby={error ? 'recovery-error' : undefined}
+          />
         </label>
       ) : (
         <>
@@ -100,7 +119,7 @@ export function PasswordForm({
               />
             </label>
           )}
-          <label className="field">
+          <label className={change ? 'field' : 'auth-field'}>
             <span>{t('New password', 'كلمة السرّ الجديدة')}</span>
             <PasswordInput
               required
@@ -111,7 +130,7 @@ export function PasswordForm({
               disabled={disabled}
             />
           </label>
-          <label className="field">
+          <label className={change ? 'field' : 'auth-field'}>
             <span>{t('Confirm new password', 'أكّد كلمة السرّ الجديدة')}</span>
             <PasswordInput
               required
@@ -120,27 +139,33 @@ export function PasswordForm({
               minLength={8}
               maxLength={24}
               disabled={disabled}
+              aria-describedby={!change && error ? 'recovery-error' : undefined}
             />
           </label>
         </>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      {error &&
+        (change ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : (
+          <AuthError id="recovery-error">{error}</AuthError>
+        ))}
       {message && <p role="status">{message}</p>}
-      <button className="primary" disabled={busy || disabled}>
-        {busy
-          ? t('Please wait…', 'انطر شوي…')
-          : forgot
-            ? t('Send reset link', 'ابعث رابط التغيير')
-            : change
-              ? title
-              : t('Reset password', 'غيّر كلمة السرّ')}
-      </button>
+      {change ? (
+        <button className="primary" disabled={busy || disabled}>
+          {submitLabel}
+        </button>
+      ) : (
+        <AuthSubmit busy={busy || disabled}>{submitLabel}</AuthSubmit>
+      )}
       {onCancel && (
-        <button type="button" className="text-button" onClick={onCancel}>
+        <button
+          type="button"
+          className={change ? 'text-button' : 'auth-text-button'}
+          onClick={onCancel}
+        >
           {t('Back to sign in', 'ارجع لتسجيل الدخول')}
         </button>
       )}

@@ -140,10 +140,10 @@ try {
     await press(guide.locator('summary').filter({ hasText: 'Money and budgets' }));
     assert.match(await guide.locator('source').getAttribute('src'), /record-money/);
     await press(page.getByRole('button', { name: 'Create your account', exact: true }));
-    await page.getByRole('heading', { name: 'Create your account', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Start fresh', exact: true }).waitFor();
     assert.equal(
       await page
-        .getByRole('link', { name: 'Continue with Google', exact: true })
+        .getByRole('link', { name: 'Sign up with Google', exact: true })
         .getAttribute('href'),
       '/api/auth/google'
     );

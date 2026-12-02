@@ -291,9 +291,9 @@ try {
         }
         await page.goto(url + '/sign-in?lang=' + (rtl ? 'ar' : 'en'));
         await page
-          .getByRole('heading', { name: rtl ? 'أهلا فيك من جديد' : 'Welcome back.' })
+          .getByRole('heading', { name: rtl ? 'أهلا فيك من جديد' : 'Welcome back' })
           .waitFor();
-        await checkLogo('.login-story .brand-logo', 'yawmeh-logo-128.webp', 128);
+        await checkLogo('.auth-wordmark img', 'yawmeh-logo-64.webp', 64);
         assert.deepEqual(
           await page
             .locator('link[rel="icon"]')
@@ -306,19 +306,19 @@ try {
           ]
         );
         await check('Login');
-        const links = page.locator('.login-links button');
+        const links = page.locator('.auth-tabs button');
         for (const button of await links.all())
           assert.ok((await button.boundingBox()).height >= 44);
         await page
-          .getByRole('button', { name: rtl ? 'اطلب دخول' : 'Request access', exact: true })
+          .getByRole('tab', { name: rtl ? 'اعمل حساب' : 'Create account', exact: true })
           .click();
         await page
-          .getByRole('heading', { name: rtl ? 'اعمل حسابك' : 'Create your account', exact: true })
+          .getByRole('heading', { name: rtl ? 'بلّش من جديد' : 'Start fresh', exact: true })
           .waitFor();
         await check('Sign-up');
         await page
-          .getByRole('button', {
-            name: rtl ? 'عندك حساب؟ سجّل دخول' : 'Already have an account? Sign in',
+          .getByRole('tab', {
+            name: rtl ? 'سجّل دخول' : 'Sign in',
             exact: true,
           })
           .click();

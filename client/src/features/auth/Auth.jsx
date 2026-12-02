@@ -1,10 +1,12 @@
 import { SignupForm, GoogleSignup, InactiveAccount, authText } from './SignupForm.jsx';
-import { LegalLinks, PublicLaunch, usePublicLanguage } from './PublicLaunch.jsx';
+import { PublicLaunch, usePublicLanguage } from './PublicLaunch.jsx';
 import { PasswordInput } from './PasswordInput.jsx';
 import { WorkspaceLoading } from './WorkspaceLoading.jsx';
 import { PasswordForm } from './PasswordForm.jsx';
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, LockKeyhole, ShieldCheck, CheckSquare } from 'lucide-react';
+import { ShieldCheck, CheckSquare } from 'lucide-react';
+import { AuthScreen, AuthTabs, AuthError, AuthSubmit } from './AuthPresentation.jsx';
+import { workspaceText } from '../../lib/workspace-text.js';
 import { request } from '../../lib/request.js';
 import { rememberOfflineAccount } from '../../lib/offline-entries.js';
 import { clearAccountDevice } from '../../lib/account-device.js';
@@ -28,29 +30,23 @@ export const demoMember = {
 };
 export { request };
 
-function AccountAccessHelp() {
+const accountHelp = [
+  'Create an account, open the verification email, and wait for the workspace owner to activate access if prompted.',
+  'Sign in with the same email you used to register. Use Google when it’s offered for your account.',
+  'If you’ve forgotten your password, choose Forgot password and follow the link in your email.',
+];
+
+function AccountAccessHelp({ language }) {
   return (
-    <details className="invite-note">
-      <summary>Account help / مساعدة بالحساب</summary>
-      <ol lang="en">
-        <li>
-          Create an account, open the verification email, and wait for the workspace owner to
-          activate access if prompted.
-        </li>
-        <li>
-          Sign in with the same email you used to register. Use Google when it’s offered for your
-          account.
-        </li>
-        <li>
-          If you’ve forgotten your password, choose Forgot password and follow the link in your
-          email.
-        </li>
-      </ol>
-      <ol lang="ar" dir="rtl">
-        <li>اعمل حساب، افتح إيميل التحقّق، وانطر تفعيل المسؤول إذا مطلوب.</li>
-        <li>سجّل دخول بنفس الإيميل اللي سجّلت فيه. استعمل Google إذا الخيار متاح إلك.</li>
-        <li>إذا نسيت كلمة السرّ، كبس «نسيت كلمة السرّ» واتّبع الرابط بالإيميل.</li>
-      </ol>
+    <details className="invite-note auth-help">
+      <summary>{workspaceText(language)('Account help / مساعدة بالحساب')}</summary>
+      {[language, language === 'ar' ? 'en' : 'ar'].map((locale) => (
+        <ol key={locale} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+          {accountHelp.map((line) => (
+            <li key={line}>{workspaceText(locale)(line)}</li>
+          ))}
+        </ol>
+      ))}
     </details>
   );
 }
@@ -68,9 +64,10 @@ export function AuthGate({ children, prepareWorkspace }) {
     }
     return value;
   });
-  const [signup, setSignup] = useState(
-      () => new URLSearchParams(location.search).get('request') === '1'
-    ),
+  const [signup, setSignup] = useState(() => {
+      const query = new URLSearchParams(location.search);
+      return query.get('request') === '1' || ['signup', 'sign-up'].includes(query.get('mode'));
+    }),
     [inactive, setInactive] = useState(
       ['inactive', 'verified', 'verification_failed'].includes(authResult)
     ),
@@ -91,7 +88,13 @@ export function AuthGate({ children, prepareWorkspace }) {
     if (token) history.replaceState(null, '', location.pathname + location.search);
     return token;
   });
-  const [recovery, setRecovery] = useState(resetToken ? 'reset' : null),
+  const [recovery, setRecovery] = useState(
+      resetToken
+        ? 'reset'
+        : new URLSearchParams(location.search).get('mode') === 'forgot'
+          ? 'forgot'
+          : null
+    ),
     [notice, setNotice] = useState('');
   const pathname = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
   const legal = ['/privacy', '/terms'].includes(pathname);
@@ -110,6 +113,8 @@ export function AuthGate({ children, prepareWorkspace }) {
     );
   const language = usePublicLanguage(!session);
   const t = authText(language);
+  const text = workspaceText(language);
+  const otherLanguage = '/sign-in?lang=' + (language === 'ar' ? 'en' : 'ar');
   useEffect(() => {
     if (!['deleted', 'delete_failed'].includes(authResult)) return;
     try {
@@ -294,24 +299,23 @@ export function AuthGate({ children, prepareWorkspace }) {
     );
   if (recovery)
     return (
-      <div className="login-page login-recovery">
-        <section className="login-panel">
-          <div className="login-form-wrap">
-            <PasswordForm
-              kind={recovery}
-              language={language}
-              token={resetToken}
-              request={request}
-              onCancel={() => setRecovery(null)}
-              onDone={(message) => {
-                setSession(null);
-                setNotice(message);
-                setRecovery(null);
-              }}
-            />
-          </div>
-        </section>
-      </div>
+      <AuthScreen
+        language={language}
+        languageHref={recovery === 'forgot' ? otherLanguage + '&mode=forgot' : undefined}
+      >
+        <PasswordForm
+          kind={recovery}
+          language={language}
+          token={resetToken}
+          request={request}
+          onCancel={() => setRecovery(null)}
+          onDone={(message) => {
+            setSession(null);
+            setNotice(message);
+            setRecovery(null);
+          }}
+        />
+      </AuthScreen>
     );
   if (session)
     return children({
@@ -344,161 +348,128 @@ export function AuthGate({ children, prepareWorkspace }) {
   )
     return <PublicLaunch language={language} signupMode={signupMode} />;
   return (
-    <div className="login-page">
-      <section className="login-story">
-        <a className="brand" aria-label={t('Yawmeh', 'يومِه')} href={'/?lang=' + language}>
-          <img
-            className="brand-logo"
-            width="60"
-            height="65"
-            src="/branding/yawmeh-logo-128.webp"
-            alt=""
-            decoding="async"
+    <AuthScreen language={language} languageHref={otherLanguage + (signup ? '&request=1' : '')}>
+      <AuthTabs
+        signup={signup}
+        language={language}
+        onChange={(value) => {
+          if (value === signup) return;
+          setSignup(value);
+          setError('');
+        }}
+      />
+      <section
+        className="auth-mode"
+        id="auth-mode-panel"
+        role="tabpanel"
+        aria-labelledby={signup ? 'auth-signup-tab' : 'auth-signin-tab'}
+      >
+        {signup ? (
+          <SignupForm
+            request={request}
+            google={google}
+            language={language}
+            signupMode={signupMode}
+            onCreated={(email, result) => {
+              setPendingEmail(email);
+              setApproval(result.approvalRequired !== false);
+              setGreeting(result.greeting);
+              setCreated(true);
+              setInactive(true);
+              setSignup(false);
+            }}
           />
-          <span className="brand-name">{t('Yawmeh', 'يومِه')}</span>
-        </a>
-        <div className="login-story-body">
-          <h1>{t('Money and tasks', 'المصاري والمهمّات')}</h1>
-          <p>
-            {t(
-              'Track transactions, budgets, savings, and tasks.',
-              'تابع حركاتك وميزانيّاتك وتوفيرك ومهمّاتك.'
-            )}
-          </p>
-          {import.meta.env.VITE_PUBLIC_DEMO === 'true' && !signup && (
-            <section className="login-demo" aria-label="Try the demo">
-              <h2>Try the demo</h2>
-              <div className="demo-login-options">
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => {
-                    setError('');
-                    setSession({ mode: 'demo', user: demoAdmin });
-                  }}
-                >
-                  <ShieldCheck size={17} />
-                  Try admin demo
-                </button>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    setError('');
-                    setSession({ mode: 'demo', user: demoMember });
-                  }}
-                >
-                  <CheckSquare size={17} />
-                  Try Tasks-only demo
-                </button>
-              </div>
-              <small className="demo-explainer">Explore with sample data, no account needed.</small>
-            </section>
-          )}
-        </div>
-        <span className="login-footer">
-          <ShieldCheck size={15} />
-          {t('Your own account. Your own records.', 'حسابك إلك وسجلّاتك إلك.')}
-        </span>
-      </section>
-      <section className="login-panel">
-        <div className="login-form-wrap">
-          <span className="login-lock">
-            <LockKeyhole size={23} />
-          </span>
-          {signup ? (
-            <SignupForm
-              request={request}
-              google={google}
-              language={language}
-              signupMode={signupMode}
-              onCreated={(email, result) => {
-                setPendingEmail(email);
-                setApproval(result.approvalRequired !== false);
-                setGreeting(result.greeting);
-                setCreated(true);
-                setInactive(true);
-                setSignup(false);
-              }}
-              onBack={() => setSignup(false)}
-            />
-          ) : (
-            <>
-              <h2>{t('Welcome back.', 'أهلا فيك من جديد')}</h2>
+        ) : (
+          <div className="auth-content">
+            <header className="auth-intro">
+              <h2>{text('Welcome back')}</h2>
               <p>{t('Sign in to your workspace.', 'سجّل دخول عَ مساحتك.')}</p>
-              {(notice || authNotice) && <p role="status">{notice || authNotice}</p>}
-              <GoogleSignup available={google} language={language} />
-              <form onSubmit={login}>
-                <label className="field">
-                  <span>{t('Email address', 'الإيميل')}</span>
-                  <input
-                    type="email"
-                    name="email"
-                    autoComplete="username"
-                    placeholder="you@example.com"
-                    required
-                    maxLength={254}
-                  />
-                </label>
-                <label className="field">
-                  <span>{t('Password', 'كلمة السرّ')}</span>
-                  <PasswordInput
-                    name="password"
-                    autoComplete="current-password"
-                    placeholder={t('Enter your password', 'اكتب كلمة السرّ')}
-                    required
-                    maxLength={128}
-                  />
-                </label>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16 }}>
+            </header>
+            {(notice || authNotice) && <p role="status">{notice || authNotice}</p>}
+            <GoogleSignup available={google} language={language} />
+            <form className="auth-form" onSubmit={login}>
+              <label className="auth-field">
+                <span>{t('Email address', 'الإيميل')}</span>
+                <input
+                  dir="ltr"
+                  type="email"
+                  name="email"
+                  autoComplete="username"
+                  placeholder="you@example.com"
+                  required
+                  maxLength={254}
+                />
+              </label>
+              <div className="auth-field">
+                <div className="auth-field-top">
+                  <label htmlFor="signin-password">{t('Password', 'كلمة السرّ')}</label>
+                  <button
+                    type="button"
+                    className="auth-text-button"
+                    aria-label={t('Forgot password?', 'نسيت كلمة السرّ؟')}
+                    onClick={() => setRecovery('forgot')}
+                  >
+                    {text('Forgot?')}
+                  </button>
+                </div>
+                <PasswordInput
+                  id="signin-password"
+                  name="password"
+                  autoComplete="current-password"
+                  placeholder={t('Enter your password', 'اكتب كلمة السرّ')}
+                  required
+                  maxLength={128}
+                  aria-describedby={error ? 'signin-error' : undefined}
+                />
+                {error && <AuthError id="signin-error">{error}</AuthError>}
+              </div>
+              <div className="auth-remember">
+                <label>
                   <input type="checkbox" name="remember" />
                   {t('Remember this device for 30 days', 'تذكّرني عهالجهاز لـ ٣٠ يوم')}
                 </label>
                 <small>
                   {t('Use only on a device you trust.', 'استعملها بس عَ جهاز بتوثق فيه.')}
                 </small>
-                {error && (
-                  <div className="error" role="alert">
-                    {error}
-                  </div>
-                )}
-                <button className="primary login-submit" disabled={busy}>
-                  {busy ? t('Signing in…', 'عم نسجّل دخول…') : t('Sign in', 'سجّل دخول')}
-                  <ArrowRight size={17} />
-                </button>
-              </form>
-              <div className="login-links">
-                <button type="button" className="text-button" onClick={() => setRecovery('forgot')}>
-                  {t('Forgot password?', 'نسيت كلمة السرّ؟')}
-                </button>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setSignup(true);
-                    setError('');
-                  }}
-                >
-                  {signupMode === 'open'
-                    ? t('Create an account', 'اعمل حساب')
-                    : t('Request access', 'اطلب دخول')}
-                </button>
               </div>
-            </>
-          )}
-          <AccountAccessHelp />
-          <div className="login-public-links">
-            <a
-              href={
-                '/sign-in?lang=' + (language === 'ar' ? 'en' : 'ar') + (signup ? '&request=1' : '')
-              }
-            >
-              {t('العربيّة', 'English')}
-            </a>
-            {!signup && <LegalLinks language={language} />}
+              <AuthSubmit busy={busy}>
+                {busy ? t('Signing in…', 'عم نسجّل دخول…') : t('Sign in', 'سجّل دخول')}
+              </AuthSubmit>
+            </form>
           </div>
-        </div>
+        )}
       </section>
-    </div>
+      <AccountAccessHelp language={language} />
+      {import.meta.env.VITE_PUBLIC_DEMO === 'true' && !signup && (
+        <section className="auth-demo" aria-label={text('Try the demo')}>
+          <h2>{text('Try the demo')}</h2>
+          <div>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError('');
+                setSession({ mode: 'demo', user: demoAdmin });
+              }}
+            >
+              <ShieldCheck size={17} aria-hidden="true" />
+              {text('Try admin demo')}
+            </button>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError('');
+                setSession({ mode: 'demo', user: demoMember });
+              }}
+            >
+              <CheckSquare size={17} aria-hidden="true" />
+              {text('Try Tasks-only demo')}
+            </button>
+          </div>
+          <small>{text('Explore with sample data, no account needed.')}</small>
+        </section>
+      )}
+    </AuthScreen>
   );
 }
