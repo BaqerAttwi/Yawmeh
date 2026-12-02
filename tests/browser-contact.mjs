@@ -77,7 +77,7 @@ try {
           db,
           authStore,
           recoveryOptions: null,
-          contactOptions: { env: {} },
+          contactOptions: { env: { WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS: '96112345678' } },
         });
         const listener = app.listen(0, '127.0.0.1');
         await once(listener, 'listening');
@@ -105,23 +105,54 @@ try {
             await page.locator('html').getAttribute('dir'),
             language === 'ar' ? 'rtl' : 'ltr'
           );
-          assert.equal(await page.locator('a[href^="https://wa.me/"]').count(), 0);
-          assert.equal(await page.locator('#project').count(), 1);
-          const band = await page.locator('.contact-band').boundingBox();
-          const cards = await page.locator('.contact-cards').boundingBox();
-          assert.ok(Math.abs(band.y + band.height - cards.y - (width === 360 ? 64 : 80)) <= 1);
+          assert.equal(await page.locator('a[href^="https://wa.me/"]').count(), 2);
+          const tiles = page.locator('.contact-bento');
+          const bento = await tiles.boundingBox();
+          const intro = await tiles.locator('.contact-intro').boundingBox();
+          const whatsapp = await tiles.locator('.contact-whatsapp').boundingBox();
+          const email = await tiles.locator('.contact-email').boundingBox();
+          const project = await tiles.locator('#project').boundingBox();
+          assert.ok(Math.abs(project.width - bento.width) <= 1);
+          if (width === 360) {
+            assert.ok(Math.abs(intro.width - bento.width) <= 1);
+            assert.ok(whatsapp.y >= intro.y + intro.height);
+            assert.ok(Math.abs(whatsapp.y - email.y) <= 1);
+          } else {
+            assert.ok(intro.width > whatsapp.width);
+            assert.ok(Math.abs(whatsapp.y - intro.y) <= 1);
+            assert.ok(Math.abs(email.y + email.height - intro.y - intro.height) <= 1);
+          }
           assert.equal(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             true
           );
           const message = page.locator('textarea[name=message]');
+          assert.equal(await message.count(), 0);
+          assert.equal(await page.locator('.contact-send').count(), 0);
+          await page.locator('.contact-topics label').first().click();
+          await message.waitFor();
           const originalPrompt = await message.getAttribute('placeholder');
-          await page.locator('.contact-topics label').nth(1).click();
+          const reply = page.locator('.contact-reply');
+          const originalReply = await reply.textContent();
+          await page.locator('input[name=name]').fill('Sample Visitor');
+          await page.locator('input[name=topic]:checked').press('ArrowDown');
+          assert.notEqual(await reply.textContent(), originalReply);
           assert.notEqual(await message.getAttribute('placeholder'), originalPrompt);
           assert.equal(await page.locator('input[name=topic]:checked').inputValue(), 'project');
-          await page.locator('input[name=name]').fill('Sample Visitor');
+          assert.equal(await page.locator('input[name=name]').inputValue(), 'Sample Visitor');
           await page.locator('input[name=email]').fill('visitor@example.test');
           await message.fill('Sample project');
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            true
+          );
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          for (const selector of ['.contact-pulse', '.contact-reply', '.contact-compose']) {
+            assert.equal(
+              await page.locator(selector).evaluate((node) => getComputedStyle(node).animationName),
+              'none'
+            );
+          }
           await page.locator('.contact-form button[type=submit]').click();
           await page.locator('.contact-success').waitFor();
           assert.deepEqual(submissions.at(-1), [
@@ -177,7 +208,8 @@ try {
         await page.locator('a[href^="/contact?lang=en"]').first().waitFor();
       }
       await page.goto(origin + '/contact?lang=en');
-      await page.locator('.contact-cards').waitFor();
+      await page.locator('.contact-bento').waitFor();
+      assert.equal(await page.locator('.contact-whatsapp').count(), hasWhatsApp ? 1 : 0);
       assert.equal(
         await page.locator('a[href^="https://wa.me/96112345678?text="]').count(),
         hasWhatsApp ? 2 : 0
