@@ -4,6 +4,7 @@ import {addDays,PlannerError,calendarEvents} from './planner.js';
 import {periodSummary,daysUntil} from './domain.js';
 export const viewRangeSchema=z.object({start:daySchema,end:daySchema}).refine(v=>v.end>=v.start&&daysUntil(v.end,v.start)<=365,'Choose an ordered range of up to 366 days.');
 export function rangeFor(preset,current){const days={today:1,'2days':2,'3days':3,week:7}[preset];if(!days)throw new PlannerError('Choose a valid range.');return {start:current,end:addDays(current,days-1)};}
+export function overdueTasks(tasks,current){return tasks.filter(task=>!task.completed&&task.due<current).sort((a,b)=>a.due.localeCompare(b.due));}
 export function todayView(data,range){viewRangeSchema.parse(range);const summary=periodSummary(data,range.start,range.end);return {...summary,minutes:summary.tasks.filter(t=>!t.completed).reduce((s,t)=>s+Number(t.estimate_minutes||0),0),renewals:calendarEvents({...data,tasks:[]},range.start,range.end),expenses:data.entries.filter(e=>!e.voided_on&&e.type==='expense'&&e.date>=range.start&&e.date<=range.end)};}
 export const closeDaySchema=z.object({task_ids:z.array(z.union([z.number().int().positive(),z.string().min(1).max(100)])).max(100),move_to:daySchema,went_well:z.string().trim().max(2000),tomorrow_help:z.string().trim().max(2000)}).strict();
 export function closeDayValues(data,date,input,now=new Date().toISOString()){

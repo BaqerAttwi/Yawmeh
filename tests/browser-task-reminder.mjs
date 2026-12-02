@@ -17,7 +17,7 @@ const current=today(process.env.TIMEZONE||'Asia/Beirut');
 const reminder='2025-12-02';
 const tasks=[
   {id:1,user_id:1,title:'Task with email reminder',due:current,reminder,recurrence:'none',completed:false},
-  {id:2,user_id:1,title:'Weekly task with checklist',due:current,reminder,recurrence:'weekly',scheduled_time:'08:30:00',completed:false},
+  {id:2,user_id:1,title:'Weekly task with checklist',due:current,reminder,recurrence:'weekly',scheduled_time:'08:30:00',completed:true},
 ];
 const part={id:1,user_id:1,task_id:2,title:'Pack the weekly checklist',completed:false};
 const overdue={id:3,user_id:1,title:'Overdue task to recover',due:addDays(current,-1),recurrence:'none',completed:false};
@@ -42,6 +42,10 @@ try{
     page.on('console',message=>{if(message.text().startsWith('[ui-error]'))errors.push(message.text());});
     await page.goto(url);
     await page.locator('.today-screen').waitFor();
+    await page.locator('.today-next').getByText(overdue.title,{exact:true}).waitFor();
+    const attention=page.locator('.today-attention');
+    await attention.getByText(overdue.title,{exact:true}).waitFor();
+    assert.equal(await attention.getByText(t('No overdue tasks, scheduled tasks, or bills due soon in your workspace.'),{exact:true}).count(),0);
     await page.getByText(t('Suggestions and setup'),{exact:true}).click();
     await page.getByText(t('Review unfinished plans · {count} overdue',{count:1}),{exact:true}).click();
     await page.locator('.recovery-row').filter({hasText:overdue.title})

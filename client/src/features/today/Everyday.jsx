@@ -5,6 +5,7 @@ import {entryCents,formatMoney,savedRates,currencyOf} from '../../../../shared/c
 import React,{useState,useMemo} from 'react';
 import {balances,cents,daysUntil} from '../../../../shared/domain.js';
 import {hasAccess} from '../../../../shared/access.js';
+import {overdueTasks} from '../../../../shared/today.js';
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
 export function Everyday({language,data,user,current,mode,open,busy,moveTask,cancelTask}){
  const t=workspaceText(language);
@@ -18,7 +19,7 @@ export function Everyday({language,data,user,current,mode,open,busy,moveTask,can
   const items=[...recent,...data.items.filter(i=>!recent.some(e=>e.title===i.title))].slice(0,6);
   const budget=data.budgets.find(b=>b.start<=current&&b.end>=current),spent=budget?expenses.filter(e=>e.date>=budget.start).reduce((s,e)=>s+entryCents(e),0):0;
   const remaining=budget?cents(budget.amount)-spent:null;
-  const overdue=data.tasks.filter(task=>!task.completed&&task.due<current).sort((a,b)=>a.due.localeCompare(b.due));
+  const overdue=overdueTasks(data.tasks,current);
   return {items,budget,spent,remaining,overdue,next:data.tasks.filter(task=>!task.completed&&task.due<=current).sort((a,b)=>a.due.localeCompare(b.due)||(a.scheduled_time||'99').localeCompare(b.scheduled_time||'99'))[0],renewal:data.subscriptions.filter(s=>s.active).sort((a,b)=>a.renewal.localeCompare(b.renewal))[0]};
  },[data.entries,data.items,data.budgets,data.tasks,data.subscriptions,current]);
  const steps=[...(canMoney?[{label:t("Add starting savings"),done:data.entries.some(e=>['opening','income'].includes(e.type)&&!e.voided_on),type:'opening'},{label:t("Set a spending budget"),done:data.budgets.length>0,type:'budget'}]:[]),...(canTasks?[{label:t("Plan your first task"),done:data.tasks.length>0,type:'task'}]:[])];

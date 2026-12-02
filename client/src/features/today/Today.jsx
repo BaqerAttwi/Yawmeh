@@ -7,19 +7,19 @@ import React,{useState,useRef,useEffect} from 'react';
 import {today,cents} from '../../../../shared/domain.js';
 import {addDays} from '../../../../shared/planner.js';
 import {topIds} from '../../../../shared/daily.js';
-import {rangeFor,todayView,viewRangeSchema} from '../../../../shared/today.js';
+import {overdueTasks,rangeFor,todayView,viewRangeSchema} from '../../../../shared/today.js';
 import {hasAccess} from '../../../../shared/access.js';
 import {Ring} from '../insights/Insights.jsx';
 import {FocusDialog} from '../daily/DailyLife.jsx';
 import {Moon,Plus,Play,X,Check} from 'lucide-react';
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-export function TodayScreen({language,data,user,busy,error,spending,actions,renderTask,onReviewPayment,onPlan,onToggle,onSubtask,onCloseDay,onReopen,tools,showNextTask=true}){
+export function TodayScreen({language,data,user,current=today(data.settings?.timezone),busy,error,spending,actions,renderTask,onReviewPayment,onPlan,onToggle,onSubtask,onCloseDay,onReopen,tools,showNextTask=true}){
  const t=workspaceText(language);
- const current=today(data.settings?.timezone),[preset,setPreset]=useState('today'),[range,setRange]=useState(()=>rangeFor('today',current)),[rangeError,setRangeError]=useState(''),[closing,setClosing]=useState(false),[focus,setFocus]=useState(null);
- const tasksAccess=hasAccess(user,'tasks'),moneyAccess=hasAccess(user,'money'),plan=data.day_plans.find(p=>p.date===current),ids=topIds(plan).filter(id=>data.tasks.some(task=>String(task.id)===String(id))),priorities=ids.map(id=>data.tasks.find(task=>String(task.id)===String(id))).filter(Boolean),view=todayView(data,range),overdue=data.tasks.filter(task=>!task.completed&&task.due<current),focusTask=data.tasks.find(task=>task.id===focus);
+ const [preset,setPreset]=useState('today'),[range,setRange]=useState(()=>rangeFor('today',current)),[rangeError,setRangeError]=useState(''),[closing,setClosing]=useState(false),[focus,setFocus]=useState(null);
+ const tasksAccess=hasAccess(user,'tasks'),moneyAccess=hasAccess(user,'money'),plan=data.day_plans.find(p=>p.date===current),ids=topIds(plan).filter(id=>data.tasks.some(task=>String(task.id)===String(id))),priorities=ids.map(id=>data.tasks.find(task=>String(task.id)===String(id))).filter(Boolean),view=todayView(data,range),overdue=overdueTasks(data.tasks,current),focusTask=data.tasks.find(task=>task.id===focus);
  useEffect(()=>{if(preset!=='custom')setRange(rangeFor(preset,current));},[current,preset]);
  const next=view.tasks.filter(task=>!task.completed&&task.scheduled_time).sort((a,b)=>(a.due+a.scheduled_time).localeCompare(b.due+b.scheduled_time))[0];
- const timeNow=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Beirut',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+ const timeNow=new Intl.DateTimeFormat('en-GB',{timeZone:data.settings?.timezone||'Asia/Beirut',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
  const nextScheduled=tasksAccess?data.tasks.filter(task=>!task.completed&&task.scheduled_time&&
   (task.due>current||(task.due===current&&task.scheduled_time.slice(0,5)>=timeNow)))
   .sort((a,b)=>(a.due+a.scheduled_time).localeCompare(b.due+b.scheduled_time))[0]:null;
@@ -30,7 +30,7 @@ export function TodayScreen({language,data,user,busy,error,spending,actions,rend
  const soon=addDays(current,7);
  const bills=moneyAccess?data.subscriptions.filter(subscription=>subscription.active)
   .sort((a,b)=>a.renewal.localeCompare(b.renewal)):[];
- const overdueRows=tasksAccess?overdue.filter(task=>task!==nextTask).sort((a,b)=>a.due.localeCompare(b.due)).map(task=>({
+ const overdueRows=tasksAccess?overdue.map(task=>({
   kind:'overdue',record:task,
  })):[];
  const nextBill=bills[0];
