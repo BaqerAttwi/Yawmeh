@@ -33,6 +33,7 @@ import { PlannerError, checkUnassignedWithdrawal } from '../../shared/planner.js
 import { existingOfflineRecord, offlineSyncId } from './modules/offline-sync.js';
 import { insertReceiptSplits } from './database/receipt-splits.js';
 import { launchHealth } from './modules/system/launch-health.js';
+import { mountClientErrors } from './modules/system/client-errors.js';
 
 export function createApp({
   db = pool,
@@ -94,6 +95,7 @@ export function createApp({
     })
   );
   app.use('/api', protectMutation);
+  mountClientErrors(app);
   const parseJSON = express.json({ limit: '64kb' });
   app.use((req, res, next) =>
     req.method === 'POST' && /^\/api\/companion\/receipt\/?$/i.test(req.path)

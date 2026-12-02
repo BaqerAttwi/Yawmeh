@@ -1,8 +1,22 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+
+function appVersion() {
+  if (/^[a-f0-9]{12}$/.test(process.env.VITE_APP_VERSION || ''))
+    return process.env.VITE_APP_VERSION;
+  try {
+    return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return process.env.npm_package_version || 'development';
+  }
+}
 
 async function brandColors() {
   const css = await readFile(new URL('./client/src/styles/tokens.css', import.meta.url), 'utf8');
@@ -88,6 +102,7 @@ const offlineBuild = {
 // Preserve the browser-facing Host so the API can enforce same-origin mutations.
 // Vite's string shorthand enables changeOrigin, which breaks that comparison.
 export default defineConfig({
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion()) },
   publicDir: 'client/public',
   plugins: [react(), brandMetadata, offlineBuild],
   server: { proxy: { '/api': { target: 'http://127.0.0.1:3001', changeOrigin: false } } },

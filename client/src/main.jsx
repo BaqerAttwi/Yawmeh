@@ -11,6 +11,7 @@ import { WorkspaceLoading } from './features/auth/WorkspaceLoading.jsx';
 import { applyPalette, getPalette } from './lib/palette.js';
 import { ErrorBoundary, LazySection } from './components/ErrorBoundary.jsx';
 import { recoverableImport, reloadOnceForChunk } from './lib/chunk-recovery.js';
+import { reportClientError } from './lib/client-errors.js';
 
 applyPalette(getPalette());
 
@@ -26,7 +27,14 @@ const prepareWorkspace = () => {
   void loadWorkspace().catch(() => {});
 };
 
-window.addEventListener('vite:preloadError', reloadOnceForChunk);
+window.addEventListener('error', (event) => reportClientError(event.error, 'Window'));
+window.addEventListener('unhandledrejection', (event) =>
+  reportClientError(event.reason, 'Promise')
+);
+window.addEventListener('vite:preloadError', (event) => {
+  reportClientError(event.payload, 'ChunkLoader');
+  reloadOnceForChunk();
+});
 
 createRoot(document.getElementById('root'), { onCaughtError: () => {} }).render(
   <ErrorBoundary component="App">

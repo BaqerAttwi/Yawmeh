@@ -1,3 +1,5 @@
+import { reportClientError } from './client-errors.js';
+
 const reloadKey = 'yawmeh:chunk-reload';
 
 export function reloadOnceForChunk() {
@@ -13,6 +15,7 @@ export function reloadOnceForChunk() {
 
 export function recoverableImport(load) {
   return load().catch((error) => {
+    reportClientError(error, 'ChunkLoader');
     reloadOnceForChunk();
     throw error;
   });

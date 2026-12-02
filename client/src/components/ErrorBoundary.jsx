@@ -1,5 +1,6 @@
 import React, { Component, Suspense } from 'react';
 import './error-boundary.css';
+import { reportClientError } from '../lib/client-errors.js';
 
 export class ErrorBoundary extends Component {
   state = { failed: false };
@@ -10,6 +11,7 @@ export class ErrorBoundary extends Component {
 
   componentDidCatch(error) {
     console.error('[ui-error]', { name: error?.name || 'Error', component: this.props.component });
+    reportClientError(error, this.props.component);
   }
 
   render() {
