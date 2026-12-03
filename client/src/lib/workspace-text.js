@@ -90,6 +90,12 @@ const arabic = {
   'Still open': 'ما زالت مفتوحة',
   'Income minus spending': 'الدخل بعد الإنفاق',
   'Detailed report': 'التقرير التفصيلي',
+  'Nothing to export for this period. Try a wider date range.':
+    'ما في سجلات للتصدير بهالفترة. جرّب تختار فترة أطول.',
+  'Statement saved · {records} · {filename}': 'انحفظ الكشف · {records} · {filename}',
+  'Report saved · {records} · {filename}': 'انحفظ التقرير · {records} · {filename}',
+  '{count} record': 'سجل واحد',
+  '{count} records': '{count} سجلات',
   'Export CSV': 'صدّر بصيغة CSV',
   'Report currency': 'عملة التقرير',
   'Income and spending': 'الدخل والإنفاق',

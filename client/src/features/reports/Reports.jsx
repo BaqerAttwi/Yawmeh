@@ -48,18 +48,47 @@ const reportPercent = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-function exportReport(report, name, start, end) {
-  exportCsv(workspaceReportCsv(report), name, start, end);
-}
-
-function exportCsv(csv, name, start, end) {
-  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `yawmeh-${name}-${start}-${end}.csv`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function useCsvExport(t, onExport) {
+  const [emptyExport, setEmptyExport] = useState('');
+  async function save({ filename, count, csv, success }) {
+    setEmptyExport(count ? '' : filename);
+    if (!count) return;
+    const file = new File(['\uFEFF', csv()], filename, { type: 'text/csv;charset=utf-8' });
+    const share = { files: [file] };
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    let shared = false;
+    if (standalone && typeof navigator.share === 'function') {
+      try {
+        if (navigator.canShare?.(share)) {
+          await navigator.share(share);
+          shared = true;
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    if (!shared) {
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    const noun = count === 1 ? '{count} record' : '{count} records';
+    onExport(t(success, { records: t(noun, { count }), filename }));
+  }
+  function emptyNote(filename, count) {
+    return emptyExport === filename && !count ? (
+      <p className="report-note" role="status">
+        {t('Nothing to export for this period. Try a wider date range.')}
+      </p>
+    ) : null;
+  }
+  return { save, emptyNote };
 }
 
 const dateColumns = new Set([
@@ -267,12 +296,14 @@ function ReportDetails({
   reports,
   initialRange,
   initialPreset,
+  onExport,
   onAddItem,
   onAddRecord,
   language,
   busy,
 }) {
   const t = workspaceText(language);
+  const exporter = useCsvExport(t, onExport);
   const [selected, setSelected] = useState(reports[0]?.id);
   const [preset, setPreset] = useState(initialPreset);
   const [range, setRange] = useState(initialRange);
@@ -293,6 +324,9 @@ function ReportDetails({
     [definition, goodRange, data, user, start, end, current, currency]
   );
   if (!definition) return null;
+  const recordCount = report?.recordCount ?? report?.rows.length;
+  const filename =
+    'yawmeh-' + definition.id + '-' + (allDates ? 'all-dates' : start + '_to_' + end) + '.csv';
   function changePreset(value) {
     setPreset(value);
     if (value !== 'custom') setRange(reportPreset(value, current));
@@ -330,20 +364,21 @@ function ReportDetails({
           <button
             type="button"
             className="secondary"
-            disabled={!report?.rows.length}
+            disabled={!report}
             onClick={() =>
-              exportReport(
-                report,
-                definition.id,
-                allDates ? 'all' : start,
-                allDates ? 'dates' : end
-              )
+              exporter.save({
+                filename,
+                count: recordCount,
+                csv: () => workspaceReportCsv(report),
+                success: 'Report saved · {records} · {filename}',
+              })
             }
           >
             <Download size={16} />
             {t('Export CSV')}
           </button>
         </header>
+        {exporter.emptyNote(filename, recordCount)}
         {!allDates && (
           <div className="report-filters">
             <label className="field">
@@ -862,9 +897,11 @@ export function Reports({
   busy,
   selectedArea,
   isPhone,
+  onExport,
 }) {
   const t = workspaceText(language);
   const reports = reportsFor(user);
+  const exporter = useCsvExport(t, onExport);
   const [preset, setPreset] = useState('month');
   const [range, setRange] = useState(() => reportPreset('month', current));
   const [detailsOpened, setDetailsOpened] = useState(false);
@@ -888,6 +925,7 @@ export function Reports({
       statement.withdrawals.rows.length ||
       statement.savings.rows.length
     );
+  const statementFilename = 'yawmeh-statement-' + start + '_to_' + end + '.csv';
   const period = overview ? friendlyDateRange(start, end, current, language) : '';
   const expenseCategories =
     area === 'money' && Number.isFinite(overview?.expenses) && overview.expenses > 0
@@ -937,7 +975,14 @@ export function Reports({
                 type="button"
                 className="secondary"
                 disabled={!statement}
-                onClick={() => exportCsv(moneyStatementCsv(statement, t), 'statement', start, end)}
+                onClick={() =>
+                  exporter.save({
+                    filename: statementFilename,
+                    count: statement.recordCount,
+                    csv: () => moneyStatementCsv(statement, t),
+                    success: 'Statement saved · {records} · {filename}',
+                  })
+                }
               >
                 <Download size={16} aria-hidden="true" />
                 {t('Export statement')}
@@ -945,6 +990,7 @@ export function Reports({
             )}
           </div>
         </div>
+        {area === 'money' && exporter.emptyNote(statementFilename, statement?.recordCount)}
         {preset === 'date' && (
           <div className="report-filters">
             <label className="field">
@@ -1072,6 +1118,7 @@ export function Reports({
             user={user}
             current={current}
             reports={reports.filter((report) => report.area === area)}
+            onExport={onExport}
             initialRange={overview ? selectedRange : reportPreset('month', current)}
             initialPreset={overview ? (preset === 'date' ? 'custom' : preset) : 'month'}
             onAddItem={onAddItem}

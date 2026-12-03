@@ -314,7 +314,7 @@ export function moneyStatement(data, user, { start, end, current, currency = 'US
     ['You took {amount} from savings.', taken],
     ['You put {amount} into savings.', put],
   ].filter(([, value]) => Number.isFinite(value) && value !== 0);
-  return { summary, totals, income, spending, withdrawals, savings };
+  return { summary, totals, income, spending, withdrawals, savings, recordCount: entries.length };
 }
 
 export function buildWorkspaceReport(id, data, user, { start, end, current, currency = 'USD' }) {
@@ -352,21 +352,24 @@ export function buildWorkspaceReport(id, data, user, { start, end, current, curr
         ['Savings withdrawn', 'withdrawn'],
         ['Change in spending balance', 'spendingChange'],
       ];
-      return result(
-        ['Measure', money('Selected period'), money('Previous period'), money('Change')],
-        fields.map(([label, key]) => [
-          label,
-          flow[key],
-          previous?.[key] ?? null,
-          previous ? flow[key] - previous[key] : null,
-        ]),
-        [
-          previous
-            ? 'Previous period ' + previousStart + ' to ' + previousEnd + '.'
-            : 'Previous period unavailable.',
-          historical,
-        ].join(' ')
-      );
+      return {
+        ...result(
+          ['Measure', money('Selected period'), money('Previous period'), money('Change')],
+          fields.map(([label, key]) => [
+            label,
+            flow[key],
+            previous?.[key] ?? null,
+            previous ? flow[key] - previous[key] : null,
+          ]),
+          [
+            previous
+              ? 'Previous period ' + previousStart + ' to ' + previousEnd + '.'
+              : 'Previous period unavailable.',
+            historical,
+          ].join(' ')
+        ),
+        recordCount: period.length,
+      };
     }
     case 'cash-flow':
       return result(

@@ -2488,6 +2488,7 @@ function Workspace({ session }) {
                   user={user}
                   current={current}
                   reportAPI={mode === 'live' ? api : null}
+                  onExport={notify}
                   busy={busy}
                   isPhone={isPhone}
                   onAddItem={(category) => open('item', { category })}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { stat } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { readFile, stat } from 'node:fs/promises';
+import { chromium, webkit } from 'playwright';
 import { createApp } from '../server/src/app.js';
 import { hashPassword, tokenHash } from '../server/src/modules/auth/passwords.js';
 import { addDays } from '../shared/planner.js';
@@ -112,165 +112,247 @@ process.env.APP_ORIGIN = url;
 let browser;
 
 try {
-  browser = await chromium.launch(
-    process.env.LAYOUT_BROWSER ? { channel: process.env.LAYOUT_BROWSER } : {}
-  );
-  for (const width of [390, 1280]) {
+  const engine = process.env.LAYOUT_BROWSER;
+  browser =
+    engine === 'webkit'
+      ? await webkit.launch()
+      : await chromium.launch(engine ? { channel: engine } : {});
+  for (const width of [360, 1280]) {
     for (const language of ['en', 'ar']) {
-      const t = workspaceText(language);
-      const context = await browser.newContext({
-        viewport: { width, height: 844 },
-        reducedMotion: 'reduce',
-        serviceWorkers: 'block',
-      });
-      await context.addInitScript((locale) => {
-        localStorage.setItem('yawmeh:workspace-language:live:1', locale);
-        localStorage.setItem('daywell-companion:live:1:help-seen', 'yes');
-        localStorage.setItem('daywell-companion:live:1:language', locale);
-      }, language);
-      const page = await context.newPage();
-      page.setDefaultTimeout(8000);
-      const errors = [];
-      const scripts = new Set();
-      page.on('request', (request) => {
-        const path = new URL(request.url()).pathname;
-        if (path.startsWith('/assets/') && path.endsWith('.js')) scripts.add(path);
-      });
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-      });
+      for (const colorScheme of ['light', 'dark']) {
+        const t = workspaceText(language);
+        const context = await browser.newContext({
+          viewport: { width, height: 844 },
+          colorScheme,
+          reducedMotion: 'reduce',
+          serviceWorkers: 'block',
+        });
+        await context.addInitScript((locale) => {
+          localStorage.setItem('yawmeh:workspace-language:live:1', locale);
+          localStorage.setItem('daywell-companion:live:1:help-seen', 'yes');
+          localStorage.setItem('daywell-companion:live:1:language', locale);
+        }, language);
+        const page = await context.newPage();
+        page.setDefaultTimeout(8000);
+        const errors = [];
+        const scripts = new Set();
+        page.on('request', (request) => {
+          const path = new URL(request.url()).pathname;
+          if (path.startsWith('/assets/') && path.endsWith('.js')) scripts.add(path);
+        });
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (message) => {
+          if (message.type() === 'error') errors.push(message.text());
+        });
 
-      async function ready(selector) {
-        await page.locator(selector).first().waitFor();
-        assert.equal(await page.locator('.ui-error-card').count(), 0);
-        assert.equal(await page.getByText(/^Something went wrong\. Reload the page/).count(), 0);
-        assert.deepEqual(errors, []);
-      }
-      async function navigate(name) {
-        if (width < 700 && ['overview', 'money', 'tasks'].includes(name)) {
-          await page.locator(`[data-phone-page="${name}"]`).click();
-          return;
+        async function ready(selector) {
+          await page.locator(selector).first().waitFor();
+          assert.equal(await page.locator('.ui-error-card').count(), 0);
+          assert.equal(await page.getByText(/^Something went wrong\. Reload the page/).count(), 0);
+          assert.deepEqual(errors, []);
         }
-        if (width < 700) await page.locator('.phone-navigation .sidebar-toggle').click();
-        await page.locator(`.sidebar [data-tour="nav-${name}"]`).click();
-      }
-      function selectTab(label) {
-        return page
-          .locator('.workspace-tabs')
-          .getByRole('button', { name: t(label), exact: true })
-          .click();
-      }
-
-      try {
-        await page.goto(url + '/sign-in?lang=' + language);
-        await page.locator('input[name=email]').fill(account.email);
-        await page.locator('input[name=password]').fill(password);
-        await page.locator('.auth-submit').click();
-        await ready('.today-screen');
-        const deferred =
-          /\/(Reports|SettingsView|UserManager|CompanionChat|EntryDialogs|RechartsViews)-/;
-        assert.deepEqual(
-          [...scripts].filter((path) => deferred.test(path)),
-          []
-        );
-        const todayAssets = [...scripts];
-        const todayBytes = (
-          await Promise.all(
-            todayAssets.map((path) => stat(new URL('../dist' + path, import.meta.url)))
-          )
-        ).reduce((total, file) => total + file.size, 0);
-        console.log(`Today first-load JS at ${width}px in ${language}: ${todayBytes} bytes`);
-        await page.locator('[data-tour="today-add"]:visible').first().click();
-        if (width < 700) {
-          await page
-            .locator('.phone-quick-action')
-            .getByText(t('Expense'), { exact: true })
-            .click();
-        } else {
-          await page
-            .locator('.transaction-choices')
-            .getByText(t('Expense'), { exact: true })
+        async function navigate(name) {
+          if (width < 700 && ['overview', 'money', 'tasks'].includes(name)) {
+            await page.locator(`[data-phone-page="${name}"]`).click();
+            return;
+          }
+          if (width < 700) await page.locator('.phone-navigation .sidebar-toggle').click();
+          await page.locator(`.sidebar [data-tour="nav-${name}"]`).click();
+        }
+        function selectTab(label) {
+          return page
+            .locator('.workspace-tabs')
+            .getByRole('button', { name: t(label), exact: true })
             .click();
         }
-        await ready('dialog input[name=amount]');
-        await page.keyboard.press('Escape');
-        await page.locator('dialog[open]').waitFor({ state: 'hidden' });
-        const cookie = (await context.cookies()).find(
-          (cookie) => cookie.name === 'daywell_session'
-        );
-        assert.ok(cookie && sessions.has(tokenHash(cookie.value)));
-        assert.equal(
-          await page.locator('.app-shell').getAttribute('dir'),
-          language === 'ar' ? 'rtl' : 'ltr'
-        );
-        await page
-          .locator('.today-attention')
-          .getByText(records.tasks[0].title, { exact: true })
-          .waitFor();
-        await page.getByText(t('Suggestions and setup'), { exact: true }).click();
-        await page
-          .getByText(t('Review unfinished plans · {count} overdue', { count: 1 }), { exact: true })
-          .click();
-        await page.getByRole('button', { name: t('Do today'), exact: true }).waitFor();
-        await selectTab('Calendar');
-        await ready('.calendar-card');
-        await selectTab('Weekly review');
-        await ready('.weekly-review');
 
-        await navigate('money');
-        await ready('.transaction-register table');
-        for (const [tab, label] of [
-          ['Savings', 'Savings activity'],
-          ['Goals', 'Savings goals'],
-          ['Items', 'Your everyday essentials'],
-          ['Budgets', 'Spending limits'],
-          ['Subscriptions', 'Subscriptions'],
-        ]) {
-          await selectTab(tab);
+        try {
+          await page.goto(url + '/sign-in?lang=' + language);
+          await page.locator('input[name=email]').fill(account.email);
+          await page.locator('input[name=password]').fill(password);
+          await page.locator('.auth-submit').click();
+          await ready('.today-screen');
+          const deferred =
+            /\/(Reports|SettingsView|UserManager|CompanionChat|EntryDialogs|RechartsViews)-/;
+          assert.deepEqual(
+            [...scripts].filter((path) => deferred.test(path)),
+            []
+          );
+          const todayAssets = [...scripts];
+          const todayBytes = (
+            await Promise.all(
+              todayAssets.map((path) => stat(new URL('../dist' + path, import.meta.url)))
+            )
+          ).reduce((total, file) => total + file.size, 0);
+          console.log(`Today first-load JS at ${width}px in ${language}: ${todayBytes} bytes`);
+          await page.locator('[data-tour="today-add"]:visible').first().click();
+          if (width < 700) {
+            await page
+              .locator('.phone-quick-action')
+              .getByText(t('Expense'), { exact: true })
+              .click();
+          } else {
+            await page
+              .locator('.transaction-choices')
+              .getByText(t('Expense'), { exact: true })
+              .click();
+          }
+          await ready('dialog input[name=amount]');
+          await page.keyboard.press('Escape');
+          await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+          const cookie = (await context.cookies()).find(
+            (cookie) => cookie.name === 'daywell_session'
+          );
+          assert.ok(cookie && sessions.has(tokenHash(cookie.value)));
+          assert.equal(
+            await page.locator('.app-shell').getAttribute('dir'),
+            language === 'ar' ? 'rtl' : 'ltr'
+          );
           await page
-            .getByRole('heading', { name: t(label), exact: true })
-            .first()
+            .locator('.today-attention')
+            .getByText(records.tasks[0].title, { exact: true })
             .waitFor();
-          await ready('.money-tab-panel');
+          await page.getByText(t('Suggestions and setup'), { exact: true }).click();
+          await page
+            .getByText(t('Review unfinished plans · {count} overdue', { count: 1 }), {
+              exact: true,
+            })
+            .click();
+          await page.getByRole('button', { name: t('Do today'), exact: true }).waitFor();
+          await selectTab('Calendar');
+          await ready('.calendar-card');
+          await selectTab('Weekly review');
+          await ready('.weekly-review');
+
+          await navigate('money');
+          await ready('.transaction-register table');
+          for (const [tab, label] of [
+            ['Savings', 'Savings activity'],
+            ['Goals', 'Savings goals'],
+            ['Items', 'Your everyday essentials'],
+            ['Budgets', 'Spending limits'],
+            ['Subscriptions', 'Subscriptions'],
+          ]) {
+            await selectTab(tab);
+            await page
+              .getByRole('heading', { name: t(label), exact: true })
+              .first()
+              .waitFor();
+            await ready('.money-tab-panel');
+          }
+
+          await navigate('tasks');
+          const task = page.locator('.planning-task').filter({ hasText: records.tasks[1].title });
+          await task
+            .getByRole('button', {
+              name: t('Details for {name}', { name: records.tasks[1].title }),
+            })
+            .click();
+          await task.getByRole('checkbox', { name: records.subtasks[0].title }).waitFor();
+          assert.equal(await task.locator('.repeat-setting select').inputValue(), 'weekly');
+          await ready('.task-detail-panel .planning-hint');
+
+          await navigate('reports');
+          await ready('.report-overview');
+          await page.getByRole('heading', { name: t('Money at a glance') }).waitFor();
+          const statement = page.getByRole('button', { name: t('Export statement') });
+          const overviewPeriod = page.getByLabel(t('Overview period'));
+          const emptyNotice = page.getByText(
+            t('Nothing to export for this period. Try a wider date range.'),
+            { exact: true }
+          );
+          const downloads = [];
+          page.on('download', (download) => downloads.push(download));
+          await overviewPeriod.selectOption('last-month');
+          await statement.click();
+          await emptyNotice.waitFor();
+          assert.equal(downloads.length, 0);
+          await overviewPeriod.selectOption('month');
+          const statementDownload = page.waitForEvent('download');
+          await statement.click();
+          const csv = await statementDownload;
+          assert.equal(
+            csv.suggestedFilename(),
+            'yawmeh-statement-' + current.slice(0, 7) + '-01_to_' + current + '.csv'
+          );
+          const content = await readFile(await csv.path(), 'utf8');
+          assert.equal(content.charCodeAt(0), 0xfeff);
+          assert.ok(content.includes(t('Statement totals')));
+          for (const entry of records.entries) assert.ok(content.includes(entry.title));
+          await page
+            .locator('.toast')
+            .getByText(
+              t('Statement saved · {records} · {filename}', {
+                records: t('{count} records', { count: 3 }),
+                filename: csv.suggestedFilename(),
+              }),
+              { exact: true }
+            )
+            .waitFor();
+          await page.locator('.report-details summary').click();
+          const detailed = page.getByLabel(t('Detailed report'));
+          await detailed.selectOption('transactions');
+          const exportDetail = page.getByRole('button', { name: t('Export CSV') });
+          await page
+            .locator('.report-details')
+            .getByLabel(t('Period'), { exact: true })
+            .selectOption('last-month');
+          await exportDetail.click();
+          await emptyNotice.waitFor();
+          assert.equal(downloads.length, 1);
+          await page
+            .locator('.report-details')
+            .getByLabel(t('Period'), { exact: true })
+            .selectOption('month');
+          const detailDownload = page.waitForEvent('download');
+          await exportDetail.click();
+          const detailContent = await readFile(await (await detailDownload).path(), 'utf8');
+          assert.equal(detailContent.charCodeAt(0), 0xfeff);
+          assert.equal(detailContent.split('\r\n').length, records.entries.length + 1);
+          await page.evaluate(() => {
+            Object.defineProperties(navigator, {
+              standalone: { configurable: true, value: true },
+              canShare: { configurable: true, value: ({ files }) => files.length === 1 },
+              share: {
+                configurable: true,
+                value: async ({ files }) => {
+                  document.body.dataset.sharedCsv = files[0].name;
+                },
+              },
+            });
+          });
+          await statement.click();
+          await page.locator('body[data-shared-csv]').waitFor();
+          assert.equal(
+            await page.locator('body').getAttribute('data-shared-csv'),
+            csv.suggestedFilename()
+          );
+          assert.equal(downloads.length, 2);
+          await selectTab('Tasks');
+          await page.getByRole('heading', { name: t('Tasks at a glance') }).waitFor();
+          await ready('.report-overview');
+          await selectTab('History');
+          await ready('.history-controls');
+
+          await navigate('settings');
+          await ready('[data-tour="profile-settings"]');
+          await page.locator('.companion-launcher').click();
+          await ready('.companion-chat-panel');
+          const input = page.locator('#companion-question');
+          await input.fill(
+            language === 'ar' ? 'دفعت اليوم 12 دولار عالغدا' : 'I spent 12 dollars on lunch'
+          );
+          await input.press('Enter');
+          await ready('.companion-draft');
+          console.log(`Workspace smoke passed at ${width}px in ${language} (${colorScheme})`);
+        } catch (error) {
+          throw new Error(
+            `Workspace smoke failed at ${width}px in ${language}. Browser errors: ${JSON.stringify(errors)}`,
+            { cause: error }
+          );
+        } finally {
+          await context.close();
         }
-
-        await navigate('tasks');
-        const task = page.locator('.planning-task').filter({ hasText: records.tasks[1].title });
-        await task
-          .getByRole('button', { name: t('Details for {name}', { name: records.tasks[1].title }) })
-          .click();
-        await task.getByRole('checkbox', { name: records.subtasks[0].title }).waitFor();
-        assert.equal(await task.locator('.repeat-setting select').inputValue(), 'weekly');
-        await ready('.task-detail-panel .planning-hint');
-
-        await navigate('reports');
-        await ready('.report-overview');
-        await page.getByRole('heading', { name: t('Money at a glance') }).waitFor();
-        await selectTab('Tasks');
-        await page.getByRole('heading', { name: t('Tasks at a glance') }).waitFor();
-        await ready('.report-overview');
-        await selectTab('History');
-        await ready('.history-controls');
-
-        await navigate('settings');
-        await ready('[data-tour="profile-settings"]');
-        await page.locator('.companion-launcher').click();
-        await ready('.companion-chat-panel');
-        const input = page.locator('#companion-question');
-        await input.fill(
-          language === 'ar' ? 'دفعت اليوم 12 دولار عالغدا' : 'I spent 12 dollars on lunch'
-        );
-        await input.press('Enter');
-        await ready('.companion-draft');
-        console.log(`Workspace smoke passed at ${width}px in ${language}`);
-      } catch (error) {
-        throw new Error(
-          `Workspace smoke failed at ${width}px in ${language}. Browser errors: ${JSON.stringify(errors)}`,
-          { cause: error }
-        );
-      } finally {
-        await context.close();
       }
     }
   }
