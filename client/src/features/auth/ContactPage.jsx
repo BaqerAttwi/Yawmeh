@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Check, Code2, Mail, MessageCircle, Send } from 'lucide-react';
 import { contactTopics } from '../../../../shared/contact.js';
+import { contactEmail, whatsAppContact } from '../help/contact-text.js';
 import './contact.css';
 
-export const contactEmail = 'baqer.atwi@gmail.com';
+export { contactEmail };
 export const contactTopicLabels = {
   help: ['Help with Yawmeh', 'مساعدة بيومِه'],
   project: ['A website or app', 'موقع أو تطبيق'],
@@ -34,8 +35,10 @@ export function ContactPage({ language }) {
   const [topic, setTopic] = useState(null);
   const [state, setState] = useState('idle');
   const [error, setError] = useState('');
-  const number = document.body.dataset.contactWhatsapp;
-  const whatsapp = (message) => 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
+  const whatsapp = whatsAppContact(t('Hi, I need help with Yawmeh.', 'مرحبا، بدي مساعدة بيومِه.'));
+  const projectWhatsApp = whatsAppContact(
+    t('Hi, I’d like to discuss a website or app.', 'مرحبا، حابب احكي معك عن مشروع موقع أو تطبيق.')
+  );
 
   async function send(event) {
     event.preventDefault();
@@ -77,7 +80,7 @@ export function ContactPage({ language }) {
 
   return (
     <div className="contact-page">
-      <div className={'contact-bento' + (number ? ' has-whatsapp' : '')}>
+      <div className={'contact-bento' + (whatsapp ? ' has-whatsapp' : '')}>
         <section className="contact-tile contact-intro" aria-labelledby="contact-heading">
           <h1 id="contact-heading">
             <span className="contact-pulse" aria-hidden="true" />
@@ -97,16 +100,14 @@ export function ContactPage({ language }) {
             <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </section>
-        {number && (
-          <a
-            className="contact-tile contact-channel contact-whatsapp"
-            href={whatsapp(t('Hi, I need help with Yawmeh.', 'مرحبا، بدي مساعدة بيومِه.'))}
-          >
+        {whatsapp && (
+          <a className="contact-tile contact-channel contact-whatsapp" href={whatsapp.href}>
             <span className="contact-tile-icons">
               <MessageCircle size={24} aria-hidden="true" />
               <ArrowUpRight size={18} aria-hidden="true" />
             </span>
             <strong>{t('WhatsApp', 'واتساب')}</strong>
+            <bdi dir="ltr">{whatsapp.label}</bdi>
           </a>
         )}
         <a
@@ -134,16 +135,8 @@ export function ContactPage({ language }) {
             <a className="primary" href={'mailto:' + contactEmail + '?subject=New%20project'}>
               {t('Start a project', 'بلّش مشروع')} <ArrowUpRight size={16} aria-hidden="true" />
             </a>
-            {number && (
-              <a
-                className="secondary"
-                href={whatsapp(
-                  t(
-                    'Hi, I’d like to discuss a website or app.',
-                    'مرحبا، حابب احكي معك عن مشروع موقع أو تطبيق.'
-                  )
-                )}
-              >
+            {whatsapp && (
+              <a className="secondary" href={projectWhatsApp.href}>
                 <MessageCircle size={18} aria-hidden="true" /> {t('WhatsApp', 'واتساب')}
               </a>
             )}

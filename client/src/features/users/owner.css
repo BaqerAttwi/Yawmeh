@@ -82,26 +82,3 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-.contact-inbox ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.contact-inbox li {
-  padding-block: var(--space-4);
-  border-block-start: 1px solid var(--border);
-  overflow-wrap: anywhere;
-}
-
-.contact-inbox-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  color: var(--text-muted);
-}
-
-.contact-inbox-message {
-  white-space: pre-wrap;
-}

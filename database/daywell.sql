@@ -244,7 +244,15 @@ CREATE TABLE IF NOT EXISTS `contact_messages` (
  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  `name` VARCHAR(100) NOT NULL,
  `email` VARCHAR(254) NOT NULL,
- `topic` ENUM('help','project','other') NOT NULL,
+ `topic` ENUM('help','project','other','bug','question','idea') NOT NULL,
  `message` VARCHAR(1000) NOT NULL,
- `handled` BOOLEAN NOT NULL DEFAULT FALSE
+ `handled` BOOLEAN NOT NULL DEFAULT FALSE,
+ `user_id` INT NULL,
+ `page` VARCHAR(20) NULL,
+ `app_build` CHAR(10) NULL,
+ `lang` CHAR(2) NULL,
+ `reply` VARCHAR(1000) NULL,
+ `replied_at` TIMESTAMP NULL,
+ `received_at` TIMESTAMP NULL,
+ CONSTRAINT contact_messages_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

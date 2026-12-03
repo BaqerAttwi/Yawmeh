@@ -62,8 +62,8 @@ const privacy = [
   [
     'Contact messages',
     'رسائل التواصل',
-    'If you use the contact form, we store your name, email, topic and message so the owner can reply.',
-    'إذا استعملت نموذج التواصل، منخزّن اسمك وإيميلك والموضوع والرسالة حتى يقدر صاحب التطبيق يردّ عليك.',
+    'If you use the contact form, we store your name, email, topic and message so the owner can reply. Messages sent from your workspace are linked to your account. If you include technical context, we store the page name, build date and language.',
+    'إذا استعملت نموذج التواصل، منخزّن اسمك وإيميلك والموضوع والرسالة حتى يقدر صاحب التطبيق يردّ عليك. منربط الرسائل اللي بتبعتها من مساحة العمل بحسابك. إذا اخترت تضمّن تفاصيل تقنيّة، منحفظ اسم الصفحة وتاريخ النسخة واللغة.',
   ],
   [
     'What Yawmeh stores',

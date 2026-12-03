@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
 import { createApp } from '../../server/src/app.js';
+import { migrateContactMessages } from '../../server/src/modules/system/contact.js';
+import { contactDatabase } from '../helpers/contact-db.js';
 import { tokenHash } from '../../server/src/modules/auth/passwords.js';
 
 const draft = {
@@ -29,35 +31,7 @@ const accounts = {
 };
 
 async function start(t, contactOptions = { env: {} }) {
-  const messages = [];
-  const db = {
-    async execute(sql, args) {
-      if (sql.startsWith('INSERT INTO contact_messages')) {
-        const [name, email, topic, message] = args;
-        const id = messages.length + 1;
-        messages.unshift({
-          id,
-          created_at: '2026-12-02T16:00:00Z',
-          name,
-          email,
-          topic,
-          message,
-          handled: 0,
-        });
-        return [{ insertId: id }];
-      }
-      if (sql.startsWith('UPDATE contact_messages')) {
-        const row = messages.find(({ id }) => id === Number(args[0]));
-        if (row) row.handled = 1;
-        return [{ affectedRows: Number(!!row) }];
-      }
-      assert.fail('Unexpected execute');
-    },
-    async query(sql) {
-      assert.match(sql, /FROM contact_messages ORDER BY created_at DESC,id DESC$/);
-      return [messages];
-    },
-  };
+  const { db, rows: messages } = contactDatabase();
   const server = createApp({
     db,
     authStore: { session: async (hash) => accounts[hash] },
@@ -72,10 +46,10 @@ async function start(t, contactOptions = { env: {} }) {
   });
   const request = (path, options) =>
     fetch('http://127.0.0.1:' + server.address().port + path, options);
-  const post = (body) =>
+  const post = (body, headers = {}) =>
     request('/api/contact', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });
   return { messages, request, post };
@@ -149,6 +123,102 @@ test('the inbox is owner-only and notifications follow successful storage', asyn
     [2, 1]
   );
   assert.equal((await patch(2, owner)).status, 200);
-  assert.equal(messages[0].handled, 1);
+  assert.equal(messages[0].handled, true);
   assert.equal((await patch(200, owner)).status, 404);
+});
+
+test('workspace messages authenticate, rate-limit per account, and never expose another account’s messages', async (t) => {
+  const { post, request, messages } = await start(t);
+  const owner = { Cookie: 'daywell_session=' + 'a'.repeat(64) };
+  const member = { Cookie: 'daywell_session=' + 'b'.repeat(64) };
+  const workspace = { workspace: true, topic: 'bug', message: 'Only the member should see this' };
+  const context = { page: 'money', appBuild: '2026-12-03', lang: 'ar' };
+  assert.equal((await post(workspace)).status, 401);
+  assert.equal(
+    (await post({ ...workspace, context: { ...context, amount: 20 } }, owner)).status,
+    400
+  );
+  assert.equal(
+    (await post({ ...workspace, name: 'Someone else', email: 'fake@example.test' }, owner)).status,
+    400
+  );
+  assert.equal((await post({ ...workspace, context }, member)).status, 201);
+  assert.equal(
+    (await post({ ...workspace, topic: 'idea', message: 'Only the owner should see this' }, owner))
+      .status,
+    201
+  );
+  assert.equal((await post(draft)).status, 201);
+
+  const mine = async (headers, path = '/api/contact/mine') =>
+    (await request(path, { headers })).json();
+  const memberRecord = messages.find((row) => row.user_id === 2);
+  assert.deepEqual(
+    [
+      memberRecord.name,
+      memberRecord.email,
+      memberRecord.page,
+      memberRecord.app_build,
+      memberRecord.lang,
+    ],
+    ['Member', 'member@example.test', 'money', '2026-12-03', 'ar']
+  );
+  assert.equal(messages.find((row) => row.user_id === 1).page, null);
+  const memberMessages = await mine(member, '/api/contact/mine?user_id=1');
+  assert.deepEqual(
+    memberMessages.messages.map(({ id }) => id),
+    [memberRecord.id]
+  );
+  assert.deepEqual(
+    (await mine(owner)).messages.map(({ message }) => message),
+    ['Only the owner should see this']
+  );
+  assert.equal((await request('/api/contact/mine')).status, 401);
+  assert.equal(
+    (await request('/api/admin/contact-messages/count', { headers: member })).status,
+    403
+  );
+
+  const patch = (value) =>
+    request('/api/admin/contact-messages/' + memberRecord.id, {
+      method: 'PATCH',
+      headers: { ...owner, 'Content-Type': 'application/json' },
+      body: JSON.stringify(value),
+    });
+  assert.equal((await patch({ received: true })).status, 200);
+  assert.ok((await mine(member)).messages[0].received_at);
+  assert.equal((await patch({ handled: true, reply: 'We’re looking into it.' })).status, 200);
+  assert.equal(memberRecord.handled, true);
+  assert.deepEqual(await mine(owner, '/api/admin/contact-messages/count'), { count: 2 });
+  assert.equal((await mine(member)).messages[0].reply, 'We’re looking into it.');
+  assert.equal((await patch({ handled: false })).status, 200);
+  assert.equal(memberRecord.handled, false);
+  assert.equal((await post(workspace, owner)).status, 429);
+  assert.equal((await post(workspace, member)).status, 201);
+});
+
+test('contact migration adds the account link and message details once to a legacy table', async () => {
+  const columns = new Map([['topic', "enum('help','project','other')"]]);
+  const alter = [];
+  const db = {
+    async query(sql) {
+      if (sql.includes('information_schema.COLUMNS')) {
+        return [[...columns].map(([name, type]) => ({ name, type }))];
+      }
+      if (sql.includes('information_schema.REFERENTIAL_CONSTRAINTS'))
+        return [alter.length ? [{}] : []];
+      if (sql.trim().startsWith('CREATE TABLE IF NOT EXISTS contact_messages')) return [{}];
+      assert.match(sql, /^ALTER TABLE contact_messages/);
+      alter.push(sql);
+      for (const match of sql.matchAll(/ADD COLUMN ([a-z_]+)/g)) columns.set(match[1], 'added');
+      columns.set('topic', "enum('help','project','other','bug','question','idea')");
+      return [{}];
+    },
+  };
+  await migrateContactMessages(db);
+  await migrateContactMessages(db);
+  assert.equal(alter.length, 1);
+  assert.match(alter[0], /ADD COLUMN user_id INT NULL/);
+  assert.match(alter[0], /ADD COLUMN received_at TIMESTAMP NULL/);
+  assert.match(alter[0], /FOREIGN KEY \(user_id\) REFERENCES users\(id\) ON DELETE CASCADE/);
 });

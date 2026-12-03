@@ -4,10 +4,9 @@ import { chromium } from 'playwright';
 import { createApp } from '../server/src/app.js';
 import { contactMetadata } from '../shared/contact.js';
 import { tokenHash } from '../server/src/modules/auth/passwords.js';
+import { contactDatabase } from './helpers/contact-db.js';
 import { memoryDatabase } from './helpers/memory-db.js';
 
-const submissions = [];
-const handled = new Set();
 const owner = {
   id: 1,
   name: 'Sample owner',
@@ -23,36 +22,7 @@ const authStore = {
   list: async () => [owner],
   usage: async () => ({ counts: {}, activity: [] }),
 };
-const workspace = memoryDatabase({}, [owner]);
-const db = {
-  async query(sql, args) {
-    if (sql.includes('FROM contact_messages')) {
-      return [
-        submissions
-          .map(([name, email, topic, message], index) => ({
-            id: index + 1,
-            created_at: '2026-12-02T16:00:00.000Z',
-            name,
-            email,
-            topic,
-            message,
-            handled: handled.has(index + 1),
-          }))
-          .reverse(),
-      ];
-    }
-    return workspace.query(sql, args);
-  },
-  async execute(sql, args) {
-    if (sql.startsWith('UPDATE contact_messages')) {
-      handled.add(Number(args[0]));
-      return [{ affectedRows: 1 }];
-    }
-    assert.match(sql, /^INSERT INTO contact_messages/);
-    submissions.push(args);
-    return [{ insertId: submissions.length }];
-  },
-};
+const { db } = contactDatabase();
 const server = createApp({
   db,
   authStore: {},
@@ -73,10 +43,12 @@ try {
     for (const language of ['en', 'ar']) {
       for (const colorScheme of ['light', 'dark']) {
         // Use a fresh limiter per case while exercising the real submission endpoint.
+        const { db, rows } = contactDatabase(memoryDatabase({}, [owner]));
         const app = createApp({
           db,
           authStore,
           recoveryOptions: null,
+          companionOptions: { env: {} },
           contactOptions: { env: { WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS: '96112345678' } },
         });
         const listener = app.listen(0, '127.0.0.1');
@@ -155,26 +127,92 @@ try {
           }
           await page.locator('.contact-form button[type=submit]').click();
           await page.locator('.contact-success').waitFor();
-          assert.deepEqual(submissions.at(-1), [
-            'Sample Visitor',
-            'visitor@example.test',
-            'project',
-            'Sample project',
-          ]);
+          const publicRow = rows[0];
+          assert.deepEqual(
+            [publicRow.name, publicRow.email, publicRow.topic, publicRow.message],
+            ['Sample Visitor', 'visitor@example.test', 'project', 'Sample project']
+          );
           await context.addCookies([{ name: 'daywell_session', value: ownerToken, url: origin }]);
-          const ownerPage = await page.goto(origin + '/?lang=' + language + '#view=users');
+          const ownerPage = await page.goto(origin + '/?lang=' + language + '#view=messages');
           assert.match(await ownerPage.text(), /data-has-session-cookie="true"/);
-          const inbox = page.locator('.contact-inbox');
+          const inbox = page.locator('.owner-contact-inbox');
+          await inbox.waitFor();
+          await inbox.locator('.owner-message-row').first().click();
           await inbox
-            .getByRole('heading', { name: language === 'ar' ? 'الرسائل' : 'Messages' })
+            .locator('.owner-message-body')
+            .getByText('Sample project', { exact: true })
             .waitFor();
-          const latest = inbox.locator('li').first();
-          await latest.getByText('Sample project', { exact: true }).waitFor();
-          await latest.getByRole('button').click();
-          await latest
-            .getByText(language === 'ar' ? 'معالَجة' : 'Handled', { exact: true })
+          await inbox
+            .getByRole('button', {
+              name: language === 'ar' ? 'علّمها كمعالَجة' : 'Mark handled',
+              exact: true,
+            })
+            .click();
+          const undo = inbox.getByRole('button', {
+            name: language === 'ar' ? 'رجّعها كغير معالَجة' : 'Mark unhandled',
+          });
+          await undo.waitFor();
+          assert.equal(publicRow.handled, true);
+          await undo.click();
+          await inbox
+            .getByRole('button', {
+              name: language === 'ar' ? 'علّمها كمعالَجة' : 'Mark handled',
+              exact: true,
+            })
             .waitFor();
-          assert.equal(handled.has(submissions.length), true);
+          assert.equal(publicRow.handled, false);
+
+          async function navigate(name) {
+            if (width === 360) await page.locator('.phone-navigation .sidebar-toggle').click();
+            await page.locator('[data-tour="nav-' + name + '"]').click();
+          }
+          await navigate('help');
+          const help = page
+            .locator('.workspace-contact')
+            .filter({ has: page.locator('.help-message-card') });
+          const guide = help.locator('.help-guides');
+          await guide.locator('input').fill('receipt');
+          assert.ok((await guide.getByRole('button').count()) > 1);
+          await guide
+            .getByRole('button', { name: language === 'ar' ? 'اسأل يومِه' : 'Ask Yawmeh' })
+            .click();
+          const chat = page.locator('.companion-chat-panel');
+          await chat.waitFor();
+          await chat.getByRole('button', { name: /close companion chat|إغلاق المحادثة/i }).click();
+          await chat.waitFor({ state: 'hidden' });
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            true
+          );
+          assert.equal(await help.getByRole('checkbox').isChecked(), true);
+          const messageField = help.locator('textarea');
+          const initialPrompt = await messageField.getAttribute('placeholder');
+          await help.locator('.help-topic-chips label').nth(1).click();
+          assert.notEqual(await messageField.getAttribute('placeholder'), initialPrompt);
+          await messageField.fill('Workspace question');
+          await help.locator('.help-message-form button[type=submit]').click();
+          await help.locator('.help-sent').waitFor();
+          const workspaceRow = rows[0];
+          assert.equal(workspaceRow.user_id, owner.id);
+          assert.equal(workspaceRow.page, 'messages');
+          assert.equal(workspaceRow.lang, language);
+          assert.match(workspaceRow.app_build, /^\d{4}-\d{2}-\d{2}$/);
+          const history = help.locator('.help-message-history');
+          await history.getByText('Workspace question', { exact: true }).first().waitFor();
+          assert.equal(await history.getByText('Sample project', { exact: true }).count(), 0);
+
+          await navigate('messages');
+          await inbox.locator('.owner-message-row').first().click();
+          await inbox.locator('.owner-reply-form textarea').fill('Sample owner reply');
+          await inbox.locator('.owner-reply-form button[type=submit]').click();
+          await inbox.locator('.owner-reply-form [role=status]').waitFor();
+          assert.equal(workspaceRow.reply, 'Sample owner reply');
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            true
+          );
+          await navigate('help');
+          await help.locator('.help-reply').getByText('Sample owner reply').waitFor();
           assert.deepEqual(errors, []);
           console.log('Contact passed', width, language, colorScheme);
         } catch (error) {

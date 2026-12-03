@@ -23,6 +23,7 @@ export function SettingsView({
   data,
   language,
   mode,
+  onHelp,
   setError,
   signOut,
   t,
@@ -127,9 +128,15 @@ export function SettingsView({
       <div className="settings-side">
         <section className="card" aria-labelledby="settings-help">
           <h2 id="settings-help">{language === 'ar' ? 'المساعدة' : 'Help'}</h2>
-          <a className="secondary" href={'/contact?lang=' + language}>
-            {language === 'ar' ? 'تواصل معنا' : 'Contact us'}
-          </a>
+          {onHelp ? (
+            <button type="button" className="secondary" onClick={onHelp}>
+              {t('Help & contact')}
+            </button>
+          ) : (
+            <a className="secondary" href={'/contact?lang=' + language}>
+              {language === 'ar' ? 'تواصل معنا' : 'Contact us'}
+            </a>
+          )}
         </section>
         <section className="settings-group" aria-labelledby="settings-device">
           <h2 id="settings-device">

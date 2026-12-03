@@ -1,6 +1,21 @@
 // Required columns for the current Daywell application.
 export const REQUIRED_SCHEMA = {
-  contact_messages: ['id', 'created_at', 'name', 'email', 'topic', 'message', 'handled'],
+  contact_messages: [
+    'id',
+    'created_at',
+    'name',
+    'email',
+    'topic',
+    'message',
+    'handled',
+    'user_id',
+    'page',
+    'app_build',
+    'lang',
+    'reply',
+    'replied_at',
+    'received_at',
+  ],
   signup_verifications: ['token_hash', 'user_id', 'expires_at'],
   oauth_states: ['state_hash', 'code_verifier', 'nonce', 'delete_session', 'expires_at'],
   password_resets: ['token_hash', 'user_id', 'expires_at'],

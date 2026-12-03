@@ -667,8 +667,8 @@ export const workspaceGuides = [
     link: { path: '/contact', title: ['Contact us', 'تواصل معنا'] },
     steps: [
       [
-        'Use Contact us in Settings → Help to send your question directly to Al-Baqer.',
-        'كبس «تواصل معنا» من الإعدادات ← المساعدة لتبعت سؤالك للباقر مباشرةً.',
+        'Open Help & contact in the workspace, or use the public Contact page to reach Al-Baqer.',
+        'افتح «المساعدة والتواصل» من مساحة العمل، أو تواصل مع الباقر من صفحة التواصل العامّة.',
       ],
       [
         'Choose what you need help with and include the email address where you want a reply.',

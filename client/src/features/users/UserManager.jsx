@@ -1,4 +1,3 @@
-import { ContactInbox } from './ContactInbox.jsx';
 import { HelpNote } from '../../components/ui.jsx';
 import { workspaceText } from '../../lib/workspace-text.js';
 import { friendlyTimestamp } from '../../lib/friendly-date.js';
@@ -164,7 +163,6 @@ export function UserManager({ mode, api, onPreview, language }) {
   return (
     <>
       <OwnerDashboard language={language} mode={mode} api={api} users={users} />
-      {mode === 'live' && <ContactInbox api={api} language={language} />}
       <div className="admin-layout">
         <section className="card user-list-card">
           <div className="card-heading">

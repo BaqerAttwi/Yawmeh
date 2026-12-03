@@ -99,7 +99,8 @@ export function createApp({
   );
   app.use('/api', protectMutation);
   mountClientErrors(app);
-  mountPublicContact(app, { db, ...contactOptions });
+  const auth = createAuth(authStore, recoveryOptions, signupOptions);
+  mountPublicContact(app, { auth, db, ...contactOptions });
   const parseJSON = express.json({ limit: '64kb' });
   app.use((req, res, next) =>
     req.method === 'POST' && /^\/api\/companion\/receipt\/?$/i.test(req.path)
@@ -107,7 +108,6 @@ export function createApp({
       : parseJSON(req, res, next)
   );
   app.get(['/health', '/api/health'], health.respond);
-  const auth = createAuth(authStore, recoveryOptions, signupOptions);
   app.use('/api/auth', auth.router);
   app.use('/api', auth.authenticate);
   app.use('/api/admin', auth.admin);
@@ -363,17 +363,13 @@ export function createApp({
             'Track money in USD and LBP, scan and split receipts, and plan your day in English or Lebanese Arabic.',
             'تابع مصرياتك بالدولار والليرة، صوّر الإيصالات وقسّمها، ونظّم نهارك.'
           );
+      const number =
+        (contactOptions?.env || process.env).WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS || '';
+      if (/^[1-9][0-9]{6,14}$/.test(number))
+        html = html.replace('<body>', '<body data-contact-whatsapp="' + number + '">');
       if (path === '/contact') {
         const { title, description } = contactMetadata[arabic ? 'ar' : 'en'];
-        const number =
-          (contactOptions?.env || process.env).WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS || '';
         html = html
-          .replace(
-            '<body>',
-            /^[1-9][0-9]{6,14}$/.test(number)
-              ? '<body data-contact-whatsapp="' + number + '">'
-              : '<body>'
-          )
           .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
           .replace(/(<meta\s+name="description"\s+content=")[^"]+"/, '$1' + description + '"')
           .replace(

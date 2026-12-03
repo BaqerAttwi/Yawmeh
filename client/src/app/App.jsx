@@ -119,6 +119,7 @@ import {
   RefreshCw,
   CheckCircle2,
   CircleAlert,
+  LifeBuoy,
 } from 'lucide-react';
 import {
   balances,
@@ -161,6 +162,16 @@ import {
 } from '../../../shared/planner.js';
 import { subtaskSchema } from '../../../shared/validation.js';
 import '../styles/planning.css';
+const HelpContact = lazy(() =>
+  recoverableImport(() => import('../features/help/HelpContact.jsx')).then((module) => ({
+    default: module.HelpContact,
+  }))
+);
+const ContactInbox = lazy(() =>
+  recoverableImport(() => import('../features/users/ContactInbox.jsx')).then((module) => ({
+    default: module.ContactInbox,
+  }))
+);
 const SettingsView = lazy(() =>
   recoverableImport(() => import('../features/settings/SettingsView.jsx')).then((module) => ({
     default: module.SettingsView,
@@ -243,6 +254,8 @@ const pages = {
   reports: { name: 'Reports', icon: FileChartColumn },
   users: { name: 'Users & access', icon: Users },
   settings: { name: 'Settings', icon: Settings },
+  help: { name: 'Help & contact', icon: LifeBuoy },
+  messages: { name: 'Messages', icon: Mail },
 };
 export default function App({ session }) {
   const account = `daywell-companion:${session.mode}:${session.user.id}`;
@@ -257,15 +270,25 @@ function Workspace({ session }) {
   const { mode, onLogout, onExpired, onPreview } = session,
     user = session.user;
   const can = (app) => hasAccess(user, app);
-  const allowed = (page) =>
-    page !== 'assistant' &&
-    (page === 'overview' ||
-      page === 'settings' ||
-      (page === 'users'
-        ? user.role === 'admin'
-        : page === 'reports'
-          ? can('money') || can('tasks')
-          : can(page)));
+  const allowed = (page) => {
+    switch (page) {
+      case 'assistant':
+        return false;
+      case 'overview':
+      case 'settings':
+        return true;
+      case 'help':
+        return mode === 'live';
+      case 'messages':
+        return mode === 'live' && user.role === 'admin';
+      case 'users':
+        return user.role === 'admin';
+      case 'reports':
+        return can('money') || can('tasks');
+      default:
+        return can(page);
+    }
+  };
   const demoKey = user.id === 'demo-admin' ? 'daywell-demo' : 'daywell-demo-' + user.id;
   const [isPhone, setIsPhone] = useState(() => window.matchMedia('(max-width:700px)').matches),
     [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia('(max-width:700px)').matches);
@@ -396,7 +419,7 @@ function Workspace({ session }) {
   }
   const [page, setPage] = useState(() => {
       const view = new URLSearchParams(location.hash.slice(1)).get('view');
-      return view === 'users' && user.role === 'admin' ? 'users' : 'overview';
+      return ['users', 'messages'].includes(view) && allowed(view) ? view : 'overview';
     }),
     [data, setData] = useState(() => {
       if (mode === 'live') return visibleData(session.data, user);
@@ -424,8 +447,25 @@ function Workspace({ session }) {
     refreshLock = useRef(false);
   const [needsRefresh, setNeedsRefresh] = useState(false),
     [, tickClock] = useState(0);
+  const [helpOrigin, setHelpOrigin] = useState('overview');
+  const [unhandledContacts, setUnhandledContacts] = useState(0);
   useEffect(() => {
-    if (page === 'users' && new URLSearchParams(location.hash.slice(1)).get('view') === 'users') {
+    if (mode !== 'live' || user.role !== 'admin') return;
+    let active = true;
+    request('/admin/contact-messages/count')
+      .then(({ count }) => {
+        if (active) setUnhandledContacts(count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [mode, user.role]);
+  useEffect(() => {
+    if (
+      ['users', 'messages'].includes(page) &&
+      new URLSearchParams(location.hash.slice(1)).get('view') === page
+    ) {
       history.replaceState(null, '', location.pathname + location.search);
     }
   }, [page]);
@@ -1362,6 +1402,7 @@ function Workspace({ session }) {
     if (!allowed(nextPage)) return;
     if (isPhone && sidebarOpen) closeNavigation();
     const update = () => {
+      if (nextPage === 'help' && page !== 'help') setHelpOrigin(page);
       setPage(nextPage);
       setLauncher(false);
       setError('');
@@ -1806,7 +1847,10 @@ function Workspace({ session }) {
           )}
           {Object.entries(pages)
             .filter(
-              ([key]) => key !== 'settings' && (!isPhone || key !== 'reports') && allowed(key)
+              ([key]) =>
+                !['settings', 'help', 'messages'].includes(key) &&
+                (!isPhone || key !== 'reports') &&
+                allowed(key)
             )
             .map(([key, pageInfo]) => (
               <button
@@ -1823,11 +1867,41 @@ function Workspace({ session }) {
         </nav>
         <div className="nav-label help-label">Help</div>
         <nav className="help-nav">
+          {allowed('help') && (
+            <button
+              type="button"
+              className={page === 'help' ? 'active' : ''}
+              data-tour="nav-help"
+              onClick={() => go('help')}
+            >
+              <LifeBuoy size={16} aria-hidden="true" />
+              {t('Help & contact')}
+            </button>
+          )}
           <button type="button" aria-label="Guide" onClick={showGuide}>
             <Compass size={16} />
             Guide &amp; tutorials
           </button>
         </nav>
+        {allowed('messages') && (
+          <>
+            <div className="nav-label">{t('Owner')}</div>
+            <nav>
+              <button
+                type="button"
+                className={page === 'messages' ? 'active' : ''}
+                data-tour="nav-messages"
+                onClick={() => go('messages')}
+              >
+                <Mail size={16} aria-hidden="true" />
+                {t('Messages')}
+                {unhandledContacts > 0 && (
+                  <span className="contact-count">{unhandledContacts}</span>
+                )}
+              </button>
+            </nav>
+          </>
+        )}
         {!guideActive && (
           <CompanionDock
             language={language}
@@ -2039,7 +2113,11 @@ function Workspace({ session }) {
               ref={navigationToggle}
               className="sidebar-toggle"
               aria-label={t('Open navigation')}
-              aria-current={page === 'reports' ? 'page' : undefined}
+              aria-current={
+                ['reports', 'help', 'messages', 'users', 'settings'].includes(page)
+                  ? 'page'
+                  : undefined
+              }
               aria-expanded={sidebarOpen}
               aria-controls="workspace-sidebar"
               onClick={toggleNavigation}
@@ -3074,6 +3152,7 @@ function Workspace({ session }) {
                   data={data}
                   language={language}
                   mode={mode}
+                  onHelp={mode === 'live' ? () => go('help') : undefined}
                   setError={setError}
                   signOut={signOut}
                   t={t}
@@ -3087,6 +3166,23 @@ function Workspace({ session }) {
                 language={language || document.documentElement.lang}
                 can={(app) => app === page || (page === 'overview' && can(app))}
               />
+            )}
+            {page === 'help' && allowed('help') && (
+              <LazySection component="Workspace" language={language} fallback={pageLoading}>
+                <HelpContact
+                  api={api}
+                  language={language}
+                  user={user}
+                  previousPage={helpOrigin}
+                  onGuide={setLearning}
+                  onAsk={() => document.querySelector('[data-tour="companion-launcher"]')?.click()}
+                />
+              </LazySection>
+            )}
+            {page === 'messages' && allowed('messages') && (
+              <LazySection component="Workspace" language={language} fallback={pageLoading}>
+                <ContactInbox api={api} language={language} onCount={setUnhandledContacts} />
+              </LazySection>
             )}
             {page === 'users' && user.role === 'admin' && (
               <LazySection component="UserManager" language={language} fallback={pageLoading}>
