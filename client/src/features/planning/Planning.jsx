@@ -53,6 +53,7 @@ export function PlanningTaskRow({
   onToggleSubtask,
   onSaveDetail,
   onReschedule,
+  onDelete,
   actions,
   context,
   titleAs: Title = 'strong',
@@ -198,6 +199,16 @@ export function PlanningTaskRow({
                 {t('Add')}
               </button>
             </form>
+          )}
+          {onDelete && (
+            <button
+              className="secondary task-delete-button"
+              type="button"
+              disabled={busy}
+              onClick={() => onDelete(task)}
+            >
+              {t('Delete task')}
+            </button>
           )}
           {((task.recurrence && task.recurrence !== 'none') || parts.length > done || hasNext) && (
             <HelpNote language={language}>

@@ -1555,3 +1555,43 @@ test('currency settings reject invalid, duplicate and self-referencing rates', a
   );
   assert.equal(JSON.parse(f.users[2].custom_currencies).length, 2);
 });
+
+test('task deletion is owner-scoped and clears only that task’s subrecords and references', async (t) => {
+  const f = await fixture(t);
+  const cookie = await f.login('sam@test.local');
+  f.records.subtasks.push(
+    { id: 40, task_id: 10, user_id: 2, title: 'Remove this' },
+    { id: 41, task_id: 11, user_id: 3, title: 'Keep this' }
+  );
+  f.records.tasks.push({ id: 12, user_id: 2, previous_task_id: 10, title: 'Next occurrence' });
+  f.records.inbox.push({ id: 25, user_id: 2, task_id: 10, text: 'Original note', archived: true });
+  f.records.day_plans.push({ id: 26, user_id: 2, top_ids: '["10",12]' });
+  f.records.reminder_log = [
+    { reminder_key: 'task:10:2026-12-01' },
+    { reminder_key: 'task:11:2026-12-01' },
+  ];
+
+  const remove = (id) => f.call('/tasks/' + id, { method: 'DELETE', body: {}, cookie });
+  assert.equal((await remove(11)).status, 404);
+  assert.equal((await remove(10)).status, 200);
+  assert.equal((await remove(10)).status, 404);
+  assert.equal(
+    f.records.tasks.some((row) => row.id === 10),
+    false
+  );
+  assert.equal(
+    f.records.tasks.some((row) => row.id === 11),
+    true
+  );
+  assert.equal(f.records.tasks.find((row) => row.id === 12).previous_task_id, null);
+  assert.deepEqual(
+    f.records.subtasks.filter((row) => [40, 41].includes(row.id)).map((row) => row.id),
+    [41]
+  );
+  assert.deepEqual(
+    f.records.reminder_log.map((row) => row.reminder_key),
+    ['task:11:2026-12-01']
+  );
+  assert.equal(f.records.inbox.find((row) => row.id === 25).task_id, null);
+  assert.equal(f.records.day_plans.find((row) => row.id === 26).top_ids, '[12]');
+});

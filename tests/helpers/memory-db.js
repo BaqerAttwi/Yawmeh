@@ -19,6 +19,37 @@ export function memoryDatabase(records, users, queries = []) {
   let tail = Promise.resolve();
   async function query(sql, args = []) {
     queries.push({ sql, args });
+    if (sql === 'DELETE FROM tasks WHERE id=? AND user_id=?') {
+      const [id, userId] = args;
+      const index = records.tasks.findIndex((row) => row.id === id && row.user_id === userId);
+      if (index < 0) return [{ affectedRows: 0 }];
+      records.tasks.splice(index, 1);
+      records.subtasks = records.subtasks.filter((row) => row.task_id !== id);
+      return [{ affectedRows: 1 }];
+    }
+    if (sql === 'DELETE FROM reminder_log WHERE reminder_key LIKE ?') {
+      const prefix = args[0].slice(0, -1);
+      records.reminder_log = (records.reminder_log || []).filter(
+        (row) => !row.reminder_key.startsWith(prefix)
+      );
+      return [{ affectedRows: 1 }];
+    }
+    if (sql === 'UPDATE tasks SET previous_task_id=NULL WHERE previous_task_id=? AND user_id=?') {
+      for (const row of records.tasks)
+        if (row.previous_task_id === args[0] && row.user_id === args[1])
+          row.previous_task_id = null;
+      return [{ affectedRows: 1 }];
+    }
+    if (sql === 'UPDATE inbox SET task_id=NULL WHERE task_id=? AND user_id=?') {
+      for (const row of records.inbox)
+        if (row.task_id === args[0] && row.user_id === args[1]) row.task_id = null;
+      return [{ affectedRows: 1 }];
+    }
+    if (sql === 'UPDATE day_plans SET top_ids=? WHERE id=? AND user_id=?') {
+      const row = records.day_plans.find((item) => item.id === args[1] && item.user_id === args[2]);
+      if (row) row.top_ids = args[0];
+      return [{ affectedRows: row ? 1 : 0 }];
+    }
     if (sql === entriesWithSplitsSQL)
       return [
         records.entries

@@ -651,3 +651,9 @@
 .planning-task .task-row-due.is-overdue {
   color: var(--danger);
 }
+
+.planning-task .task-delete-button {
+  justify-self: start;
+  color: var(--danger);
+  min-block-size: 44px;
+}

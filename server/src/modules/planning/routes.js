@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/validation.js';
 import { today } from '../../../../shared/domain.js';
 import { PlannerError, nextTaskValues, checkGoalMove } from '../../../../shared/planner.js';
+import { topIds } from '../../../../shared/daily.js';
 import { existingOfflineRecord, offlineSyncId } from '../offline-sync.js';
 
 export function mountPlanner(app, db, transaction) {
@@ -57,6 +58,41 @@ export function mountPlanner(app, db, transaction) {
         id,
         req.user.id,
       ]);
+    });
+    res.json({ ok: true });
+  });
+  app.delete('/api/tasks/:id', requireAccess('tasks'), async (req, res) => {
+    const id = Number(req.params.id);
+    const userId = req.user.id;
+    await transaction(userId, async (connection) => {
+      // The foreign key also deletes subtasks. The ownership filter protects the entire cleanup.
+      const [result] = await connection.query('DELETE FROM tasks WHERE id=? AND user_id=?', [
+        id,
+        userId,
+      ]);
+      if (!result.affectedRows) throw new PlannerError('Task not found.', 404);
+      await connection.query('DELETE FROM reminder_log WHERE reminder_key LIKE ?', [
+        'task:' + id + ':%',
+      ]);
+      await connection.query(
+        'UPDATE tasks SET previous_task_id=NULL WHERE previous_task_id=? AND user_id=?',
+        [id, userId]
+      );
+      await connection.query('UPDATE inbox SET task_id=NULL WHERE task_id=? AND user_id=?', [
+        id,
+        userId,
+      ]);
+      const [plans] = await connection.query('SELECT * FROM day_plans WHERE user_id=?', [userId]);
+      for (const plan of plans) {
+        const ids = topIds(plan);
+        const remaining = ids.filter((taskId) => String(taskId) !== String(id));
+        if (remaining.length !== ids.length)
+          await connection.query('UPDATE day_plans SET top_ids=? WHERE id=? AND user_id=?', [
+            JSON.stringify(remaining),
+            plan.id,
+            userId,
+          ]);
+      }
     });
     res.json({ ok: true });
   });

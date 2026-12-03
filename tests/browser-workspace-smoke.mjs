@@ -396,6 +396,45 @@ try {
           );
           await input.press('Enter');
           await ready('.companion-draft');
+          await page
+            .locator('.companion-chat-panel')
+            .getByRole('button', {
+              name: language === 'ar' ? 'إغلاق المحادثة' : 'Close companion chat',
+              exact: true,
+            })
+            .click();
+          await navigate('tasks');
+          const removal = records.tasks[1];
+          await task
+            .getByRole('button', { name: t('Details for {name}', { name: removal.title }) })
+            .click();
+          const remove = task.getByRole('button', { name: t('Delete task'), exact: true });
+          const tasksBefore = structuredClone(records.tasks);
+          const subtasksBefore = structuredClone(records.subtasks);
+          try {
+            for (const confirm of [false, true]) {
+              const opened = page.waitForEvent('dialog');
+              const clicked = remove.click();
+              const dialog = await opened;
+              const message = dialog.message();
+              if (confirm) await dialog.accept();
+              else await dialog.dismiss();
+              await clicked;
+              assert.equal(
+                message,
+                t('Delete “{name}”? This can’t be undone.', { name: removal.title })
+              );
+              if (!confirm) assert.equal(await task.isVisible(), true);
+            }
+            await task.waitFor({ state: 'hidden' });
+            assert.equal(
+              records.subtasks.some((row) => row.task_id === removal.id),
+              false
+            );
+          } finally {
+            records.tasks = tasksBefore;
+            records.subtasks = subtasksBefore;
+          }
           console.log(`Workspace smoke passed at ${width}px in ${language} (${colorScheme})`);
         } catch (error) {
           throw new Error(

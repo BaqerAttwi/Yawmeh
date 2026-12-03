@@ -73,7 +73,13 @@ import { TodayScreen } from '../features/today/Today.jsx';
 import { closeDayValues } from '../../../shared/today.js';
 import '../styles/today.css';
 import { DailyLife } from '../features/daily/DailyLife.jsx';
-import { mergePlan, captureSchema, rescheduleSchema, rescheduled } from '../../../shared/daily.js';
+import {
+  mergePlan,
+  captureSchema,
+  rescheduleSchema,
+  rescheduled,
+  topIds,
+} from '../../../shared/daily.js';
 import '../styles/daily.css';
 import {
   BudgetAlerts,
@@ -1292,6 +1298,28 @@ function Workspace({ session }) {
       message: cancelled ? 'Task cancelled. Restore it in Today.' : 'Task restored',
     });
   }
+  function deleteTask(task) {
+    if (!window.confirm(t('Delete “{name}”? This can’t be undone.', { name: task.title }))) return;
+    const matches = (id) => String(id) === String(task.id);
+    return change({
+      path: '/tasks/' + task.id,
+      method: 'DELETE',
+      value: {},
+      demo: (d) => {
+        d.tasks = d.tasks.filter((item) => !matches(item.id));
+        d.subtasks = (d.subtasks || []).filter((item) => !matches(item.task_id));
+        for (const item of d.tasks)
+          if (matches(item.previous_task_id)) item.previous_task_id = null;
+        for (const item of d.inbox || []) if (matches(item.task_id)) item.task_id = null;
+        for (const plan of d.day_plans || []) {
+          const ids = topIds(plan);
+          const remaining = ids.filter((id) => !matches(id));
+          if (remaining.length !== ids.length) plan.top_ids = JSON.stringify(remaining);
+        }
+      },
+      message: t('Task deleted'),
+    });
+  }
   function openChangeReview(proposal, replyLanguage, onSaved) {
     const parsed = companionChangeSchema.safeParse(proposal);
     if (!parsed.success || !canReviewChange(user, parsed.data)) return;
@@ -1646,6 +1674,7 @@ function Workspace({ session }) {
       onToggleSubtask={toggleSubtask}
       onSaveDetail={saveDetail}
       onReschedule={moveTask}
+      onDelete={deleteTask}
       {...options}
     />
   );
