@@ -291,6 +291,14 @@ try {
             .waitFor();
           await page.locator('.report-details summary').click();
           const detailed = page.getByLabel(t('Detailed report'));
+          await detailed.selectOption('comparison');
+          const note = page.locator('.report-details .report-note');
+          await note.waitFor();
+          assert.match(
+            await note.textContent(),
+            new RegExp(t('Recorded through {date}.', { date: t('today') }))
+          );
+          assert.doesNotMatch(await note.textContent(), /\d{4}-\d{2}-\d{2}/);
           await detailed.selectOption('transactions');
           const exportDetail = page.getByRole('button', { name: t('Export CSV') });
           await page

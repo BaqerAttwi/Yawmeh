@@ -317,7 +317,23 @@ export function moneyStatement(data, user, { start, end, current, currency = 'US
   return { summary, totals, income, spending, withdrawals, savings, recordCount: entries.length };
 }
 
-export function buildWorkspaceReport(id, data, user, { start, end, current, currency = 'USD' }) {
+const reportNoteText = (message, values = {}) =>
+  message.replace(/\{(\w+)\}/g, (placeholder, key) => values[key] ?? placeholder);
+
+export function buildWorkspaceReport(
+  id,
+  data,
+  user,
+  {
+    start,
+    end,
+    current,
+    currency = 'USD',
+    noteText = reportNoteText,
+    noteDate = (date) => date,
+    noteRange = (from, to) => from + ' to ' + to,
+  }
+) {
   const report = reportsFor(user).find((row) => row.id === id);
   if (!report || !validReportRange(start, end)) return null;
   const asOf = end < current ? end : current;
@@ -327,10 +343,12 @@ export function buildWorkspaceReport(id, data, user, { start, end, current, curr
   const recorded = allEntries.filter((entry) => !entry.voided_on && entry.date <= current);
   const period = recorded.filter((entry) => inRange(entry.date, start, end));
   const money = (label) => amount(label, currency);
-  const historical =
-    'Recorded through ' +
-    asOf +
-    '. Converted figures use each transaction’s saved rate. An unavailable amount indicates a missing historical rate.';
+  const historical = [
+    noteText('Recorded through {date}.', { date: noteDate(asOf) }),
+    noteText(
+      'Converted figures use each transaction’s saved rate. An unavailable amount indicates a missing historical rate.'
+    ),
+  ].join(' ');
   switch (id) {
     case 'comparison': {
       const length = daysUntil(end, start) + 1;
@@ -363,8 +381,10 @@ export function buildWorkspaceReport(id, data, user, { start, end, current, curr
           ]),
           [
             previous
-              ? 'Previous period ' + previousStart + ' to ' + previousEnd + '.'
-              : 'Previous period unavailable.',
+              ? noteText('Previous period {period}.', {
+                  period: noteRange(previousStart, previousEnd),
+                })
+              : noteText('Previous period unavailable.'),
             historical,
           ].join(' ')
         ),
@@ -418,7 +438,9 @@ export function buildWorkspaceReport(id, data, user, { start, end, current, curr
             const balance = balances(entries, code);
             return [code, balance.available, balance.savings, balance.available + balance.savings];
           }),
-        'Balances as of ' + asOf + '. Includes savings you already had and transfers.'
+        noteText('Balances as of {date}. Includes savings you already had and transfers.', {
+          date: noteDate(asOf),
+        })
       );
     }
     case 'income':
@@ -535,9 +557,10 @@ export function buildWorkspaceReport(id, data, user, { start, end, current, curr
             progress.remaining ? progress.finish : 'Reached',
           ];
         }),
-        'Balances as of ' +
-          asOf +
-          '. Forecasts use the current plan and assume regular contributions.'
+        noteText(
+          'Balances as of {date}. Forecasts use the current plan and assume regular contributions.',
+          { date: noteDate(asOf) }
+        )
       );
     case 'goal-activity': {
       const goals = new Map((data.goals || []).map((goal) => [String(goal.id), goal.title]));
@@ -598,9 +621,10 @@ export function buildWorkspaceReport(id, data, user, { start, end, current, curr
           event.projected ? 'Projected' : 'Next recorded renewal',
           cents(event.amount),
         ]),
-        'Forecasts start on ' +
-          forecastStart +
-          '. Past-due renewals remain visible in Subscription costs. Planned amounts are estimates.'
+        noteText(
+          'Forecasts start on {date}. Past-due renewals remain visible in Subscription costs. Planned amounts are estimates.',
+          { date: noteDate(forecastStart) }
+        )
       );
     }
     case 'items':

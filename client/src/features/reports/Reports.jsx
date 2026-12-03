@@ -100,6 +100,8 @@ const dateColumns = new Set([
   'Next renewal',
   'Due date',
   'Completed on',
+  'Reversed on',
+  'Original date',
 ]);
 
 function ReportTable({ report, title, catalog, onAddItem, onAddRecord, language, busy }) {
@@ -152,7 +154,15 @@ function ReportTable({ report, title, catalog, onAddItem, onAddRecord, language,
                             typeof value === 'string' &&
                             /^\d{4}-\d{2}-\d{2}$/.test(value)
                           ? friendlyDate(value, undefined, language)
-                          : value;
+                          : column.label === 'Month' &&
+                              typeof value === 'string' &&
+                              /^\d{4}-\d{2}$/.test(value)
+                            ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-LB' : 'en-GB', {
+                                month: 'short',
+                                year: 'numeric',
+                                timeZone: 'UTC',
+                              }).format(new Date(value + '-01T12:00:00Z'))
+                            : value;
                   return i === 0 ? (
                     <th key={column.label} scope="row">
                       {onAddItem ? (
@@ -319,9 +329,18 @@ function ReportDetails({
   const report = useMemo(
     () =>
       definition && goodRange
-        ? buildWorkspaceReport(definition.id, data, user, { start, end, current, currency })
+        ? buildWorkspaceReport(definition.id, data, user, {
+            start,
+            end,
+            current,
+            currency,
+            noteText: t,
+            noteDate: (date) =>
+              date === current ? t('today') : friendlyDate(date, current, language),
+            noteRange: (from, to) => friendlyDateRange(from, to, current, language),
+          })
         : null,
-    [definition, goodRange, data, user, start, end, current, currency]
+    [definition, goodRange, data, user, start, end, current, currency, language]
   );
   if (!definition) return null;
   const recordCount = report?.recordCount ?? report?.rows.length;
@@ -437,7 +456,7 @@ function ReportDetails({
           </p>
         ) : (
           <>
-            {report.note && <p className="report-note">{report.note}</p>}
+            {report.note && <p className="report-note">{t(report.note)}</p>}
             {definition.id === 'cash-flow' && (
               <CashFlowChart
                 report={report}

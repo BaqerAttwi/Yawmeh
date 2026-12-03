@@ -96,6 +96,18 @@ const arabic = {
   'Report saved · {records} · {filename}': 'انحفظ التقرير · {records} · {filename}',
   '{count} record': 'سجل واحد',
   '{count} records': '{count} سجلات',
+  today: 'اليوم',
+  'Previous period {period}.': 'الفترة السابقة {period}.',
+  'Previous period unavailable.': 'الفترة السابقة مش متاحة.',
+  'Recorded through {date}.': 'السجلّات لحدّ {date}.',
+  'Converted figures use each transaction’s saved rate. An unavailable amount indicates a missing historical rate.':
+    'المبالغ المحوّلة بتعتمد سعر الصرف المحفوظ بكلّ حركة. المبلغ بيكون مش متاح إذا سعر الصرف القديم ناقص.',
+  'Balances as of {date}. Includes savings you already had and transfers.':
+    'الأرصدة لحدّ {date}. بتشمل التوفير الموجود والتحويلات.',
+  'Balances as of {date}. Forecasts use the current plan and assume regular contributions.':
+    'الأرصدة لحدّ {date}. التوقّعات بتعتمد عالخطة الحاليّة وعلى دفعات منتظمة.',
+  'Forecasts start on {date}. Past-due renewals remain visible in Subscription costs. Planned amounts are estimates.':
+    'التوقّعات بتبلّش {date}. التجديدات المتأخّرة بتضلّ ظاهرة بتكاليف الاشتراكات. المبالغ المتوقّعة تقديريّة.',
   'Export CSV': 'صدّر بصيغة CSV',
   'Report currency': 'عملة التقرير',
   'Income and spending': 'الدخل والإنفاق',
