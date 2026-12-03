@@ -120,18 +120,15 @@ try {
           );
           assert.ok(await page.locator('link[rel="alternate"][hreflang="ar"]').count());
           await page.locator('.launch-hero').waitFor();
-          assert.equal(await page.locator('.launch-hero + .launch-demo').count(), 1);
-          assert.equal(
-            await page.locator('.launch-phone img').getAttribute('src'),
-            '/guides/receipt.' + language + '.webp'
-          );
+          assert.equal(await page.locator('.landing-phone-list li').count(), 3);
           assert.ok((await page.locator('.launch-language').boundingBox()).height >= 44);
           await page
             .getByRole('heading', {
-              name: t('Your money and tasks, one calm place', 'مصرياتك ومهمّاتك، بمحلّ واحد'),
+              name: t('Your day and your money. One calm place.', 'نهارك ومصرياتك. بمحلّ واحد.'),
             })
             .waitFor();
           await layout();
+          await page.locator('.landing-tour summary').click();
           assert.equal(
             await page.locator('video source').getAttribute('src'),
             '/guides/getting-started.' + language + '.mp4'
@@ -144,11 +141,16 @@ try {
           ]) {
             await page.getByRole('link', { name: label, exact: true }).click();
             await page.waitForURL('**/' + path + '?lang=' + language);
-            assert.match(await page.locator('.launch-legal').textContent(), /\[CONTACT EMAIL\]/);
+            assert.ok(
+              await page.locator('.launch-legal a[href="mailto:baqer.atwi@gmail.com"]').count()
+            );
             await layout();
             await page.goBack();
           }
-          await page.getByRole('link', { name: t('Sign in', 'سجّل دخول'), exact: true }).click();
+          await page
+            .locator('.landing-nav')
+            .getByRole('link', { name: t('Sign in', 'سجّل دخول'), exact: true })
+            .click();
           await page
             .getByRole('heading', { name: t('Welcome back', 'أهلا فيك من جديد') })
             .waitFor();
@@ -158,7 +160,10 @@ try {
             assert.ok(toggle.width >= 44 && toggle.height >= 44);
           }
           await page.goBack();
-          await page.getByRole('link', { name: t('Request access', 'اطلب دخول') }).click();
+          await page
+            .locator('.landing-nav')
+            .getByRole('link', { name: t('Start free', 'بلّش مجّانًا'), exact: true })
+            .click();
           await page.getByRole('heading', { name: t('Start fresh', 'بلّش من جديد') }).waitFor();
           await layout();
           await page.locator('[name=name]').fill(t('Launch Member', 'عضو تجريبي'));
