@@ -14,7 +14,7 @@ export function arabicDetail(line) {
     'What would help most: check your budget, record an expense, or find saving opportunities from your records? Nothing changes until you confirm.':
       'شو بيساعدك أكتر: نراجع ميزانيتك، نسجّل مصروف، أو نشوف وين فيك توفّر من سجلاتك؟ ما بيتغيّر شي بلا تأكيدك.',
     'What would you like help with: your tasks or your money? Choose one, or describe what you want to achieve.':
-      'بشو بدّك مساعدة: مهامك أو مصرياتك؟ اختار وحدة أو قلّي شو هدفك.',
+      'بشو بدّك مساعدة: مهامك أو مصاريك؟ اختار وحدة أو قلّي شو هدفك.',
     '': '',
     'Here are things you can ask:': 'فيك تسألني:',
     '• What is my next task?': '• شو المهمة الجاية؟',

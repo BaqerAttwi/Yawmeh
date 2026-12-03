@@ -21,7 +21,7 @@ const topics = [
     access: 'money',
     match: refusedExpenseQuestion,
     en: 'Your expense needs enough spending money in the selected currency. First record money you already have under Money → Transactions → Income. If a lira purchase qualifies for Pay from USD, the form shows the dollar amount before you confirm. Savings only become spending money after a withdrawal.',
-    ar: 'المصروف بدّه مصاري كفاية بالعملة اللي اخترتها. إذا بعدك ما سجّلت مصرياتك، سجّلها من «المال» ← «المعاملات» ← «دخل». إذا فيك تدفع مصروف الليرة من الدولار، النموذج بيفرجيك مبلغ الدولار قبل التأكيد. المدخرات بتصير مصاري للصرف بس تسحبها.',
+    ar: 'المصروف بدّه مصاري كفاية بالعملة اللي اخترتها. إذا بعدك ما سجّلت دخلك، سجّله من «المال» ← «المعاملات» ← «دخل». إذا فيك تدفع مصروف الليرة من الدولار، النموذج بيفرجيك مبلغ الدولار قبل التأكيد. المدخرات بتصير مصاري للصرف بس تسحبها.',
   },
   {
     id: 'existing-savings',

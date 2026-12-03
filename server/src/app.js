@@ -357,11 +357,11 @@ export function createApp({
           .replace('href="/manifest.webmanifest"', 'href="/manifest.ar.webmanifest"')
           .replaceAll(
             'Yawmeh — Your money and tasks, one calm place',
-            'يومِه — مصرياتك ومهمّاتك، بمحلّ واحد'
+            'يومِه — مصاريك ومهمّاتك، بمحلّ واحد'
           )
           .replaceAll(
             'Track money in USD and LBP, scan and split receipts, and plan your day in English or Lebanese Arabic.',
-            'تابع مصرياتك بالدولار والليرة، صوّر الإيصالات وقسّمها، ونظّم نهارك.'
+            'تابع مصاريك بالدولار والليرة، صوّر الإيصالات وقسّمها، ونظّم نهارك.'
           );
       const number =
         (contactOptions?.env || process.env).WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS || '';

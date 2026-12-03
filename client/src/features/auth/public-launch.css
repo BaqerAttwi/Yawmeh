@@ -874,13 +874,30 @@
   font-size: var(--fs-sm);
 }
 
-@media (max-width: 1000px) {
-  .landing-chip-receipt,
-  .landing-chip-chat {
-    inset-inline-end: -0.25rem;
+@media (width < 1100px) {
+  .landing-preview {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    padding-block: var(--space-3) 0;
+  }
+
+  .landing-phone {
+    margin-inline: max(0px, (100% - 18rem) / 2);
+  }
+  .landing-chip {
+    position: static;
+    inset: auto;
+  }
+  .landing-chip-receipt {
+    order: 1;
   }
   .landing-chip-rate {
-    inset-inline-start: -0.25rem;
+    order: 2;
+  }
+  .landing-chip-chat {
+    order: 3;
   }
 }
 
@@ -915,31 +932,6 @@
   .landing-dial {
     inline-size: min(58%, 15rem);
     inset-block-start: 4%;
-  }
-
-  .landing-preview {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
-    padding-block: var(--space-3) 0;
-  }
-
-  .landing-phone {
-    margin-inline: max(0px, (100% - 18rem) / 2);
-  }
-  .landing-chip {
-    position: static;
-    inset: auto;
-  }
-  .landing-chip-receipt {
-    order: 1;
-  }
-  .landing-chip-rate {
-    order: 2;
-  }
-  .landing-chip-chat {
-    order: 3;
   }
 }
 

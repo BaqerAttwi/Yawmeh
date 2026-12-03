@@ -124,7 +124,7 @@ try {
           assert.ok((await page.locator('.launch-language').boundingBox()).height >= 44);
           await page
             .getByRole('heading', {
-              name: t('Your day and your money. One calm place.', 'نهارك ومصرياتك. بمحلّ واحد.'),
+              name: t('Your day and your money. One calm place.', 'نهارك ومصاريك. بمحلّ واحد.'),
             })
             .waitFor();
           await layout();

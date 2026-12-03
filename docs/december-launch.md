@@ -95,4 +95,12 @@ Privacy policy and terms are **Draft, to be reviewed**. Fill `[COMPANY NAME]` an
 
 The Contact page saves submissions to `contact_messages`. Take a backup before applying the normal `npm run db:init` migration, then confirm the table in the production readiness check. Review submissions under **Owner → Messages**. The migration also adds the account link, optional technical context, and fields for inbox status and in-app replies.
 
-To show WhatsApp links, set `WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS` in the server environment to the full number in international format, digits only (for Lebanon, `961XXXXXXXX`, without a plus sign or a domestic leading zero). Leave the setting blank to hide both links. The owner receives a notification when `SMTP_HOST` and `SMTP_FROM` are configured and mail delivery succeeds. The recipient is `OWNER_EMAIL`, then `ADMIN_EMAIL`, then the app’s existing default owner address. Messages remain in the owner inbox if SMTP is unavailable.
+To enable WhatsApp on public Contact and signed-in Help & contact, add the following line to `/etc/daywell/daywell.env` and run `sudo systemctl restart daywell`.
+
+```dotenv
+WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS=96181641596
+```
+
+Use international digits only. A blank setting hides the links and logs a startup warning in production.
+
+The owner receives a notification when `SMTP_HOST` and `SMTP_FROM` are configured and mail delivery succeeds. The recipient is `OWNER_EMAIL`, then `ADMIN_EMAIL`, then the app’s existing default owner address. Messages remain in the owner inbox if SMTP is unavailable.

@@ -133,13 +133,13 @@ export function buildReportEmail({ user, period, key, data, from }) {
         saved > 0
           ? `وفّرت ${format(saved)} من دخلك.`
           : overview.hasActivity
-            ? 'صار عندك سجلّ لوين راحت مصرياتك.'
+            ? 'صار عندك سجلّ بمصاريفك.'
             : 'ما كان في دخل أو مصاريف مسجّلة هالأسبوع.';
       arabicSummary.push(
         winAr,
         top
           ? `هدف للأسبوع الجاي: حطّ حدّ لمصاريف ${top[0]} قبل الأحد.`
-          : 'هدف للأسبوع الجاي: سجّل كلّ عملية شراء لتشوف وين عم تروح مصرياتك.'
+          : 'هدف للأسبوع الجاي: سجّل كلّ عملية شراء لتشوف وين عم تروح مصاريك.'
       );
     }
     sections.push(...moneySections);

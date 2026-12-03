@@ -419,7 +419,7 @@ function Workspace({ session }) {
   }
   const [page, setPage] = useState(() => {
       const view = new URLSearchParams(location.hash.slice(1)).get('view');
-      return ['users', 'messages'].includes(view) && allowed(view) ? view : 'overview';
+      return ['users', 'messages', 'help'].includes(view) && allowed(view) ? view : 'overview';
     }),
     [data, setData] = useState(() => {
       if (mode === 'live') return visibleData(session.data, user);
@@ -447,7 +447,8 @@ function Workspace({ session }) {
     refreshLock = useRef(false);
   const [needsRefresh, setNeedsRefresh] = useState(false),
     [, tickClock] = useState(0);
-  const [helpOrigin, setHelpOrigin] = useState('overview');
+  const [helpOrigin, setHelpOrigin] = useState('help');
+  const hasOpenedWorkspacePage = useRef(false);
   const [unhandledContacts, setUnhandledContacts] = useState(0);
   useEffect(() => {
     if (mode !== 'live' || user.role !== 'admin') return;
@@ -463,7 +464,7 @@ function Workspace({ session }) {
   }, [mode, user.role]);
   useEffect(() => {
     if (
-      ['users', 'messages'].includes(page) &&
+      ['users', 'messages', 'help'].includes(page) &&
       new URLSearchParams(location.hash.slice(1)).get('view') === page
     ) {
       history.replaceState(null, '', location.pathname + location.search);
@@ -1402,7 +1403,11 @@ function Workspace({ session }) {
     if (!allowed(nextPage)) return;
     if (isPhone && sidebarOpen) closeNavigation();
     const update = () => {
-      if (nextPage === 'help' && page !== 'help') setHelpOrigin(page);
+      if (nextPage === 'help' && page !== 'help') {
+        setHelpOrigin(page === 'overview' && !hasOpenedWorkspacePage.current ? 'help' : page);
+      } else if (nextPage !== 'help') {
+        hasOpenedWorkspacePage.current = true;
+      }
       setPage(nextPage);
       setLauncher(false);
       setError('');
@@ -3173,6 +3178,7 @@ function Workspace({ session }) {
                   api={api}
                   language={language}
                   user={user}
+                  current={current}
                   previousPage={helpOrigin}
                   onGuide={setLearning}
                   onAsk={() => document.querySelector('[data-tour="companion-launcher"]')?.click()}

@@ -33,8 +33,9 @@ const longDates = {
   }),
 };
 
-export function friendlyDate(date, current = today(), language) {
+export function friendlyDate(date, current = today(), language, { relative = true } = {}) {
   if (!date) return '';
+  if (!relative) return calendarDate(date, language, current);
   const t = workspaceText(language);
   if (date === current) return t('Today');
   const next = new Date(current + 'T12:00:00Z');

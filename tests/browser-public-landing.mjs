@@ -17,7 +17,7 @@ try {
   browser = await chromium.launch(
     process.env.LAYOUT_BROWSER ? { channel: process.env.LAYOUT_BROWSER } : {}
   );
-  for (const width of [360, 390, 768, 1280, 1440]) {
+  for (const width of [360, 390, 768, 900, 1000, 1280, 1440]) {
     for (const language of ['en', 'ar']) {
       for (const colorScheme of ['light', 'dark']) {
         const text = publicLandingText[language];
@@ -56,6 +56,18 @@ try {
           assert.equal(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             true
+          );
+          if (width < 1100) {
+            const phone = await page.locator('.landing-phone').boundingBox();
+            for (const chip of await page.locator('.landing-chip').all()) {
+              const box = await chip.boundingBox();
+              assert.ok(box.y >= phone.y + phone.height + 6, 'A floating chip overlaps the phone');
+            }
+          }
+          assert.ok(
+            (await page.locator('.landing-marquee').textContent()).includes(
+              'مصاريف بالدولار والليرة'
+            )
           );
           assert.equal(
             await page.locator('.landing-nav .launch-language').getAttribute('href'),

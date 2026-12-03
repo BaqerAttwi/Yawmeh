@@ -40,7 +40,7 @@ async function manifestColors() {
 const arabicManifest = {
   name: 'يومِه',
   short_name: 'يومِه',
-  description: 'مصرياتك ومهمّاتك، بمحلّ واحد.',
+  description: 'مصاريك ومهمّاتك، بمحلّ واحد.',
   lang: 'ar',
   dir: 'rtl',
   start_url: '/?lang=ar',

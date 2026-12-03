@@ -16,6 +16,14 @@ if (
   !existsSync(new URL('../../dist/index.html', import.meta.url))
 )
   throw new Error('Production frontend is missing. Run npm run build before starting.');
+if (
+  process.env.NODE_ENV === 'production' &&
+  !process.env.WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS?.trim()
+) {
+  console.warn(
+    'Yawmeh startup: WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS is empty. WhatsApp links are hidden.'
+  );
+}
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535)

@@ -133,7 +133,64 @@ try {
             ['Sample Visitor', 'visitor@example.test', 'project', 'Sample project']
           );
           await context.addCookies([{ name: 'daywell_session', value: ownerToken, url: origin }]);
-          const ownerPage = await page.goto(origin + '/?lang=' + language + '#view=messages');
+          await page.goto(origin + '/?lang=' + language + '#view=help');
+          const help = page
+            .locator('.workspace-contact')
+            .filter({ has: page.locator('.help-message-card') });
+          const helpContext = help.locator('.help-context');
+          const helpLabel = language === 'ar' ? 'المساعدة والتواصل' : 'Help & contact';
+          await helpContext.waitFor();
+          assert.ok((await helpContext.textContent()).startsWith(helpLabel));
+          const date = helpContext.locator('time');
+          const iso = await date.getAttribute('datetime');
+          const dateLabel = new Intl.DateTimeFormat(language === 'ar' ? 'ar-LB' : 'en-GB', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            timeZone: 'UTC',
+          })
+            .format(new Date(iso + 'T12:00:00Z'))
+            .replace(',', '');
+          assert.equal(await date.textContent(), dateLabel);
+          const guide = help.locator('.help-guides');
+          const guideStyles = await guide.evaluate((card, wide) => {
+            const probe = document.createElement('span');
+            probe.style.background = 'var(--hero)';
+            probe.style.color = 'var(--hero-fg)';
+            card.append(probe);
+            const { backgroundColor, color } = getComputedStyle(probe);
+            const styles = {
+              expectedBackground: backgroundColor,
+              expectedText: color,
+              actualBackground: getComputedStyle(card).backgroundColor,
+              headingText: getComputedStyle(card.querySelector('h2')).color,
+              searchLabel: getComputedStyle(card.querySelector('.field > span')).color,
+              expectedPadding: getComputedStyle(card)
+                .getPropertyValue(wide ? '--space-5' : '--space-4')
+                .trim(),
+              actualPadding: getComputedStyle(card).paddingInlineStart,
+            };
+            probe.remove();
+            return styles;
+          }, width > 700);
+          assert.equal(guideStyles.actualBackground, guideStyles.expectedBackground);
+          assert.equal(guideStyles.headingText, guideStyles.expectedText);
+          assert.equal(guideStyles.searchLabel, guideStyles.expectedText);
+          assert.ok(parseFloat(guideStyles.actualPadding) > 0);
+          assert.equal(guideStyles.actualPadding, guideStyles.expectedPadding);
+          const composer = await help.locator('.help-message-card').boundingBox();
+          const historyColumn = await help.locator('.help-side').boundingBox();
+          if (width === 1280) {
+            assert.ok(Math.abs(composer.y - historyColumn.y) < 2);
+            assert.ok(Math.abs(composer.width / historyColumn.width - 1.5) < 0.05);
+          } else {
+            assert.ok(historyColumn.y >= composer.y + composer.height);
+            assert.ok(Math.abs(composer.width - historyColumn.width) < 2);
+          }
+          assert.equal(await help.locator('a[href^="https://wa.me/96112345678?text="]').count(), 1);
+          const ownerPage = await page.goto(
+            origin + '/?lang=' + language + '&case=inbox#view=messages'
+          );
           assert.match(await ownerPage.text(), /data-has-session-cookie="true"/);
           const inbox = page.locator('.owner-contact-inbox');
           await inbox.waitFor();
@@ -167,10 +224,10 @@ try {
             await page.locator('[data-tour="nav-' + name + '"]').click();
           }
           await navigate('help');
-          const help = page
-            .locator('.workspace-contact')
-            .filter({ has: page.locator('.help-message-card') });
-          const guide = help.locator('.help-guides');
+          await helpContext.waitFor();
+          assert.ok(
+            (await helpContext.textContent()).startsWith(language === 'ar' ? 'الرسائل' : 'Messages')
+          );
           await guide.locator('input').fill('receipt');
           assert.ok((await guide.getByRole('button').count()) > 1);
           await guide

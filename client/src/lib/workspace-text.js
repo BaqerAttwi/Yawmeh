@@ -17,7 +17,7 @@ const arabic = {
   Terms: 'الشروط',
   'Welcome back': 'أهلا فيك من جديد',
   'Start fresh': 'بلّش من جديد',
-  'Create an account to manage your money and tasks.': 'اعمل حساب لتتابع مصرياتك ومهمّاتك.',
+  'Create an account to manage your money and tasks.': 'اعمل حساب لتتابع مصاريك ومهمّاتك.',
   'or with email': 'أو بالإيميل',
   'Continue with Google': 'كمّل مع Google',
   'Sign up with Google': 'اعمل حساب مع Google',

@@ -1,4 +1,6 @@
 .workspace-contact,
+.help-details,
+.help-side,
 .help-message-form,
 .owner-inbox-list,
 .owner-inbox-detail > div {
@@ -18,7 +20,21 @@
   overflow-wrap: anywhere;
 }
 
-.help-guides {
+.app-shell .workspace-contact .card {
+  padding: var(--space-5);
+}
+
+.help-details {
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .help-details {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.app-shell .workspace-contact .help-guides {
   display: grid;
   gap: var(--space-4);
   color: var(--hero-fg);
@@ -224,7 +240,7 @@
   overflow-wrap: anywhere;
 }
 
-.help-contact-tiles .help-whatsapp {
+.app-shell .help-contact-tiles .help-whatsapp {
   background: var(--brand);
   color: var(--on-brand);
 }
@@ -330,6 +346,10 @@
 }
 
 @media (max-width: 700px) {
+  .app-shell .workspace-contact .card {
+    padding: var(--space-4);
+  }
+
   .owner-inbox-layout {
     grid-template-columns: minmax(0, 1fr);
   }
