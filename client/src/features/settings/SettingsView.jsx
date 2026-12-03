@@ -100,7 +100,7 @@ export function SettingsView({
             </HelpNote>
             <div className="info-note">
               <Mail size={17} />
-              Reminders for your allowed apps use this address. The server must stay running.
+              Reminders for your allowed apps use this address.
             </div>
             <button className="primary" disabled={busy}>
               Save preferences

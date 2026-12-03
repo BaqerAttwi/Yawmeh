@@ -131,6 +131,8 @@ const arabic = {
   '{count} category groups': '{count} فئات',
   '{count} category entries': '{count} فئة',
   'Grouped by task due date': 'مجمّعة حسب تاريخ استحقاق المهمّة',
+  'Rate not set yet': 'بعد ما في سعر صرف',
+  'Set today’s rate so lira expenses can be converted': 'حطّ سعر صرف اليوم لتقدر تحوّل مصاريف الليرة',
   'Export CSV': 'صدّر بصيغة CSV',
   'Report currency': 'عملة التقرير',
   'Income and spending': 'الدخل والإنفاق',

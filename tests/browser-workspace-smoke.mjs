@@ -18,7 +18,7 @@ const account = {
   email_verified: true,
   role: 'user',
   permissions: ['money', 'tasks'],
-  current_rate: 89500,
+  current_rate: null,
   password_hash: await hashPassword(password),
 };
 const current = today(process.env.TIMEZONE || 'Asia/Beirut');
@@ -198,6 +198,16 @@ try {
               .click();
           }
           await ready('dialog input[name=amount]');
+          await page.locator('dialog select[name=currency]').selectOption('LBP');
+          await page.locator('dialog input[name=unit_rate]').waitFor();
+          await page
+            .getByText(
+              language === 'ar'
+                ? 'حطّ سعر صرف الليرة لتقدر تحوّل هالمصروف أو تدفعه بالدولار.'
+                : 'Enter the LBP exchange rate to convert this expense or pay from USD.',
+              { exact: true }
+            )
+            .waitFor();
           await page.keyboard.press('Escape');
           await page.locator('dialog[open]').waitFor({ state: 'hidden' });
           const cookie = (await context.cookies()).find(
@@ -365,8 +375,21 @@ try {
 
           await navigate('settings');
           await ready('[data-tour="profile-settings"]');
+          const ratePrompt = page.getByText(
+            t('Set today’s rate so lira expenses can be converted'),
+            { exact: true }
+          );
+          await ratePrompt.waitFor();
+          assert.equal(
+            await ratePrompt.locator('..').locator('input[name=rate]').isVisible(),
+            true
+          );
           await page.locator('.companion-launcher').click();
           await ready('.companion-chat-panel');
+          assert.equal(
+            await page.locator('.companion-guide-actions button.secondary:visible').count(),
+            2
+          );
           const input = page.locator('#companion-question');
           await input.fill(
             language === 'ar' ? 'دفعت اليوم 12 دولار عالغدا' : 'I spent 12 dollars on lunch'

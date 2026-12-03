@@ -9,6 +9,7 @@ import {
   currencyDefinition,
   currencyInputSchema,
   rateSchema,
+  missingLbpExpenseRate,
 } from '../../../../shared/currency.js';
 export function Currencies({ settings, change, busy, language }) {
   const t = workspaceText(language);
@@ -158,18 +159,30 @@ export function Currencies({ settings, change, busy, language }) {
               <p>
                 {c.rate
                   ? `1 USD = ${Number(c.rate).toLocaleString('en-US', { maximumFractionDigits: 6 })} ${c.code}`
-                  : 'Rate not set yet'}
+                  : t('Rate not set yet')}
               </p>
-              {c.code !== 'USD' && (
-                <details>
-                  <summary>Change default rate</summary>
+              {c.code === 'LBP' && !c.rate ? (
+                <>
+                  <p>{t('Set today’s rate so lira expenses can be converted')}</p>
                   <DefaultRateForm
                     currency={c}
-                    references={references.filter((r) => r.code !== c.code)}
+                    references={references}
                     busy={busy}
                     onSubmit={(e) => update(e, c.code)}
                   />
-                </details>
+                </>
+              ) : (
+                c.code !== 'USD' && (
+                  <details>
+                    <summary>Change default rate</summary>
+                    <DefaultRateForm
+                      currency={c}
+                      references={references.filter((r) => r.code !== c.code)}
+                      busy={busy}
+                      onSubmit={(e) => update(e, c.code)}
+                    />
+                  </details>
+                )
               )}
             </article>
           ))}
@@ -194,6 +207,7 @@ export function CurrencyFields({
   setCurrency,
   language = 'en',
   compact = false,
+  expense = false,
   requireChoice = false,
   amountField,
   afterAmount,
@@ -210,6 +224,9 @@ export function CurrencyFields({
   const needsRate = rate === '' || !rateSchema.safeParse(rate).success;
   const rateFields = (
     <>
+      {expense && currency === 'LBP' && needsRate && (
+        <p className="form-hint">{t(missingLbpExpenseRate)}</p>
+      )}
       <div className="field-pair">
         <label className="field">
           <span>{t('Rate compared to')}</span>

@@ -7,6 +7,8 @@ const arabic = {
     'سجّل المصاري اللي معك بالأوّل، متل الراتب أو الكاش، ليعرف يومِه قديش فيك تصرف.',
   'This currency does not have enough spending money. The original amount will stay on the expense.':
     'ما في مصاري كفاية للصرف بهالعملة. المبلغ الأصلي رح يضلّ ظاهر عالمصروف.',
+  'Enter the LBP exchange rate to convert this expense or pay from USD.':
+    'حطّ سعر صرف الليرة لتقدر تحوّل هالمصروف أو تدفعه بالدولار.',
   'The USD payment is no longer available at the amount or rate you approved. Review the expense and try again.':
     'الدفع بالدولار ما عاد متاح بالمبلغ أو السعر اللي وافقت عليه. راجع المصروف وجرّب من جديد.',
   'Split amounts must add up to the expense total.':

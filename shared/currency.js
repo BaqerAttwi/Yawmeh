@@ -112,6 +112,9 @@ export function currencyDefinition(input, settings) {
     rate: rateSchema.parse(Math.round(value.rate * reference.rate * 1e6) / 1e6),
   };
 }
+export const missingLbpExpenseRate =
+  'Enter the LBP exchange rate to convert this expense or pay from USD.';
+
 export function captureRates(entry, settings) {
   const catalog = currencyCatalog(settings),
     code = currencyOf(entry),
@@ -133,7 +136,12 @@ export function captureRates(entry, settings) {
   } else if (entry.exchange_rate !== undefined && ['USD', 'LBP'].includes(code)) {
     rates.LBP = { rate: entry.exchange_rate, name: 'Lebanese pound', symbol: 'LBP' };
   }
-  if (!rates[code]) throw new Error('Enter an exchange rate for this currency.');
+  if (!rates[code])
+    throw new Error(
+      code === 'LBP' && entry.type === 'expense'
+        ? missingLbpExpenseRate
+        : 'Enter an exchange rate for this currency.'
+    );
   // Legacy clients used exchange_rate as LBP per USD; new records carry the complete map.
   const { unit_rate, rate_reference, ...raw } = entry;
   return { ...raw, currency: code, exchange_rate: rates[code].rate, rate_snapshot: rates };

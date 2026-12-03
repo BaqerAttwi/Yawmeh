@@ -491,6 +491,7 @@ export function EntryModal({
             {type === 'expense' && (
               <CurrencyFields
                 language={language}
+                expense={type === 'expense'}
                 settings={settings}
                 currency={entryCurrency}
                 setCurrency={setEntryCurrency}

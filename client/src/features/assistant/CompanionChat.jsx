@@ -909,14 +909,14 @@ function CompanionSession({
     <div className="companion-guide-actions">
       <button
         type="button"
-        className="text-button companion-guide-chip"
+        className="secondary companion-guide-chip"
         onClick={() => setTools('learn')}
       >
         {t('Help me learn', 'ساعدني على التعلّم')}
       </button>
       <button
         type="button"
-        className="text-button companion-guide-chip"
+        className="secondary companion-guide-chip"
         aria-expanded={tools === 'guides'}
         onClick={() => setTools(tools === 'guides' ? null : 'guides')}
       >
