@@ -169,6 +169,12 @@ export function calendarEvents(data, start, end) {
       a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || a.title.localeCompare(b.title)
   );
 }
+export function spendingComparison(spent, previous) {
+  if (!Number.isFinite(spent) || !Number.isFinite(previous)) return 'unavailable';
+  if (spent === previous) return spent === 0 ? 'none' : 'same';
+  return spent > previous ? 'more' : 'less';
+}
+
 export function weeklyReview(data, anchor, display = 'USD') {
   const start = weekStart(anchor),
     end = addDays(start, 6),

@@ -28,6 +28,7 @@ import {
   addDays,
   weekStart,
   weeklyReview,
+  spendingComparison,
   calendarEvents,
   goalBalance,
   reservedSavings,
@@ -528,6 +529,7 @@ export function WeeklyReview({ language, data, user }) {
   const review = weeklyReview(data, anchor, display),
     moneyAccess = hasAccess(user, 'money'),
     tasksAccess = hasAccess(user, 'tasks');
+  const comparison = spendingComparison(review.spent, review.previousSpent);
   return (
     <div className="weekly-review">
       <div className="review-heading">
@@ -585,15 +587,21 @@ export function WeeklyReview({ language, data, user }) {
           <ReviewMetric
             label="Spending change from last week"
             value={
-              Number.isFinite(review.spent - review.previousSpent)
-                ? '≈ ' + reportMoney(Math.abs(review.spent - review.previousSpent))
-                : 'Unavailable (missing historical rate)'
+              comparison === 'none'
+                ? '—'
+                : comparison === 'unavailable'
+                  ? text('Unavailable (missing historical rate)')
+                  : '≈ ' + reportMoney(Math.abs(review.spent - review.previousSpent))
             }
-            note={
-              Number.isFinite(review.spent - review.previousSpent)
-                ? `${review.spent >= review.previousSpent ? 'More' : 'Less'} than last week · at saved rates`
-                : 'No rate is invented for older entries'
-            }
+            note={text(
+              {
+                none: 'No spending recorded yet',
+                same: 'Same as last week',
+                more: 'More than last week · at saved rates',
+                less: 'Less than last week · at saved rates',
+                unavailable: 'No rate is invented for older entries',
+              }[comparison]
+            )}
           />
         )}
         {tasksAccess && (

@@ -108,6 +108,16 @@ const arabic = {
     'الأرصدة لحدّ {date}. التوقّعات بتعتمد عالخطة الحاليّة وعلى دفعات منتظمة.',
   'Forecasts start on {date}. Past-due renewals remain visible in Subscription costs. Planned amounts are estimates.':
     'التوقّعات بتبلّش {date}. التجديدات المتأخّرة بتضلّ ظاهرة بتكاليف الاشتراكات. المبالغ المتوقّعة تقديريّة.',
+  'No spending recorded yet': 'بعد ما في مصاريف مسجّلة',
+  'Same as last week': 'متل الأسبوع الماضي',
+  'More than last week · at saved rates': 'أكتر من الأسبوع الماضي · حسب أسعار الصرف المحفوظة',
+  'Less than last week · at saved rates': 'أقلّ من الأسبوع الماضي · حسب أسعار الصرف المحفوظة',
+  'No rate is invented for older entries': 'ما في سعر صرف محفوظ للحركات القديمة',
+  'Spending was the same as the previous period.': 'الصرف نفس الفترة السابقة.',
+  'Spending was higher than the previous period.': 'الصرف كان أكتر من الفترة السابقة.',
+  'Spending was lower than the previous period.': 'الصرف كان أقلّ من الفترة السابقة.',
+  'Spending comparison unavailable (missing historical rate).':
+    'ما فينا نقارن الصرف لأنّ في سعر صرف قديم ناقص.',
   'Export CSV': 'صدّر بصيغة CSV',
   'Report currency': 'عملة التقرير',
   'Income and spending': 'الدخل والإنفاق',

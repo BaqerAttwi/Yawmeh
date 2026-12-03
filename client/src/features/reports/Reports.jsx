@@ -456,7 +456,25 @@ function ReportDetails({
           </p>
         ) : (
           <>
-            {report.note && <p className="report-note">{t(report.note)}</p>}
+            {report.note && (
+              <p className="report-note">
+                {t(report.note)}
+                {report.spendingComparison && (
+                  <>
+                    {' '}
+                    {t(
+                      {
+                        none: 'No spending recorded yet',
+                        same: 'Spending was the same as the previous period.',
+                        more: 'Spending was higher than the previous period.',
+                        less: 'Spending was lower than the previous period.',
+                        unavailable: 'Spending comparison unavailable (missing historical rate).',
+                      }[report.spendingComparison]
+                    )}
+                  </>
+                )}
+              </p>
+            )}
             {definition.id === 'cash-flow' && (
               <CashFlowChart
                 report={report}

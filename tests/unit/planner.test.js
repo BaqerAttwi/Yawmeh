@@ -9,6 +9,7 @@ import {
   checkUnassignedWithdrawal,
   calendarEvents,
   weeklyReview,
+  spendingComparison,
   weekStart,
 } from '../../shared/planner.js';
 import { schemas } from '../../shared/validation.js';
@@ -144,4 +145,12 @@ test('planner input rejects invalid repeats, excessive subtasks and goal targets
     false
   );
   assert.equal(schemas.goals.safeParse({ title: 'Laptop', target_amount: -1 }).success, false);
+});
+
+test('spending comparisons distinguish empty, equal and unavailable periods', () => {
+  assert.equal(spendingComparison(0, 0), 'none');
+  assert.equal(spendingComparison(100, 100), 'same');
+  assert.equal(spendingComparison(100, 0), 'more');
+  assert.equal(spendingComparison(0, 100), 'less');
+  assert.equal(spendingComparison(NaN, 100), 'unavailable');
 });

@@ -3,7 +3,7 @@ import { currencyOf, originalCurrency, originalAmount, entryCents } from './curr
 import { daySchema } from './daily.js';
 import { balances, cents, daysUntil, taskCategory } from './domain.js';
 import { annualCost, savingsForecast } from './insights.js';
-import { addDays, calendarEvents, weekStart } from './planner.js';
+import { addDays, calendarEvents, weekStart, spendingComparison } from './planner.js';
 import {
   budgetSpending,
   entryCategories,
@@ -389,6 +389,7 @@ export function buildWorkspaceReport(
           ].join(' ')
         ),
         recordCount: period.length,
+        spendingComparison: previous ? spendingComparison(flow.expenses, previous.expenses) : null,
       };
     }
     case 'cash-flow':
