@@ -1,3 +1,4 @@
+import { workspaceText } from '../../lib/workspace-text.js';
 import { formText } from '../../../../shared/companion-form-language.js';
 import React from 'react';
 import { Tag } from 'lucide-react';
@@ -27,8 +28,27 @@ export function TaskCategoryField({ categories, value = 'Personal', language = '
   );
 }
 
-export function TaskCategoryBreakdown({ tasks, subtitle }) {
+const categoryCount = {
+  one: '{count} category',
+  other: '{count} categories',
+  two: 'Two categories',
+  few: '{count} category groups',
+  many: '{count} category entries',
+};
+const taskCount = {
+  one: '{count} task',
+  other: '{count} tasks',
+  two: 'Two tasks',
+  few: '{count} task records',
+  many: '{count} task entries',
+};
+
+export function TaskCategoryBreakdown({ tasks, subtitle, language }) {
+  const t = workspaceText(language);
+  const plural = new Intl.PluralRules(language === 'ar' ? 'ar' : 'en');
   const rows = taskCategorySummary(tasks);
+  const countLabel = (forms, count) => t(forms[plural.select(count)] || forms.other, { count });
+
   return (
     <section className="card category-summary">
       <div className="card-heading">
@@ -97,8 +117,11 @@ export function TaskCategoryBreakdown({ tasks, subtitle }) {
         </div>
       )}
       <div className="card-footer">
-        {tasks.length} tasks across {rows.length} {rows.length === 1 ? 'category' : 'categories'} ·
-        Grouped by task due date
+        {t('{tasks} across {categories}', {
+          tasks: countLabel(taskCount, tasks.length),
+          categories: countLabel(categoryCount, rows.length),
+        })}{' '}
+        · {t('Grouped by task due date')}
       </div>
     </section>
   );

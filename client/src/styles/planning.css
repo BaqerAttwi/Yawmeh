@@ -647,3 +647,7 @@
     margin-inline-start: 0;
   }
 }
+
+.planning-task .task-row-due.is-overdue {
+  color: var(--danger);
+}

@@ -2653,6 +2653,7 @@ function Workspace({ session }) {
                         )}
                         {can('tasks') && filter !== 'money' && (
                           <TaskCategoryBreakdown
+                            language={language}
                             tasks={summary.tasks}
                             subtitle={`Tasks due ${friendlyDate(start, current, language)} – ${friendlyDate(end, current, language)}. See where your effort goes.`}
                           />
@@ -3036,7 +3037,7 @@ function Workspace({ session }) {
             {page === 'tasks' && (
               <>
                 {hasTasks && (
-                  <div className="stat-grid three">
+                  <div className="stat-grid three task-page-stats">
                     <Stat
                       icon={CheckSquare}
                       label={t('Completed')}
@@ -3140,6 +3141,7 @@ function Workspace({ session }) {
                 </section>
                 {hasTasks && (
                   <TaskCategoryBreakdown
+                    language={language}
                     tasks={data.tasks}
                     subtitle="All your tasks, grouped by category. Use Overview for a date-filtered summary."
                   />

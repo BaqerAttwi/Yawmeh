@@ -242,6 +242,16 @@ try {
           }
 
           await navigate('tasks');
+          const overdue = page.locator('.task-list .task-row-due.is-overdue');
+          assert.equal(await overdue.count(), 1);
+          assert.ok((await overdue.textContent()).startsWith(t('Overdue · {date}', { date: '' })));
+          if (width < 700) {
+            const rows = await page
+              .locator('.task-page-stats .stat-card')
+              .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
+            assert.equal(rows.length, 3);
+            assert.equal(new Set(rows).size, 1);
+          }
           const task = page.locator('.planning-task').filter({ hasText: records.tasks[1].title });
           await task
             .getByRole('button', {

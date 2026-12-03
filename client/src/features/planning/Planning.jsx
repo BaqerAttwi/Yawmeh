@@ -67,9 +67,12 @@ export function PlanningTaskRow({
   const checkUnavailable = busy || disableToggle || (complete && hasNext);
   const done = parts.filter((part) => part.completed).length;
   const due = friendlyDate(task.due, current, language);
-  const dueText = task.scheduled_time
-    ? t('Due {date} at {time}', { date: due, time: task.scheduled_time.slice(0, 5) })
-    : t('Due {date}', { date: due });
+  const overdue = !complete && !task.cancelled && task.due && task.due < current;
+  const dueText = overdue
+    ? t('Overdue · {date}', { date: due })
+    : task.scheduled_time
+      ? t('Due {date} at {time}', { date: due, time: task.scheduled_time.slice(0, 5) })
+      : t('Due {date}', { date: due });
   useEffect(() => {
     setShowCompletion(complete && !previouslyComplete.current);
     previouslyComplete.current = complete;
@@ -97,7 +100,7 @@ export function PlanningTaskRow({
           <Title className="task-row-title">
             <bdi>{task.title}</bdi>
           </Title>
-          <small className="task-row-due">
+          <small className={overdue ? 'task-row-due is-overdue' : 'task-row-due'}>
             {dueText}
             {context && <> · {context}</>}
           </small>
@@ -615,6 +618,7 @@ export function WeeklyReview({ language, data, user }) {
       <div className="review-grid">
         {tasksAccess && (
           <TaskCategoryBreakdown
+            language={language}
             tasks={review.tasks}
             subtitle="Tasks due in this week, grouped by category."
           />
