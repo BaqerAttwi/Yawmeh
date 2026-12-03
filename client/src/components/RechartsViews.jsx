@@ -187,7 +187,7 @@ export function PeriodChart({
   );
 }
 
-export function ValueChart({ data, format, axis = moneyAxis, label, scale }) {
+export function ValueChart({ data, format, axis = moneyAxis, label, scale, countAxis = false }) {
   const { ref, rtl, motion } = useChart();
   const rows = data.filter((item) => Number.isFinite(item.value));
   const values = rows.map((item) => item.value);
@@ -226,6 +226,7 @@ export function ValueChart({ data, format, axis = moneyAxis, label, scale }) {
           type="number"
           reversed={rtl}
           domain={[minimum, maximum]}
+          allowDecimals={!countAxis}
           tick={tick}
           tickLine={false}
           axisLine={false}
@@ -235,11 +236,15 @@ export function ValueChart({ data, format, axis = moneyAxis, label, scale }) {
           type="category"
           dataKey="name"
           orientation={rtl ? 'right' : 'left'}
-          width={100}
+          width={countAxis ? 144 : 100}
           tick={tick}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => (value.length > 14 ? value.slice(0, 13) + '…' : value)}
+          tickFormatter={
+            countAxis
+              ? undefined
+              : (value) => (value.length > 14 ? value.slice(0, 13) + '…' : value)
+          }
         />
         <ChartTooltip
           content={<ChartTooltipContent format={format} />}

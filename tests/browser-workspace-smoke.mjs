@@ -339,6 +339,17 @@ try {
           await selectTab('Tasks');
           await page.getByRole('heading', { name: t('Tasks at a glance') }).waitFor();
           await ready('.report-overview');
+          const taskChart = page.locator('.report-overview .finance-comparison');
+          const countTicks = taskChart.locator(
+            '.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value'
+          );
+          await countTicks.first().waitFor();
+          assert.ok((await countTicks.allTextContents()).every((tick) => /^\d+$/.test(tick)));
+          assert.ok(
+            (await taskChart.locator('.recharts-yAxis-tick-labels').textContent()).includes(
+              t('Open and on schedule')
+            )
+          );
           await selectTab('History');
           await ready('.history-controls');
 

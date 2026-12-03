@@ -556,6 +556,7 @@ function ReportReviewChart({ title, series, display, scale, money = true }) {
         label={money ? 'Amount' : 'Tasks'}
         format={display}
         axis={money ? undefined : reportCounts.format}
+        countAxis={!money}
         scale={scale}
       />
       <dl>
