@@ -119,6 +119,9 @@ const terms = [
   ],
 ];
 export function PublicLaunch({ page = 'home', language }) {
+  const [contactTopic, setContactTopic] = useState(() =>
+    page === 'contact' && location.hash === '#project' ? 'project' : null
+  );
   const ar = language === 'ar',
     t = (en, ara) => (ar ? ara : en);
   const next = ar ? 'en' : 'ar',
@@ -145,13 +148,17 @@ export function PublicLaunch({ page = 'home', language }) {
           {t('Yawmeh', 'يومِه')}
         </a>
         <div className="launch-header-actions">
-          <a className="launch-language secondary" href={url + '?lang=' + next} lang={next}>
+          <a
+            className="launch-language secondary"
+            href={url + '?lang=' + next + (contactTopic === 'project' ? '#project' : '')}
+            lang={next}
+          >
             {ar ? 'English' : 'العربيّة'}
           </a>
         </div>
       </header>
       {page === 'contact' ? (
-        <ContactPage language={language} />
+        <ContactPage language={language} topic={contactTopic} setTopic={setContactTopic} />
       ) : (
         <article className="launch-legal">
           <h1>
@@ -181,7 +188,7 @@ export function PublicLaunch({ page = 'home', language }) {
       <footer>
         <LegalLinks language={language} />
         {page === 'contact' && (
-          <a className="launch-credit" href={'/contact?lang=' + language + '#project'}>
+          <a className="launch-credit" href="#project" onClick={() => setContactTopic('project')}>
             {t('Built by Al-Baqer · Hire me', 'من شغل الباقر · اشتغل معي')}
           </a>
         )}

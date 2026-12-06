@@ -1,44 +1,43 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Check, Code2, Mail, MessageCircle, Send } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Check, Code2, Mail, MessageCircle } from 'lucide-react';
 import { contactTopics } from '../../../../shared/contact.js';
-import { contactEmail, whatsAppContact } from '../help/contact-text.js';
+import { ContactSendActions } from '../help/ContactSendActions.jsx';
+import {
+  contactEmail,
+  contactMessageLimit,
+  publicTopicCopy,
+  topicText,
+  whatsAppContact,
+} from '../help/contact-text.js';
 import './contact.css';
 
 export { contactEmail };
-export const contactTopicLabels = {
-  help: ['Help with Yawmeh', 'مساعدة بيومِه'],
+const contactTopicLabels = {
+  ...topicText,
   project: ['A website or app', 'موقع أو تطبيق'],
-  other: ['Other', 'شي تاني'],
 };
 
-const prompts = {
-  help: ['Tell me what you need help with…', 'خبّرني بشو بدّك مساعدة…'],
-  project: ['Tell me what you’d like to build…', 'خبّرني شو حابب تعمل…'],
-  other: ['How can I help?', 'كيف فيني ساعدك؟'],
-};
-
-const replies = {
-  help: [
-    'Tell us what you were trying to do and where you got stuck.',
-    'خبّرنا شو كنت عم تجرّب تعمل ووين علقت.',
-  ],
-  project: [
-    'Tell us what you’d like to build and who it’s for.',
-    'خبّرنا شو حابب تعمل ولمين المشروع.',
-  ],
-  other: ['Tell us what’s on your mind and we’ll get back to you.', 'خبّرنا شو ببالك ومنردّ عليك.'],
-};
-
-export function ContactPage({ language }) {
+export function ContactPage({ language, topic, setTopic }) {
   const ar = language === 'ar';
   const t = (en, ara) => (ar ? ara : en);
-  const [topic, setTopic] = useState(null);
   const [state, setState] = useState('idle');
   const [error, setError] = useState('');
+  const [name, setName] = useState('');
+  const [message, setMessage] = useState('');
+  const formCard = useRef(null);
   const whatsapp = whatsAppContact(t('Hi, I need help with Yawmeh.', 'مرحبا، بدي مساعدة بيومِه.'));
-  const projectWhatsApp = whatsAppContact(
-    t('Hi, I’d like to discuss a website or app.', 'مرحبا، حابب احكي معك عن مشروع موقع أو تطبيق.')
-  );
+  const copy = publicTopicCopy[topic];
+
+  useEffect(() => {
+    function selectProject() {
+      if (location.hash !== '#project') return;
+      setTopic('project');
+      formCard.current?.scrollIntoView();
+    }
+    selectProject();
+    window.addEventListener('hashchange', selectProject);
+    return () => window.removeEventListener('hashchange', selectProject);
+  }, [setTopic]);
 
   async function send(event) {
     event.preventDefault();
@@ -95,7 +94,7 @@ export function ContactPage({ language }) {
               )}
             </p>
           </div>
-          <a className="contact-message-link" href="#contact-form">
+          <a className="contact-message-link" href="#contact-form" onClick={() => setTopic('help')}>
             {t('Send a message', 'ابعت رسالة')}
             <ArrowUpRight size={18} aria-hidden="true" />
           </a>
@@ -120,10 +119,14 @@ export function ContactPage({ language }) {
           </span>
           <strong>{t('Email', 'إيميل')}</strong>
         </a>
-        <article id="project" className="contact-tile contact-project">
+        <article className="contact-tile contact-project">
           <Code2 size={24} aria-hidden="true" />
           <div>
-            <h2>{t('Hire the maker', 'اشتغل مع مطوّر يومِه')}</h2>
+            <h2>
+              <a href="#project" onClick={() => setTopic('project')}>
+                {t('Hire the maker', 'اشتغل مع مطوّر يومِه')}
+              </a>
+            </h2>
             <p>
               {t(
                 'Yawmeh was designed and built by Al-Baqer Atwi. I build websites and web apps for shops, clinics and small businesses.',
@@ -132,19 +135,19 @@ export function ContactPage({ language }) {
             </p>
           </div>
           <div className="launch-links">
-            <a className="primary" href={'mailto:' + contactEmail + '?subject=New%20project'}>
+            <a className="primary" href="#project" onClick={() => setTopic('project')}>
               {t('Start a project', 'بلّش مشروع')} <ArrowUpRight size={16} aria-hidden="true" />
             </a>
-            {whatsapp && (
-              <a className="secondary" href={projectWhatsApp.href}>
-                <MessageCircle size={18} aria-hidden="true" /> {t('WhatsApp', 'واتساب')}
-              </a>
-            )}
           </div>
         </article>
       </div>
-      <section id="contact-form" className="contact-form-card" aria-labelledby="contact-form-title">
-        <h2 id="contact-form-title">{t('Send a message', 'ابعت رسالة')}</h2>
+      <section
+        id="project"
+        className="contact-form-card"
+        aria-labelledby="contact-form"
+        ref={formCard}
+      >
+        <h2 id="contact-form">{t('Send a message', 'ابعت رسالة')}</h2>
         <div role="status">
           {state === 'sent' && (
             <div className="contact-success">
@@ -162,10 +165,12 @@ export function ContactPage({ language }) {
         </div>
         {state !== 'sent' && (
           <form className="contact-form" onSubmit={send}>
-            <div className="contact-bubble">
-              <strong>{t('Yawmeh team', 'فريق يومِه')}</strong>
-              <p>{t('Hi! What can we help you with?', 'أهلا! بشو فينا نساعدك؟')}</p>
-            </div>
+            {!copy && (
+              <div className="contact-bubble">
+                <strong>{t('Yawmeh team', 'فريق يومِه')}</strong>
+                <p>{t('Hi! What can we help you with?', 'أهلا! بشو فينا نساعدك؟')}</p>
+              </div>
+            )}
             <fieldset className="contact-topic-picker">
               <legend>{t('What do you need?', 'شو بدّك؟')}</legend>
               <div className="contact-topics">
@@ -187,18 +192,26 @@ export function ContactPage({ language }) {
               </div>
             </fieldset>
             <div aria-live="polite">
-              {topic && (
+              {copy && (
                 <p className="contact-bubble contact-reply" key={topic}>
-                  {t(...replies[topic])}
+                  {t(...copy.reply)}
                 </p>
               )}
             </div>
-            {topic && (
+            {copy && (
               <div className="contact-compose">
                 <div className="contact-fields">
                   <label className="field">
                     <span>{t('Name', 'الاسم')}</span>
-                    <input name="name" autoComplete="name" dir="auto" required maxLength={100} />
+                    <input
+                      name="name"
+                      autoComplete="name"
+                      dir="auto"
+                      required
+                      maxLength={100}
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                    />
                   </label>
                   <label className="field">
                     <span>{t('Email', 'الإيميل')}</span>
@@ -212,15 +225,23 @@ export function ContactPage({ language }) {
                     />
                   </label>
                 </div>
+                <p className="contact-identity-note">
+                  {t(
+                    'Name and email are required only for Send here.',
+                    'الاسم والإيميل مطلوبين بس إذا بتبعت من هون.'
+                  )}
+                </p>
                 <label className="field">
-                  <span>{t('Message', 'الرسالة')}</span>
+                  <span>{t(...copy.label)}</span>
                   <textarea
                     name="message"
                     rows={5}
                     dir="auto"
-                    maxLength={1000}
+                    maxLength={contactMessageLimit}
                     required
-                    placeholder={t(...prompts[topic])}
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                    placeholder={t(...copy.placeholder)}
                   />
                 </label>
                 <div hidden>
@@ -231,19 +252,17 @@ export function ContactPage({ language }) {
                     {errorCopy[error]}
                   </p>
                 )}
-                <div className="contact-send-row">
-                  <button
-                    type="submit"
-                    className="contact-send"
-                    aria-label={t('Send', 'ابعت')}
-                    disabled={state === 'sending'}
-                  >
-                    <Send size={22} aria-hidden="true" />
-                  </button>
-                  <span aria-hidden="true">
-                    {state === 'sending' ? t('Sending…', 'عم تنبعت…') : t('Send', 'ابعت')}
-                  </span>
-                </div>
+                <ContactSendActions
+                  t={t}
+                  topic={
+                    topic === 'project'
+                      ? t('Website or app', 'موقع أو تطبيق')
+                      : t(...contactTopicLabels[topic])
+                  }
+                  name={name}
+                  message={message}
+                  sending={state === 'sending'}
+                />
               </div>
             )}
           </form>

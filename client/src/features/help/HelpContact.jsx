@@ -7,7 +7,15 @@ import {
   workspaceGuides,
 } from '../demo/workspace-guides.js';
 import { friendlyDate, friendlyTimestamp } from '../../lib/friendly-date.js';
-import { contactEmail, helpPrompts, pageText, topicText, whatsAppContact } from './contact-text.js';
+import { ContactSendActions } from './ContactSendActions.jsx';
+import {
+  contactEmail,
+  contactMessageLimit,
+  helpPrompts,
+  pageText,
+  topicText,
+  whatsAppContact,
+} from './contact-text.js';
 import './workspace-contact.css';
 
 function HelpGuides({ language, t, user, onGuide, onAsk }) {
@@ -62,6 +70,7 @@ function HelpGuides({ language, t, user, onGuide, onAsk }) {
 export function HelpContact({ api, language, user, current, previousPage, onAsk, onGuide }) {
   const t = (en, ar) => (language === 'ar' ? ar : en);
   const [topic, setTopic] = useState('bug');
+  const [message, setMessage] = useState('');
   const [include, setInclude] = useState(true);
   const [status, setStatus] = useState('idle');
   const [messages, setMessages] = useState(null);
@@ -84,13 +93,15 @@ export function HelpContact({ api, language, user, current, previousPage, onAsk,
   async function send(event) {
     event.preventDefault();
     if (status === 'sending') return;
-    const { message, website } = Object.fromEntries(new FormData(event.currentTarget));
+    const { message: submittedMessage, website } = Object.fromEntries(
+      new FormData(event.currentTarget)
+    );
     setStatus('sending');
     try {
       await api('/contact', 'POST', {
         workspace: true,
         topic,
-        message,
+        message: submittedMessage,
         website,
         ...(include && { context: { page: previousPage, appBuild: build, lang: language } }),
       });
@@ -128,6 +139,7 @@ export function HelpContact({ api, language, user, current, previousPage, onAsk,
                   onClick={() => {
                     setStatus('idle');
                     setTopic('bug');
+                    setMessage('');
                     setInclude(true);
                     formHeading.current?.focus();
                   }}
@@ -164,9 +176,11 @@ export function HelpContact({ api, language, user, current, previousPage, onAsk,
                 <textarea
                   name="message"
                   rows={4}
-                  maxLength={1000}
+                  maxLength={contactMessageLimit}
                   required
                   dir="auto"
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
                   placeholder={t(...helpPrompts[topic])}
                 />
               </label>
@@ -207,9 +221,13 @@ export function HelpContact({ api, language, user, current, previousPage, onAsk,
                       )}
                 </p>
               )}
-              <button className="primary" type="submit" disabled={status === 'sending'}>
-                {status === 'sending' ? t('Sending…', 'عم تنبعت…') : t('Send', 'ابعت')}
-              </button>
+              <ContactSendActions
+                t={t}
+                topic={t(...topicText[topic])}
+                name={user.name}
+                message={message}
+                sending={status === 'sending'}
+              />
             </form>
           )}
         </section>

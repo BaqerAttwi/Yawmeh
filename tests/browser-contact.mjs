@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { createApp } from '../server/src/app.js';
 import { contactMetadata } from '../shared/contact.js';
 import { tokenHash } from '../server/src/modules/auth/passwords.js';
@@ -35,9 +35,48 @@ const configuredServer = createApp({
   recoveryOptions: null,
   contactOptions: { env: { WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS: '96112345678' } },
 });
-const browser = await chromium.launch(
-  process.env.LAYOUT_BROWSER ? { channel: process.env.LAYOUT_BROWSER } : {}
-);
+const engine = process.env.LAYOUT_BROWSER;
+const browser =
+  engine === 'webkit'
+    ? await webkit.launch()
+    : await chromium.launch(engine ? { channel: engine } : {});
+const sampleMessage = 'مرحبا & hello?\nPlan #1';
+const replies = {
+  en: [
+    'Sure. What were you trying to do, and what happened?',
+    'Nice! Tell me about your business and what the website or app should do. Al-Baqer will reply personally.',
+    'Go ahead, we read every message.',
+  ],
+  ar: [
+    'أكيد. شو كنت عم تجرّب تعمل، وشو صار معك؟',
+    'حلو! خبّرني عن شغلك وشو بدّك الموقع أو التطبيق يعمل. الباقر بيردّ عليك شخصيًّا.',
+    'تفضّل، منقرا كل رسالة.',
+  ],
+};
+
+async function checkExternalActions(form, topic, expectedWhatsApp) {
+  const actions = form.locator('.contact-send-actions');
+  const links = actions.getByRole('link');
+  assert.equal(await links.count(), 2);
+  assert.equal(
+    await links.nth(0).getAttribute('href'),
+    'https://wa.me/96112345678?text=' + encodeURIComponent(expectedWhatsApp)
+  );
+  assert.equal(
+    await links.nth(1).getAttribute('href'),
+    'mailto:baqer.atwi@gmail.com?subject=' +
+      encodeURIComponent('Yawmeh – ' + topic) +
+      '&body=' +
+      encodeURIComponent(sampleMessage)
+  );
+  await actions.evaluate((node) => {
+    node.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    });
+  });
+  await links.nth(0).click();
+  await links.nth(1).click();
+}
 try {
   for (const width of [360, 1280]) {
     for (const language of ['en', 'ar']) {
@@ -62,6 +101,12 @@ try {
           const page = await context.newPage();
           page.setDefaultTimeout(8000);
           const errors = [];
+          const sends = [];
+          page.on('request', (request) => {
+            if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/contact') {
+              sends.push(request);
+            }
+          });
           page.on('pageerror', (error) => errors.push(error.message));
           const response = await page.goto(origin + '/contact?lang=' + language);
           assert.equal(response.status(), 200);
@@ -73,17 +118,16 @@ try {
             })
             .waitFor();
           assert.equal(await page.title(), contactMetadata[language].title);
-          assert.equal(
-            await page.locator('html').getAttribute('dir'),
-            language === 'ar' ? 'rtl' : 'ltr'
-          );
-          assert.equal(await page.locator('a[href^="https://wa.me/"]').count(), 2);
+          await page
+            .locator(`html[dir=${language === 'ar' ? 'rtl' : 'ltr'}]`)
+            .waitFor({ state: 'attached' });
+          assert.equal(await page.locator('a[href^="https://wa.me/"]').count(), 1);
           const tiles = page.locator('.contact-bento');
           const bento = await tiles.boundingBox();
           const intro = await tiles.locator('.contact-intro').boundingBox();
           const whatsapp = await tiles.locator('.contact-whatsapp').boundingBox();
           const email = await tiles.locator('.contact-email').boundingBox();
-          const project = await tiles.locator('#project').boundingBox();
+          const project = await tiles.locator('.contact-project').boundingBox();
           assert.ok(Math.abs(project.width - bento.width) <= 1);
           if (width === 360) {
             assert.ok(Math.abs(intro.width - bento.width) <= 1);
@@ -101,17 +145,71 @@ try {
           const message = page.locator('textarea[name=message]');
           assert.equal(await message.count(), 0);
           assert.equal(await page.locator('.contact-send').count(), 0);
-          await page.locator('.contact-topics label').first().click();
+          const picks = page.locator('.contact-topics label');
+          await picks.first().click();
           await message.waitFor();
           const originalPrompt = await message.getAttribute('placeholder');
           const reply = page.locator('.contact-reply');
-          const originalReply = await reply.textContent();
-          await page.locator('input[name=name]').fill('Sample Visitor');
+          assert.equal(await reply.textContent(), replies[language][0]);
           await page.locator('input[name=topic]:checked').press('ArrowDown');
-          assert.notEqual(await reply.textContent(), originalReply);
+          assert.equal(await reply.textContent(), replies[language][1]);
           assert.notEqual(await message.getAttribute('placeholder'), originalPrompt);
+          assert.equal(
+            await message.getAttribute('placeholder'),
+            language === 'ar'
+              ? 'نوع شغلك، شو بدّك يشتغل، وأمثلة عن مواقع عجبتك.'
+              : 'Business type, what it should do, any example sites you like.'
+          );
+          await picks.nth(2).click();
+          assert.equal(await reply.textContent(), replies[language][2]);
+          await tiles.locator('.contact-project h2 a').click();
+          assert.equal(await reply.textContent(), replies[language][1]);
+          await picks.first().click();
+          await tiles.locator('.contact-project .primary').click();
+          assert.equal(await reply.textContent(), replies[language][1]);
+          await picks.first().click();
+          await page.locator('.launch-credit').click();
+          assert.equal(await reply.textContent(), replies[language][1]);
+          // Open a new document to exercise the initial hash as well as in-page navigation.
+          await page.goto(origin + '/contact?lang=' + language + '&case=deep-link#project');
+          await reply.waitFor();
+          assert.equal(await reply.textContent(), replies[language][1]);
           assert.equal(await page.locator('input[name=topic]:checked').inputValue(), 'project');
-          assert.equal(await page.locator('input[name=name]').inputValue(), 'Sample Visitor');
+          const publicForm = page.locator('.contact-form');
+          const projectLabel = language === 'ar' ? 'موقع أو تطبيق' : 'Website or app';
+          assert.equal(
+            await publicForm
+              .getByRole('textbox', {
+                name: language === 'ar' ? 'تفاصيل المشروع' : 'Project details',
+              })
+              .count(),
+            1
+          );
+          assert.equal(await publicForm.locator('.contact-send-actions a[href]').count(), 0);
+          await message.fill(sampleMessage);
+          await checkExternalActions(
+            publicForm,
+            projectLabel,
+            `[${projectLabel}] ${sampleMessage}`
+          );
+          assert.equal(sends.length, 0);
+          await publicForm
+            .getByRole('button', { name: language === 'ar' ? 'ابعت من هون' : 'Send here' })
+            .click();
+          assert.equal(sends.length, 0);
+          assert.equal(
+            await publicForm
+              .locator('input[name=name]')
+              .evaluate((field) => field.validity.valueMissing),
+            true
+          );
+          await page.locator('input[name=name]').fill('Sample Visitor');
+          await checkExternalActions(
+            publicForm,
+            projectLabel,
+            `[${projectLabel}] Sample Visitor: ${sampleMessage}`
+          );
+          assert.equal(sends.length, 0);
           await page.locator('input[name=email]').fill('visitor@example.test');
           await message.fill('Sample project');
           assert.equal(
@@ -246,6 +344,14 @@ try {
           const initialPrompt = await messageField.getAttribute('placeholder');
           await help.locator('.help-topic-chips label').nth(1).click();
           assert.notEqual(await messageField.getAttribute('placeholder'), initialPrompt);
+          await messageField.fill(sampleMessage);
+          const question = language === 'ar' ? 'عندي سؤال' : 'A question';
+          await checkExternalActions(
+            help.locator('.help-message-form'),
+            question,
+            `[${question}] ${owner.name}: ${sampleMessage}`
+          );
+          assert.equal(sends.length, 1);
           await messageField.fill('Workspace question');
           await help.locator('.help-message-form button[type=submit]').click();
           await help.locator('.help-sent').waitFor();
@@ -305,6 +411,8 @@ try {
       await page.goto(origin + '/contact?lang=en');
       await page.locator('.contact-bento').waitFor();
       assert.equal(await page.locator('.contact-whatsapp').count(), hasWhatsApp ? 1 : 0);
+      await page.locator('.contact-topics label').first().click();
+      await page.locator('textarea[name=message]').fill(sampleMessage);
       assert.equal(
         await page.locator('a[href^="https://wa.me/96112345678?text="]').count(),
         hasWhatsApp ? 2 : 0

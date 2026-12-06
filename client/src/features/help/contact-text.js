@@ -17,6 +17,33 @@ export const helpPrompts = {
   ],
 };
 
+export const publicTopicCopy = {
+  help: {
+    reply: [
+      'Sure. What were you trying to do, and what happened?',
+      'أكيد. شو كنت عم تجرّب تعمل، وشو صار معك؟',
+    ],
+    label: ['What happened?', 'شو صار معك؟'],
+    placeholder: ['Tell me what you need help with…', 'خبّرني بشو بدّك مساعدة…'],
+  },
+  project: {
+    reply: [
+      'Nice! Tell me about your business and what the website or app should do. Al-Baqer will reply personally.',
+      'حلو! خبّرني عن شغلك وشو بدّك الموقع أو التطبيق يعمل. الباقر بيردّ عليك شخصيًّا.',
+    ],
+    label: ['Project details', 'تفاصيل المشروع'],
+    placeholder: [
+      'Business type, what it should do, any example sites you like.',
+      'نوع شغلك، شو بدّك يشتغل، وأمثلة عن مواقع عجبتك.',
+    ],
+  },
+  other: {
+    reply: ['Go ahead, we read every message.', 'تفضّل، منقرا كل رسالة.'],
+    label: ['Your message', 'رسالتك'],
+    placeholder: ['Tell me what’s on your mind…', 'خبّرني شو ببالك…'],
+  },
+};
+
 export const pageText = {
   overview: ['Home', 'الرئيسيّة'],
   money: ['Money', 'المصاري'],
@@ -29,12 +56,31 @@ export const pageText = {
 };
 
 export const contactEmail = 'baqer.atwi@gmail.com';
+export const contactMessageLimit = 1000;
 
-export function whatsAppContact(message) {
-  const number = document.body.dataset.contactWhatsapp;
+function capMessage(message) {
+  return message.slice(0, contactMessageLimit).replace(/[\uD800-\uDBFF]$/u, '');
+}
+
+export function whatsAppContact(message, number = document.body.dataset.contactWhatsapp) {
   if (!/^[1-9][0-9]{6,14}$/.test(number || '')) return null;
   return {
     href: 'https://wa.me/' + number + '?text=' + encodeURIComponent(message),
     label: '+' + number.replace(/^(961)(\d{2})(\d{3})(\d{3})$/, '$1 $2 $3 $4'),
+  };
+}
+
+export function contactMessageLinks({ topic, name, message }, number) {
+  const body = capMessage(message.trim());
+  const prefix = name.trim() ? `[${topic}] ${name.trim()}: ` : `[${topic}] `;
+  return {
+    whatsapp: whatsAppContact(body ? capMessage(prefix + body) : '', number),
+    email:
+      'mailto:' +
+      contactEmail +
+      '?subject=' +
+      encodeURIComponent('Yawmeh – ' + topic) +
+      '&body=' +
+      encodeURIComponent(body),
   };
 }
