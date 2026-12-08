@@ -243,9 +243,18 @@ export function memoryDatabase(records, users, queries = []) {
       if (row) Object.assign(row, { task_id: args[0], archived: args[1] });
       return [{ affectedRows: row ? 1 : 0 }];
     }
-    if (sql === 'UPDATE tasks SET due=?,reminder=? WHERE id=? AND user_id=?') {
-      const row = records.tasks.find((r) => r.id === Number(args[2]) && r.user_id === args[3]);
-      if (row) Object.assign(row, { due: args[0], reminder: args[1] });
+    if (
+      sql ===
+      'UPDATE tasks SET postponements=postponements+IF(due<?,1,0),due=?,reminder=? WHERE id=? AND user_id=?'
+    ) {
+      const [comparison, due, reminder, id, userId] = args;
+      const row = records.tasks.find((r) => r.id === Number(id) && r.user_id === userId);
+      if (row)
+        Object.assign(row, {
+          postponements: (row.postponements || 0) + Number(row.due < comparison),
+          due,
+          reminder,
+        });
       return [{ affectedRows: row ? 1 : 0 }];
     }
     if (

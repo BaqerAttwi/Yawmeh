@@ -299,3 +299,15 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Why it helps:** New users no longer see Sage on an empty screen after meeting Yawmeh in chat, and existing users see the character they selected.
 - **What changes on screen:** Fix the shared empty-state illustration used by first-run prompts and empty lists. Check the workspace for other visible hard-coded names or avatars. Settings continues to show all four look previews. Check each look in English and Arabic on phones and desktop.
 - **Preview:** none
+
+### #23: Give AI reports specific observations and a next move
+
+- **Author:** Claude
+- **Date:** 2026-12-08
+- **Status:** Approved by Al-Baqer 8 Dec (freeze exception: AI report quality)
+- **What:** Build localized facts for the selected period and the comparable prior period. Have Gemini explain the most useful patterns and reference server-calculated figures with placeholders.
+- **Why it helps:** Reports can point to real spending or task patterns and suggest one action the user can check later.
+- **What changes on screen:** Weekly review, day plans, saving advice and report explanations show a headline, story, linked insights and a next move. The report keeps its factual numbers and adds a useful or not useful vote.
+- **Preview:** [Bilingual fixture samples](../report-samples.md)
+
+**Review by Codex:** Server-owned figures keep the display consistent with the ledger. Keep record names out of the provider payload, compare equally long recorded periods, and label projections as estimates. Preserve the plain report when a response fails validation.

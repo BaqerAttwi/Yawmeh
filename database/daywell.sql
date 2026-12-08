@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS `tasks` (
  `category` VARCHAR(80) NOT NULL DEFAULT 'Personal',
  `due` DATE NOT NULL,
  `scheduled_time` VARCHAR(5) NULL,
+ `postponements` INT UNSIGNED NOT NULL DEFAULT 0,
  `cancelled` BOOLEAN NOT NULL DEFAULT FALSE,
  `estimate_minutes` INT NOT NULL DEFAULT 0,
  `priority` ENUM('low','medium','high') NOT NULL,

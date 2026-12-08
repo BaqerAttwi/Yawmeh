@@ -12,6 +12,13 @@ import {
 import { PlannerError } from '../../../../shared/planner.js';
 import { today } from '../../../../shared/domain.js';
 import { existingOfflineRecord, offlineSyncId } from '../offline-sync.js';
+
+function moveTask(connection, userId, taskId, { due, reminder }) {
+  return connection.query(
+    'UPDATE tasks SET postponements=postponements+IF(due<?,1,0),due=?,reminder=? WHERE id=? AND user_id=?',
+    [due, due, reminder, taskId, userId]
+  );
+}
 export function mountDaily(app, db, transaction) {
   const current = () => today(process.env.TIMEZONE || 'Asia/Beirut');
   app.post('/api/day_plans/today/close', requireAccess('tasks'), async (req, res) => {
@@ -28,13 +35,7 @@ export function mountDaily(app, db, transaction) {
         input
       );
       if (result.alreadyClosed) return;
-      for (const move of result.moves)
-        await connection.query('UPDATE tasks SET due=?,reminder=? WHERE id=? AND user_id=?', [
-          move.due,
-          move.reminder,
-          move.id,
-          req.user.id,
-        ]);
+      for (const move of result.moves) await moveTask(connection, req.user.id, move.id, move);
       const p = result.plan,
         existing = day_plans.find((plan) => plan.date === date);
       if (existing)
@@ -163,12 +164,7 @@ export function mountDaily(app, db, transaction) {
       );
       if (!task || task.cancelled) throw new PlannerError('Active task not found.', 404);
       const value = rescheduled(task, due);
-      await connection.query('UPDATE tasks SET due=?,reminder=? WHERE id=? AND user_id=?', [
-        value.due,
-        value.reminder,
-        task.id,
-        req.user.id,
-      ]);
+      await moveTask(connection, req.user.id, task.id, value);
     });
     res.json({ ok: true });
   });
