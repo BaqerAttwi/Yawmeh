@@ -36,6 +36,7 @@ import {
 import { hasAccess } from '../../../../shared/access.js';
 import { schemas, goalMoveSchema } from '../../../../shared/validation.js';
 import { TaskCategoryBreakdown } from '../tasks/TaskCategories.jsx';
+import { RequestReportNarrative } from '../../components/ReportNarrative.jsx';
 const money = (value) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value / 100);
 
@@ -535,7 +536,7 @@ function GoalDialog({ language, modal, busy, error, close, onSave }) {
   );
 }
 
-export function WeeklyReview({ language, data, user }) {
+export function WeeklyReview({ language, data, user, reportAPI, onOpenReportRecords }) {
   const text = workspaceText(language);
   const [display, setDisplay] = useState(data.settings?.home_currency || 'USD');
   const reportMoney = (n) => formatMoney(n, display, currencyCatalog(data.settings));
@@ -583,6 +584,23 @@ export function WeeklyReview({ language, data, user }) {
           </button>
         </div>
       </div>
+      {reportAPI && (
+        <RequestReportNarrative
+          key={[review.start, display, language].join('|')}
+          api={reportAPI}
+          request={{
+            reportFormat: 'weekly',
+            reportCurrency: display,
+            start: review.start,
+            end: review.end,
+          }}
+          language={language}
+          account={user.id}
+          onOpenRecords={(target) =>
+            onOpenReportRecords(target === 'records' && !moneyAccess ? 'tasks' : target)
+          }
+        />
+      )}
       <>
         {moneyAccess && (
           <CurrencyReport

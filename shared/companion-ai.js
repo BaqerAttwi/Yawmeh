@@ -58,7 +58,8 @@ export const companionInputSchema = z
     start: daySchema,
     end: daySchema,
     reportArea: z.enum(['money', 'tasks']).optional(),
-    reportFormat: z.enum(['short', 'detailed', 'analysis']).optional(),
+    reportFormat: z.enum(['short', 'detailed', 'analysis', 'weekly']).optional(),
+    reportCurrency: currencyCodeSchema.optional(),
     context: companionContextSchema.optional(),
     dialogue: z
       .array(z.object({ question: z.string().max(1000), answer: z.string().max(3000) }).strict())

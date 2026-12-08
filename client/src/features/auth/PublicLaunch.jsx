@@ -74,8 +74,8 @@ const privacy = [
   [
     'Receipt scanning and Companion AI',
     'مسح الإيصالات والرفيق',
-    'When you scan a receipt, its photo and available category names are sent to Google Gemini to read the items and suggest categories. Yawmeh does not retain the original receipt photo on its server. If you save the result, the extracted details become part of your transaction. Google processes requests under its own terms. Some optional Companion requests also send report signals or selected record details to Gemini.',
-    'لما تمسح إيصال، منبعت الصورة وأسماء الفئات المتاحة لـ Google Gemini ليقرا الأغراض ويقترح فئات. يومِه ما بيحتفظ بصورة الإيصال عالسيرفر. إذا حفظت النتيجة، التفاصيل بتصير جزء من الحركة. Google بيعالج الطلبات حسب شروطه. بعض طلبات الرفيق الاختياريّة كمان بتبعت مؤشّرات من التقارير أو تفاصيل مختارة من سجلاتك لـ Gemini.',
+    'When you scan a receipt, its photo and available category names are sent to Google Gemini to read the items and suggest categories. Yawmeh does not retain the original receipt photo on its server. If you save the result, the extracted details become part of your transaction. Optional AI reports send report figures and dates to Gemini. Private report labels and record titles stay in Yawmeh. Google processes requests under its own terms. If you rate a report, we save your vote and its report ID with your account.',
+    'لما تمسح إيصال، منبعت الصورة وأسامي الفئات المتاحة لـ Google Gemini ليقرا الأغراض ويقترح فئات. يومِه ما بيحتفظ بصورة الإيصال عالسيرفر. إذا حفظت النتيجة، التفاصيل بتصير جزء من الحركة. التقارير الاختياريّة بالذكاء الاصطناعي بتبعت أرقام وتواريخ لـ Gemini. أسامي السجلّات والتسميات الخاصّة بتضلّ بيومِه. Google بيعالج الطلبات حسب شروطه. إذا قيّمت تقرير، منحفظ رأيك ومعرّف التقرير مع حسابك.',
   ],
   [
     'Google and emails',

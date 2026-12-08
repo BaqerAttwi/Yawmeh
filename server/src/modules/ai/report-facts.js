@@ -164,7 +164,7 @@ function addMoneyFacts(out, data, user, range, current, currency) {
         total +
         (row.splits?.length
           ? expenseAllocations(row, currency).reduce(
-              (sum, line) => sum + (!line.category ? line.cents : 0),
+              (subtotal, line) => subtotal + (!line.category ? line.cents : 0),
               0
             )
           : !row.category ||
@@ -239,8 +239,8 @@ function addMoneyFacts(out, data, user, range, current, currency) {
     }
     const weekday = parseDay(row.date).getUTCDay();
     weekdays.set(weekday, (weekdays.get(weekday) ?? 0) + amount);
-    const currency = originalCurrency(row);
-    currencies.set(currency, (currencies.get(currency) ?? 0) + amount);
+    const original = originalCurrency(row);
+    currencies.set(original, (currencies.get(original) ?? 0) + amount);
   }
   const repeat = rank(names.values(), (group) => group.count)[0];
   if (repeat?.count > 1) {
@@ -457,7 +457,15 @@ function addTaskFacts(out, data, range, current, planDay) {
   return completed.length + open.length;
 }
 
-export function collectReportFacts(report, data, user, selected, current, language) {
+export function collectReportFacts(
+  report,
+  data,
+  user,
+  selected,
+  current,
+  language,
+  requestedCurrency
+) {
   const planDay =
     report.kind === 'day_plan' ? addDays(current, Number(Boolean(report.tomorrow))) : null;
   const selection = planDay
@@ -473,8 +481,11 @@ export function collectReportFacts(report, data, user, selected, current, langua
       ? { start: addDays(start, -days), end: addDays(start, -1) }
       : null;
   const range = { start, end, previous };
-  const currency = data.settings?.home_currency || 'USD';
-  const out = reportFactsBuilder(language, current, currencyCatalog(data.settings));
+  const catalog = currencyCatalog(data.settings);
+  const currency = catalog.some(({ code }) => code === requestedCurrency)
+    ? requestedCurrency
+    : data.settings?.home_currency || 'USD';
+  const out = reportFactsBuilder(language, current, catalog);
   out.date('start', 'First date of the selected period', start, 'records');
   out.date('end', 'Last recorded date of the selected period', end, 'records');
   if (planDay) out.date('plan-day', 'Day the user is planning', planDay, 'tasks');

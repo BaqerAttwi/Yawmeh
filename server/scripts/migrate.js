@@ -99,6 +99,10 @@ export async function migrate() {
     expires_at DATETIME NOT NULL, INDEX(user_id), INDEX(expires_at),
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS companion_report_feedback (
+    report_id CHAR(36) NOT NULL, user_id INT NOT NULL, vote ENUM('up','down') NOT NULL,
+    PRIMARY KEY (user_id,report_id), FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`);
   await pool.query(
     `CREATE TABLE IF NOT EXISTS subtasks (id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NOT NULL,task_id INT NOT NULL,title VARCHAR(160) NOT NULL,completed BOOLEAN NOT NULL DEFAULT FALSE,INDEX(user_id),INDEX(task_id),FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE)`
   );

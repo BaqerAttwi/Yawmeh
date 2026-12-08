@@ -60,6 +60,7 @@ import { RecordStatus } from './RecordStatus.jsx';
 import { companionHelp } from '../../../../shared/companion-help.js';
 import { workspaceMoneyCategories } from '../../../../shared/expense-splits.js';
 import { addDays } from '../../../../shared/planner.js';
+import { ReportNarrative, reportAvatar } from '../../components/ReportNarrative.jsx';
 
 const avatar = { id: 'sage', color: 'var(--primary)' };
 const read = (key, fallback) => {
@@ -106,6 +107,7 @@ function Reply({
   onBrowse,
   current,
   notice,
+  onOpenReportRecords,
 }) {
   const { action, answer, language } = message;
   const guide = matchWorkspaceGuide(message.question);
@@ -132,6 +134,18 @@ function Reply({
       </div>
       {message.hasEnglishDetails && (
         <small className="companion-language-note">بعض التفاصيل المفصّلة بعدها بالإنكليزي.</small>
+      )}
+      {message.reportId && message.headline && (
+        <ReportNarrative
+          answer={message}
+          language={language}
+          account={user.id}
+          onOpenRecords={(target) =>
+            onOpenReportRecords(
+              target === 'records' && !hasAccess(user, 'money') ? 'tasks' : target
+            )
+          }
+        />
       )}
       <div className="companion-reply-sections">
         {visibleAnswer
@@ -197,7 +211,7 @@ function Reply({
           {t('Browse all guides', 'شوف كلّ الأدلة')}
         </button>
       )}
-      {message.recommendation && (
+      {!message.headline && message.recommendation && (
         <section className="companion-recommendation">
           <strong>{t('AI recommendation', 'اقتراح من الذكاء الاصطناعي')}</strong>
           <p dir="auto">{message.recommendation}</p>
@@ -339,6 +353,7 @@ function CompanionSession({
   onGuideScanClose,
   openRequested,
   onOpenRequestHandled,
+  onOpenReportRecords,
 }) {
   const key = `daywell-companion:${mode}:${user.id}`;
   const [look, setLook] = useCompanionLook();
@@ -632,7 +647,7 @@ function CompanionSession({
               body: JSON.stringify({
                 question,
                 language: nextLanguage,
-                avatar: avatar.id,
+                avatar: reportAvatar(look),
                 start,
                 end,
               }),
@@ -822,8 +837,8 @@ function CompanionSession({
       {mode === 'live' && useAI && aiAvailable && tools !== 'settings' && (
         <small className="companion-chat-note">
           {t(
-            'AI recommendations are on for supported reports. Google receives basic summary flags.',
-            'اقتراحات الذكاء الاصطناعي مفعّلة للتقارير المدعومة. Google بياخد مؤشرات عامة.'
+            'AI recommendations are on for supported reports. Google receives report figures and dates.',
+            'اقتراحات الذكاء الاصطناعي مفعّلة للتقارير المدعومة. Google بياخد أرقام وتواريخ من التقرير.'
           )}
         </small>
       )}
@@ -867,8 +882,8 @@ function CompanionSession({
       <small>
         {aiAvailable
           ? t(
-              'Google receives basic summary flags for supported reports. Drafts, chat history, and full records stay in Yawmeh. Daily and shared monthly limits apply.',
-              'Google بياخد مؤشرات عامة للتقارير المدعومة. المسودات والمحادثات والسجلات الكاملة بتضل بياومِه. في حد يومي وحد شهري مشترك.'
+              'Google receives figures and dates for supported reports. Private record names, drafts, and chat history stay in Yawmeh. Daily and shared monthly limits apply.',
+              'Google بياخد أرقام وتواريخ من التقارير المدعومة. أسامي السجلّات الخاصّة والمسودّات والمحادثات بتضلّ بيومِه. في حد يومي وحد شهري مشترك.'
             )
           : companionStatusMessage(aiReason || 'unavailable', language)}
       </small>
@@ -1312,6 +1327,10 @@ function CompanionSession({
                     onLearn('guide:' + id);
                   }}
                   onBrowse={() => setTools('guides')}
+                  onOpenReportRecords={(target) => {
+                    close();
+                    onOpenReportRecords(target);
+                  }}
                   onReview={() => reviewMessage(message)}
                   onDismiss={() => {
                     if (inFlight.current) return;

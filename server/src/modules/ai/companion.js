@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { companionInputSchema } from '../../../../shared/companion-ai.js';
 import { companionReportRequest } from '../../../../shared/companion-report-ai.js';
@@ -47,6 +48,17 @@ export function companionAITimeout(env) {
   return Number.isFinite(value) ? Math.max(5000, Math.min(40000, value)) : 40000;
 }
 const limits = companionAILimits;
+const feedbackSchema = z
+  .object({
+    reportId: z.uuid(),
+    token: z.string().regex(/^[a-f0-9]{64}$/),
+    vote: z.enum(['up', 'down']),
+  })
+  .strict();
+
+function feedbackSignature(key, userId, reportId) {
+  return createHmac('sha256', key).update(`report-feedback:${userId}:${reportId}`).digest();
+}
 export function mountCompanionAI(
   app,
   db,
@@ -72,6 +84,27 @@ export function mountCompanionAI(
     } catch {
       res.json({ available: false, reason: 'model_unavailable', limits: limits(env) });
     }
+  });
+  const feedbackLimiter = rateLimit({
+    windowMs: 60000,
+    limit: 30,
+    keyGenerator: (req) => String(req.user.id),
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+  });
+  app.post('/api/companion/report-feedback', permitted, feedbackLimiter, async (req, res) => {
+    const { reportId, token, vote } = feedbackSchema.parse(req.body);
+    const key = env.GEMINI_API_KEY;
+    if (
+      !key ||
+      !timingSafeEqual(Buffer.from(token, 'hex'), feedbackSignature(key, req.user.id, reportId))
+    )
+      return res.status(403).json({ error: 'This report is not available for feedback.' });
+    await db.query(
+      'INSERT INTO companion_report_feedback (report_id,user_id,vote) VALUES (?,?,?) ON DUPLICATE KEY UPDATE vote=?',
+      [reportId, req.user.id, vote, vote]
+    );
+    res.json({ ok: true });
   });
   const limiter = rateLimit({
     windowMs: 60000,
@@ -106,7 +139,13 @@ export function mountCompanionAI(
     const area = input.reportArea;
     if (area && !hasAccess(req.user, area))
       return res.status(403).json({ error: 'Access to this report is required.' });
-    if ((area && report.command !== 'report') || (input.reportFormat && !area))
+    const weekly = input.reportFormat === 'weekly';
+    if (
+      ((area || weekly) && report.command !== 'report') ||
+      (weekly && area) ||
+      (input.reportFormat && !area && !weekly) ||
+      (input.reportCurrency && !weekly)
+    )
       return res
         .status(400)
         .json({ code: 'report_only', error: 'Use the selected report period for a summary.' });
@@ -164,7 +203,8 @@ export function mountCompanionAI(
         reportUser,
         selected,
         current,
-        input.language
+        input.language,
+        input.reportCurrency
       );
       phase = 'provider';
       const narrative = await generateReportNarrative({
@@ -194,11 +234,15 @@ export function mountCompanionAI(
           );
         },
       });
-      if (!res.destroyed)
+      if (!res.destroyed) {
+        const reportId = randomUUID();
         res.json({
           ...reply,
           ...narrative,
-          reportId: randomUUID(),
+          reportId,
+          feedbackToken: feedbackSignature(env.GEMINI_API_KEY, req.user.id, reportId).toString(
+            'hex'
+          ),
           summary: narrative.story,
           recommendation: narrative.move || narrative.story,
           steps: narrative.insights.map(({ title, text, factIds }) => ({
@@ -207,6 +251,7 @@ export function mountCompanionAI(
             evidenceId: factIds[0],
           })),
         });
+      }
     } catch (error) {
       const code = controller.signal.aborted
         ? 'timeout'

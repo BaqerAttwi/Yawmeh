@@ -4,11 +4,11 @@ import { localizeReportText, providerReportFacts } from './report-placeholders.j
 export const defaultReportModel = 'gemini-3.8-flash';
 const fallbackModel = 'gemini-3.5-flash-lite';
 const bounded = (max) => z.string().trim().min(1).max(max);
-const factIds = z
+const factIdList = z
   .array(z.string().regex(/^f[1-9][0-9]*$/))
   .min(1)
   .max(8);
-const insight = z.object({ title: bounded(90), text: bounded(420), factIds }).strict();
+const insight = z.object({ title: bounded(90), text: bounded(420), factIds: factIdList }).strict();
 const schemaFor = (detailed) =>
   z
     .object({
@@ -23,7 +23,8 @@ const schemaFor = (detailed) =>
     .strict();
 
 const detailMode = (report) => ['detailed', 'analysis'].includes(report.format);
-const deepMode = (report) => detailMode(report) || /\bweek(?:ly)?\b/.test(report.command);
+const deepMode = (report) =>
+  detailMode(report) || report.format === 'weekly' || /\bweek(?:ly)?\b/.test(report.command);
 
 function providerRequest(input, report, facts, model, key, correction) {
   const detailed = detailMode(report);

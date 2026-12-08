@@ -1446,6 +1446,16 @@ function Workspace({ session }) {
     if (nextPage === page && !afterNavigate) update();
     else animateView(update, true);
   }
+  function openReportRecords(target) {
+    if (target === 'tasks') {
+      go('tasks', () => {
+        setTaskFilter('all');
+        setCategoryFilter('');
+      });
+    } else {
+      go('money', () => setTab(target === 'budgets' ? 'budgets' : 'transactions'));
+    }
+  }
   function animateView(update, resetScroll = false) {
     if (resetScroll && window.scrollY !== 0) {
       viewTransition.current?.skipTransition();
@@ -1946,6 +1956,7 @@ function Workspace({ session }) {
             isPhone={isPhone}
             onAction={openCompanionAction}
             onChangeReview={openChangeReview}
+            onOpenReportRecords={openReportRecords}
             onLearn={setLearning}
             learned={learned}
             guideScan={guideScan}
@@ -2505,7 +2516,13 @@ function Workspace({ session }) {
               />
             )}
             {page === 'overview' && overviewTab === 'review' && (
-              <WeeklyReview language={language} data={data} user={user} />
+              <WeeklyReview
+                language={language}
+                data={data}
+                user={user}
+                reportAPI={mode === 'live' ? api : null}
+                onOpenReportRecords={openReportRecords}
+              />
             )}
             {page === 'reports' && allowed('reports') && activeReportArea !== 'history' && (
               <LazySection component="Reports" language={language} fallback={pageLoading}>
@@ -2517,6 +2534,7 @@ function Workspace({ session }) {
                   user={user}
                   current={current}
                   reportAPI={mode === 'live' ? api : null}
+                  onOpenReportRecords={openReportRecords}
                   onExport={notify}
                   busy={busy}
                   isPhone={isPhone}

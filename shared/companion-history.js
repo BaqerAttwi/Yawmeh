@@ -11,8 +11,30 @@ const message = z.object({
   question: z.string().max(1000),
   answer: z.string().max(24000),
   language: z.enum(['en', 'ar']),
-  engine: z.enum(['gemini']).optional(),
-  recommendation: z.string().max(500).optional(),
+  engine: z.enum(['gemini', 'local']).optional(),
+  recommendation: z.string().max(4000).optional(),
+  reportId: z.uuid().optional(),
+  feedbackToken: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  headline: z.string().max(70).optional(),
+  story: z.string().max(4000).optional(),
+  move: z.string().max(4000).optional(),
+  mood: z.enum(['good', 'watch', 'heads_up']).optional(),
+  insights: z
+    .array(
+      z.object({
+        title: z.string().max(4000),
+        text: z.string().max(4000),
+        factIds: z.array(z.string()).max(8),
+        target: z.enum(['spending', 'categories', 'budgets', 'money', 'tasks', 'records']),
+        whatToDo: z.string().max(4000).optional(),
+        check: z.string().max(4000).optional(),
+      })
+    )
+    .max(4)
+    .optional(),
   action: action.optional(),
   change: companionChangeSchema.optional(),
   context: context.optional(),

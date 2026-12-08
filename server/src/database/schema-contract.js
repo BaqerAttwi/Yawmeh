@@ -20,6 +20,7 @@ export const REQUIRED_SCHEMA = {
   oauth_states: ['state_hash', 'code_verifier', 'nonce', 'delete_session', 'expires_at'],
   password_resets: ['token_hash', 'user_id', 'expires_at'],
   companion_usage: ['scope', 'requests'],
+  companion_report_feedback: ['report_id', 'user_id', 'vote'],
   launch_settings: ['id', 'signup_mode', 'chat_daily', 'receipt_daily', 'global_daily'],
   settings: ['id', 'name', 'email'],
   users: [
@@ -91,6 +92,7 @@ export const REQUIRED_SCHEMA = {
     'category',
     'due',
     'scheduled_time',
+    'postponements',
     'cancelled',
     'estimate_minutes',
     'priority',

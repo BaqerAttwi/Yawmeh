@@ -213,6 +213,14 @@ CREATE TABLE IF NOT EXISTS `companion_usage` (
  `requests` INT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS `companion_report_feedback` (
+ `report_id` CHAR(36) NOT NULL,
+ `user_id` INT NOT NULL,
+ `vote` ENUM('up','down') NOT NULL,
+ PRIMARY KEY (`user_id`, `report_id`),
+ FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Creates one initial administrator only when no admin or matching email exists.
 -- npm run db:init creates the administrator from ADMIN_EMAIL and ADMIN_PASSWORD in .env.
 

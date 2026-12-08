@@ -1,7 +1,7 @@
 import { FriendlyDateInput } from '../../components/FriendlyDateInput.jsx';
 import { friendlyDate, friendlyDateRange } from '../../lib/friendly-date.js';
 import { PeriodChart, ReportValueChart as ValueChart } from '../../components/FinanceCharts.jsx';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { Empty } from '../../components/ui.jsx';
 import { MoneyPeriodSummary, moneyPeriodHeading } from '../../components/MoneyPeriodSummary.jsx';
@@ -18,7 +18,7 @@ import {
   workspaceOverview,
 } from '../../../../shared/workspace-reports.js';
 import { daysUntil } from '../../../../shared/domain.js';
-import { companionRequestTimeoutMs } from '../../../../shared/companion-status.js';
+import { RequestReportNarrative } from '../../components/ReportNarrative.jsx';
 import './reports.css';
 
 const presets = [
@@ -570,118 +570,6 @@ function ReportReviewChart({ title, series, display, scale, money = true }) {
     </figure>
   );
 }
-function ReportExplanation({ api, area, start, end, period, language }) {
-  const t = (en, ar) => (language === 'ar' ? ar : en);
-  const [answer, setAnswer] = useState(null),
-    [pending, setPending] = useState(false),
-    [error, setError] = useState('');
-  const active = useRef(null);
-  useEffect(() => () => active.current?.abort(), []);
-
-  async function explain() {
-    if (active.current) return;
-    const controller = new AbortController();
-    active.current = controller;
-    setPending(true);
-    setError('');
-    try {
-      const result = await api(
-        '/companion/chat',
-        'POST',
-        {
-          question: 'report',
-          reportArea: area,
-          reportFormat: 'analysis',
-          language: language === 'ar' ? 'ar' : 'en',
-          avatar: 'sage',
-          start,
-          end,
-        },
-        { timeoutMs: companionRequestTimeoutMs, signal: controller.signal }
-      );
-      if ((!result.steps?.length && !result.summary) || !result.recommendation)
-        throw new Error(
-          t(
-            'AI returned an incomplete explanation. You can try again.',
-            'شرح الذكاء الاصطناعي ما كان كامل. فيك تجرّب مرّة تانية.'
-          )
-        );
-      if (!controller.signal.aborted) setAnswer(result);
-    } catch (failure) {
-      if (!controller.signal.aborted)
-        setError(
-          failure.code === 'provider_busy'
-            ? 'Gemini is temporarily busy. You can try again shortly.'
-            : ['timeout', 'request_timeout'].includes(failure.code)
-              ? 'AI took too long to reply. You can try again.'
-              : failure.message
-        );
-    } finally {
-      if (!controller.signal.aborted) {
-        active.current = null;
-        setPending(false);
-      }
-    }
-  }
-
-  return (
-    <section
-      className="report-ai"
-      aria-label={t('AI report explanation', 'شرح التقرير بالذكاء الاصطناعي')}
-    >
-      <p id="report-ai-data">
-        {area === 'money'
-          ? t(
-              'Gemini reviews report dates, totals, income dates, budgets, upcoming bills, and spending details.',
-              'Gemini بيراجع تواريخ التقرير والمجاميع وتواريخ الدخل والميزانيّات والفواتير الجايي وتفاصيل المصاريف.'
-            )
-          : t(
-              'Gemini reviews selected dates, task counts, categories, and time estimates.',
-              'Gemini بيراجع التواريخ وعدد المهام وفئاتها والوقت المتوقّع.'
-            )}
-      </p>
-      <button
-        type="button"
-        className="secondary"
-        aria-describedby="report-ai-data"
-        disabled={pending}
-        onClick={explain}
-      >
-        {answer
-          ? t('Explain again', 'اشرح مرّة تانية')
-          : t('Explain with AI', 'اشرح بالذكاء الاصطناعي')}
-      </button>
-      {pending && <p role="status">{t('Reviewing your records…', 'عم نراجع سجلاتك…')}</p>}
-      {error && <p role="alert">{error}</p>}
-      {answer && (
-        <div className="report-ai-answer" aria-live="polite">
-          <h3>{t('AI step-by-step explanation', 'شرح خطوة بخطوة')}</h3>
-          <p>{period}</p>
-          {answer.summary && (
-            <section>
-              <h4>{t('What happened', 'شو صار')}</h4>
-              <p>{answer.summary}</p>
-            </section>
-          )}
-          <ol className="report-review-steps">
-            {answer.steps.map((step) => (
-              <li key={step.evidenceId}>
-                <strong>{step.title}</strong>
-                {!answer.summary && <p>{step.evidence}</p>}
-                <p>{step.explanation}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="report-next-step">
-            <h3>{t('One action for this week', 'خطوة لهالأسبوع')}</h3>
-            <p>{answer.recommendation}</p>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function SpendingCategories({ categories, total, display, language }) {
   const t = workspaceText(language);
   const percent = new Intl.NumberFormat(language === 'ar' ? 'ar-LB' : 'en', {
@@ -843,17 +731,8 @@ function Statement({ statement, display, language, isPhone }) {
   );
 }
 
-function ReportSummary({ area, overview, display, expenseCategories, language, children }) {
-  const t = workspaceText(language);
-  const { summary, recommendation } = summarizeReport(
-    area,
-    overview,
-    display,
-    expenseCategories[0],
-    t
-  );
-  const money = area === 'money';
-  const series = money
+function reportChartSeries(area, overview) {
+  return area === 'money'
     ? [
         ['Income', overview.income, 'income'],
         ['Spending', overview.expenses, 'expense'],
@@ -863,6 +742,19 @@ function ReportSummary({ area, overview, display, expenseCategories, language, c
         ['Open and on schedule', overview.open - overview.overdue, 'chart-2'],
         ['Overdue', overview.overdue, 'danger'],
       ];
+}
+
+function ReportSummary({ area, overview, display, expenseCategories, language }) {
+  const t = workspaceText(language);
+  const { summary, recommendation } = summarizeReport(
+    area,
+    overview,
+    display,
+    expenseCategories[0],
+    t
+  );
+  const money = area === 'money';
+  const series = reportChartSeries(area, overview);
   return (
     <div className="report-summary">
       <p className="report-summary-facts">{summary}</p>
@@ -919,7 +811,6 @@ function ReportSummary({ area, overview, display, expenseCategories, language, c
           </div>
         </div>
       </details>
-      {children}
     </div>
   );
 }
@@ -936,6 +827,7 @@ export function Reports({
   selectedArea,
   isPhone,
   onExport,
+  onOpenReportRecords,
 }) {
   const t = workspaceText(language);
   const reports = reportsFor(user);
@@ -964,7 +856,6 @@ export function Reports({
       statement.savings.rows.length
     );
   const statementFilename = 'yawmeh-statement-' + start + '_to_' + end + '.csv';
-  const period = overview ? friendlyDateRange(start, end, current, language) : '';
   const expenseCategories =
     area === 'money' && Number.isFinite(overview?.expenses) && overview.expenses > 0
       ? buildWorkspaceReport('expenses', data, user, { start, end, current, currency }).rows.filter(
@@ -978,6 +869,57 @@ export function Reports({
       ['Still open', reportCounts.format(overview.open)],
       ['Overdue', reportCounts.format(overview.overdue)],
     ];
+
+  function insightEvidence(target) {
+    if (target === 'budgets') {
+      const date = end < current ? end : current;
+      const budgets = buildWorkspaceReport('budgets', data, user, {
+        start: date,
+        end: date,
+        current,
+        currency,
+      }).rows;
+      const series = budgets
+        .slice(0, 3)
+        .flatMap(([name, , , limit, spent]) =>
+          Number.isFinite(spent) && limit > 0 ? [[name, spent / limit, 'expense']] : []
+        );
+      if (series.length)
+        return (
+          <ReportReviewChart
+            title={t('Budget usage')}
+            series={series}
+            scale={1}
+            display={reportPercent.format}
+          />
+        );
+    }
+    if ((target === 'categories' || target === 'spending') && expenseCategories.length) {
+      return (
+        <ReportReviewChart
+          title={t('Spending by category')}
+          scale={overview.expenses}
+          series={expenseCategories
+            .slice(0, 5)
+            .map(([name, , value]) => [t(name), value, 'expense'])}
+          display={display}
+        />
+      );
+    }
+    const money = area === 'money';
+    return (
+      <ReportReviewChart
+        title={t(money ? 'Income and spending' : 'Task status')}
+        series={reportChartSeries(area, overview).map(([name, value, tone]) => [
+          t(name),
+          value,
+          tone,
+        ])}
+        display={money ? display : reportCounts.format}
+        money={money}
+      />
+    );
+  }
   return (
     <div className="reports-workspace">
       <section className="card report-overview" aria-labelledby="report-overview-title">
@@ -986,7 +928,7 @@ export function Reports({
             <h2 id="report-overview-title">
               {t(area === 'money' ? 'Money at a glance' : 'Tasks at a glance')}
             </h2>
-            {overview && <p>{period}</p>}
+            {overview && <p>{friendlyDateRange(start, end, current, language)}</p>}
           </div>
           <div className="report-overview-controls">
             <label className="field">
@@ -1067,6 +1009,19 @@ export function Reports({
         )}
         {overview ? (
           <>
+            {reportAPI && daysUntil(end, start) <= 365 && (
+              <RequestReportNarrative
+                key={[area, start, end, language].join('|')}
+                api={reportAPI}
+                request={{ reportArea: area, reportFormat: 'analysis', start, end }}
+                language={language}
+                account={user.id}
+                evidence={insightEvidence}
+                onOpenRecords={(target) =>
+                  onOpenReportRecords(target === 'records' ? area : target)
+                }
+              />
+            )}
             {hasStatementRows && (
               <Statement
                 key={start + '|' + end}
@@ -1102,19 +1057,7 @@ export function Reports({
                 display={display}
                 expenseCategories={expenseCategories}
                 language={language}
-              >
-                {reportAPI && daysUntil(end, start) <= 365 && (
-                  <ReportExplanation
-                    key={[start, end, language].join('|')}
-                    api={reportAPI}
-                    area={area}
-                    start={start}
-                    end={end}
-                    period={period}
-                    language={language}
-                  />
-                )}
-              </ReportSummary>
+              />
             ) : (
               !hasStatementRows && (
                 <Empty
