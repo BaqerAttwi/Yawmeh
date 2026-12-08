@@ -283,6 +283,22 @@ function addMoneyFacts(out, data, user, range, current, currency) {
     const name = weekdayName.format(new Date(Date.UTC(2026, 0, 4 + weekday)));
     out.add('weekday', 'Highest-spending weekday name', weekday, name, 'spending');
     money('weekday-total', 'Spending on the highest-spending weekday', spent, 'spending');
+    const dayLabels = [
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ];
+    for (const [day, amount] of weekdayNames.sort(([a], [b]) => a - b))
+      money(
+        'weekday-' + day,
+        'Total spending on ' + dayLabels[day] + ' in the selected period',
+        amount,
+        'spending'
+      );
   }
   if (totalSpend > 0)
     for (const code of ['LBP', 'USD']) {

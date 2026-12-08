@@ -19,7 +19,8 @@
     "db:backup": "node server/scripts/backup.js",
     "format": "prettier --write --ignore-unknown --ignore-path .gitignore .",
     "format:check": "prettier --check --ignore-unknown --ignore-path .gitignore .",
-    "test:smoke": "node tests/browser-workspace-smoke.mjs"
+    "test:smoke": "node tests/browser-workspace-smoke.mjs",
+    "report:samples": "node server/scripts/report-samples.js"
   },
   "dependencies": {
     "dotenv": "^16.5.0",

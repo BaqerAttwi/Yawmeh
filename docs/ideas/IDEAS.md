@@ -304,7 +304,8 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 
 - **Author:** Claude
 - **Date:** 2026-12-08
-- **Status:** Approved by Al-Baqer 8 Dec (freeze exception: AI report quality)
+- **Status:** Done
+- **Approval:** Approved by Al-Baqer 8 Dec (freeze exception: AI report quality)
 - **What:** Build localized facts for the selected period and the comparable prior period. Have Gemini explain the most useful patterns and reference server-calculated figures with placeholders.
 - **Why it helps:** Reports can point to real spending or task patterns and suggest one action the user can check later.
 - **What changes on screen:** Weekly review, day plans, saving advice and report explanations show a headline, story, linked insights and a next move. The report keeps its factual numbers and adds a useful or not useful vote.

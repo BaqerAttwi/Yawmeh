@@ -58,6 +58,7 @@ async function fixture(
     usageError = false,
     loadError = false,
     records = data,
+    db = {},
   } = {}
 ) {
   const requests = [],
@@ -121,7 +122,7 @@ async function fixture(
     },
   };
   const server = createApp({
-    db: {},
+    db,
     authStore: { session: async (hash) => users.get(hash) },
     recoveryOptions: null,
     companionOptions: options,
@@ -484,6 +485,42 @@ const spending = {
     },
   ],
 };
+
+test('a usefulness vote stores only the report ID, account and vote, and tokens are account-bound', async (t) => {
+  const writes = [];
+  const f = await fixture(t, {
+    records: spending,
+    intent: detailedAdvice,
+    db: {
+      query: async (sql, args) => {
+        writes.push({ sql, args });
+        return [{ affectedRows: 1 }];
+      },
+    },
+  });
+  const result = await (await f.call(reportBody, { token: 'b' })).json();
+  const vote = { reportId: result.reportId, token: result.feedbackToken, vote: 'up' };
+  assert.equal((await f.call(vote, { path: 'report-feedback' })).status, 403);
+  assert.equal(
+    (await f.call({ ...vote, text: 'Private comment' }, { path: 'report-feedback', token: 'b' }))
+      .status,
+    400
+  );
+  assert.equal((await f.call(vote, { path: 'report-feedback', token: 'b' })).status, 200);
+  assert.equal(
+    (await f.call({ ...vote, vote: 'down' }, { path: 'report-feedback', token: 'b' })).status,
+    200
+  );
+  assert.deepEqual(
+    writes.map(({ args }) => args),
+    [
+      [result.reportId, 2, 'up', 'up'],
+      [result.reportId, 2, 'down', 'down'],
+    ]
+  );
+  assert.equal(f.reservations.length, 1);
+});
+
 function detailedAdvice(request, language = 'en') {
   const facts = payload(request).facts;
   const money = facts.find((fact) => fact.text === 'Spending recorded in this period');
@@ -521,6 +558,10 @@ test('older clients can send context but no question, draft or chat history reac
   assert.equal(payload(f.requests[0]).area, 'review');
   assert.doesNotMatch(JSON.stringify(f.requests[0].body), /Private|Weekly report|2026-11-01/);
   assert.deepEqual(f.requests[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'MEDIUM' });
+  assert.doesNotMatch(
+    JSON.stringify(f.requests[0].body.generationConfig.responseJsonSchema),
+    /"(?:\$schema|pattern|minLength|maxLength|additionalProperties)":/
+  );
 });
 
 test('reports keep authorization boundaries and insert exact local facts without sending titles', async (t) => {

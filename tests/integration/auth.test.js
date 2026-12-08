@@ -1177,6 +1177,15 @@ test('rescheduling and quiet hours validate dates and account scope', async (t) 
     200
   );
   assert.equal(f.records.tasks[0].reminder, '2026-10-02');
+  assert.equal(f.records.tasks[0].postponements, 1);
+  for (const due of ['2026-10-03', '2026-10-02']) {
+    assert.equal(
+      (await f.call('/tasks/10/reschedule', { cookie: sam, method: 'PATCH', body: { due } }))
+        .status,
+      200
+    );
+    assert.equal(f.records.tasks[0].postponements, 1);
+  }
   assert.equal(
     (
       await f.call('/tasks/11/reschedule', {
@@ -1252,6 +1261,7 @@ test('close today saves atomically, prevents repeat moves and supports reopening
   assert.equal(f.records.day_plans.length, 1);
   assert.ok(f.records.day_plans[0].closed_at);
   assert.equal(f.records.tasks[0].due, next);
+  assert.equal(f.records.tasks[0].postponements, 1);
   assert.equal(f.records.tasks[0].completed, 0);
   assert.equal(
     (await f.call('/day_plans/today/reopen', { cookie: sam, method: 'POST', body: {} })).status,

@@ -100,16 +100,50 @@ const authStore = {
   listSessions: async () => [],
 };
 process.env.COOKIE_SECURE = 'false';
-const server = createApp({
-  db: memoryDatabase(records, [account]),
-  authStore,
-  recoveryOptions: null,
-  companionOptions: { env: {} },
-}).listen(0, '127.0.0.1');
-await once(server, 'listening');
-const url = 'http://127.0.0.1:' + server.address().port;
-process.env.APP_ORIGIN = url;
-let browser;
+const createSmokeServer = () =>
+  createApp({
+    db: memoryDatabase(records, [account]),
+    authStore,
+    recoveryOptions: null,
+    companionOptions: {
+      env: { COMPANION_AI_ENABLED: 'true', GEMINI_API_KEY: 'test-only' },
+      usage: { reserve: async () => true },
+      fetchAI: async (_url, options) => {
+        const body = JSON.parse(options.body);
+        const { language, facts } = JSON.parse(body.contents[0].parts[0].text);
+        const ar = language === 'ar';
+        const fact =
+          facts.find(({ text }) => text === 'Spending recorded in this period') || facts.at(-1);
+        const detail =
+          body.generationConfig.responseJsonSchema.properties.insights.items.properties.whatToDo;
+        const output = {
+          headline: ar ? 'المصاريف هي اللي لفتت النظر' : 'Spending stood out',
+          story: (ar ? 'المجموع كان ' : 'The recorded total was ') + '{' + fact.id + '}.',
+          move: ar
+            ? 'راجع مشتريات الجمعة وبعدين قارن المجموع.'
+            : 'Review Friday’s purchases and compare the total.',
+          mood: 'watch',
+          insights: [
+            {
+              title: ar ? 'راجع السجلّات' : 'Check the records',
+              text: '{' + fact.id + '}',
+              factIds: [fact.id],
+              ...(detail && {
+                whatToDo: ar ? 'راجع آخر عملية.' : 'Check the last entry.',
+                check: ar ? 'قارن المجموع.' : 'Compare the total.',
+              }),
+            },
+          ],
+        };
+        return Response.json({
+          candidates: [
+            { finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] } },
+          ],
+        });
+      },
+    },
+  }).listen(0, '127.0.0.1');
+let browser, server;
 
 try {
   const engine = process.env.LAYOUT_BROWSER;
@@ -120,6 +154,12 @@ try {
   for (const width of [360, 1280]) {
     for (const language of ['en', 'ar']) {
       for (const colorScheme of ['light', 'dark']) {
+        // Each profile gets fresh in-memory limits while exercising the real middleware.
+        sessions.clear();
+        server = createSmokeServer();
+        await once(server, 'listening');
+        const url = 'http://127.0.0.1:' + server.address().port;
+        process.env.APP_ORIGIN = url;
         const t = workspaceText(language);
         const context = await browser.newContext({
           viewport: { width, height: 844 },
@@ -164,6 +204,18 @@ try {
             .locator('.workspace-tabs')
             .getByRole('button', { name: t(label), exact: true })
             .click();
+        }
+
+        async function explainReport() {
+          await page
+            .getByRole('button', {
+              name: language === 'ar' ? 'اشرح بالذكاء الاصطناعي' : 'Explain with AI',
+              exact: true,
+            })
+            .click();
+          const card = page.locator('.ai-report-card');
+          await ready('.ai-report-card');
+          return card;
         }
 
         try {
@@ -233,6 +285,12 @@ try {
           await ready('.calendar-card');
           await selectTab('Weekly review');
           await ready('.weekly-review');
+          const weekly = await explainReport();
+          await weekly
+            .getByRole('heading', {
+              name: language === 'ar' ? 'المصاريف هي اللي لفتت النظر' : 'Spending stood out',
+            })
+            .waitFor();
 
           await navigate('money');
           await ready('.transaction-register table');
@@ -275,6 +333,17 @@ try {
           await navigate('reports');
           await ready('.report-overview');
           await page.getByRole('heading', { name: t('Money at a glance') }).waitFor();
+          const reportCard = await explainReport();
+          await reportCard.locator('summary').click();
+          await reportCard.locator('.report-review-chart').waitFor();
+          const vote = reportCard.getByRole('button', {
+            name: language === 'ar' ? 'مفيد' : 'Useful',
+            exact: true,
+          });
+          await vote.click();
+          await reportCard.locator('button[aria-pressed="true"]').waitFor();
+          assert.equal(await vote.getAttribute('aria-pressed'), 'true');
+          assert.ok(records.reportFeedback.size > 0);
           const statement = page.getByRole('button', { name: t('Export statement') });
           const overviewPeriod = page.getByLabel(t('Overview period'));
           const emptyNotice = page.getByText(
@@ -396,6 +465,9 @@ try {
           );
           await input.press('Enter');
           await ready('.companion-draft');
+          await input.fill(language === 'ar' ? 'تقرير الأسبوع' : 'Weekly report');
+          await input.press('Enter');
+          await ready('.companion-chat-panel .ai-report-card');
           await page
             .locator('.companion-chat-panel')
             .getByRole('button', {
@@ -443,12 +515,15 @@ try {
           );
         } finally {
           await context.close();
+          server.closeAllConnections();
+          server.close();
+          server = null;
         }
       }
     }
   }
 } finally {
   await browser?.close();
-  server.closeAllConnections();
-  server.close();
+  server?.closeAllConnections();
+  server?.close();
 }

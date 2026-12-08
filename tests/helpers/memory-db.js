@@ -19,6 +19,12 @@ export function memoryDatabase(records, users, queries = []) {
   let tail = Promise.resolve();
   async function query(sql, args = []) {
     queries.push({ sql, args });
+    if (sql.startsWith('INSERT INTO companion_report_feedback ')) {
+      const [reportId, userId, vote] = args;
+      records.reportFeedback ??= new Map();
+      records.reportFeedback.set(userId + ':' + reportId, vote);
+      return [{ affectedRows: 1 }];
+    }
     if (sql === 'DELETE FROM tasks WHERE id=? AND user_id=?') {
       const [id, userId] = args;
       const index = records.tasks.findIndex((row) => row.id === id && row.user_id === userId);

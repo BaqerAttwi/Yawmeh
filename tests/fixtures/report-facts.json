@@ -1,0 +1,3778 @@
+{
+  "en": [
+    {
+      "name": "Empty",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "format": "weekly"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "Mon 30 Nov",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "completed",
+          "text": "Tasks completed in the selected period",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "open",
+          "text": "Open tasks due in the selected period",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "overdue",
+          "text": "Overdue tasks among those open",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "completed-previous",
+          "text": "Tasks completed in the prior equally long period",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f14",
+          "key": "completed-change",
+          "text": "Change in completed tasks versus the prior period",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 0,
+          "display": "0",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 0
+    },
+    {
+      "name": "Three records",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "area": "money",
+        "format": "short"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "Mon 30 Nov",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 60000,
+          "display": "$600.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 60000,
+          "display": "$600.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 3500,
+          "display": "$35.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 3500,
+          "display": "$35.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 12000,
+          "display": "$120.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "savings-rate",
+          "text": "Share of recorded income assigned to savings",
+          "value": 0.2,
+          "display": "20%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "income-date-0",
+          "text": "A recent date with recorded income",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "0%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Groceries",
+          "display": "Groceries",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f14",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.7714285714285715,
+          "display": "77.1%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Coffee",
+          "display": "Coffee",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f19",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 800,
+          "display": "$8.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.22857142857142856,
+          "display": "22.9%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f21",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 800,
+          "display": "$8.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f23",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Corner market",
+          "display": "Corner market",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f24",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f26",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 2,
+          "display": "Tuesday",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "weekday-2",
+          "text": "Total spending on Tuesday in the selected period",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f29",
+          "key": "weekday-4",
+          "text": "Total spending on Thursday in the selected period",
+          "value": 800,
+          "display": "$8.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0,
+          "display": "0%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f31",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 1,
+          "display": "100%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "last-income-date",
+          "text": "Date of the last recorded income through this period",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "since-income",
+          "text": "Spending since the last income, including its date",
+          "value": 3500,
+          "display": "$35.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 3,
+          "display": "3",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 3
+    },
+    {
+      "name": "A normal week",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "format": "weekly"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "Mon 30 Nov",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 60000,
+          "display": "$600.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 60000,
+          "display": "$600.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "income-change-share",
+          "text": "Income percentage change",
+          "value": 0,
+          "display": "0%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 4900,
+          "display": "$49.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 900,
+          "display": "$9.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 4000,
+          "display": "$40.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "expense-change-share",
+          "text": "Spending percentage change",
+          "value": 4.444444444444445,
+          "display": "444.4%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 12000,
+          "display": "$120.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "savings-rate",
+          "text": "Share of recorded income assigned to savings",
+          "value": 0.2,
+          "display": "20%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "income-date-0",
+          "text": "A recent date with recorded income",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f14",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "0%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Groceries",
+          "display": "Groceries",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f16",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.5510204081632653,
+          "display": "55.1%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f19",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Transport",
+          "display": "Transport",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f21",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 1400,
+          "display": "$14.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.2857142857142857,
+          "display": "28.6%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f23",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f24",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 1400,
+          "display": "$14.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "category-3-name",
+          "text": "Third-largest spending category name",
+          "value": "Coffee",
+          "display": "Coffee",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f26",
+          "key": "category-3",
+          "text": "Third-largest spending category total",
+          "value": 800,
+          "display": "$8.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "category-3-share",
+          "text": "Third-largest spending category share of spending",
+          "value": 0.16326530612244897,
+          "display": "16.3%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "category-3-previous",
+          "text": "Third-largest spending category total in the previous period",
+          "value": 900,
+          "display": "$9.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f29",
+          "key": "category-3-change",
+          "text": "Third-largest spending category change versus the previous period",
+          "value": -100,
+          "display": "-$1.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Corner market",
+          "display": "Corner market",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f31",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 2,
+          "display": "Tuesday",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f35",
+          "key": "weekday-2",
+          "text": "Total spending on Tuesday in the selected period",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f36",
+          "key": "weekday-4",
+          "text": "Total spending on Thursday in the selected period",
+          "value": 800,
+          "display": "$8.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f37",
+          "key": "weekday-6",
+          "text": "Total spending on Saturday in the selected period",
+          "value": 1400,
+          "display": "$14.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f38",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0,
+          "display": "0%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f39",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 1,
+          "display": "100%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f40",
+          "key": "last-income-date",
+          "text": "Date of the last recorded income through this period",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f41",
+          "key": "since-income",
+          "text": "Spending since the last income, including its date",
+          "value": 4900,
+          "display": "$49.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f42",
+          "key": "bill-1-name",
+          "text": "Name of an upcoming bill",
+          "value": "Internet bill",
+          "display": "Internet bill",
+          "target": "money",
+          "isPrivate": true
+        },
+        {
+          "id": "f43",
+          "key": "bill-1-date",
+          "text": "Date of that upcoming bill",
+          "value": "2026-12-13",
+          "display": "Sun 13 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f44",
+          "key": "bill-1-amount",
+          "text": "Recorded amount of that upcoming bill",
+          "value": 1500,
+          "display": "$15.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f45",
+          "key": "completed",
+          "text": "Tasks completed in the selected period",
+          "value": 2,
+          "display": "2",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f46",
+          "key": "open",
+          "text": "Open tasks due in the selected period",
+          "value": 1,
+          "display": "1",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f47",
+          "key": "overdue",
+          "text": "Overdue tasks among those open",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f48",
+          "key": "completed-previous",
+          "text": "Tasks completed in the prior equally long period",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f49",
+          "key": "completed-change",
+          "text": "Change in completed tasks versus the prior period",
+          "value": 2,
+          "display": "2",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f50",
+          "key": "streak",
+          "text": "Longest consecutive streak of days with a completed task in the period",
+          "value": 2,
+          "display": "2",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f51",
+          "key": "busiest-day",
+          "text": "Busiest date over the next week",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f52",
+          "key": "busiest-count",
+          "text": "Open tasks due on the busiest upcoming day",
+          "value": 1,
+          "display": "1",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f53",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 7,
+          "display": "7",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 7
+    },
+    {
+      "name": "Food spike",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "area": "money",
+        "format": "analysis"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "Mon 30 Nov",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 6500,
+          "display": "$65.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 1200,
+          "display": "$12.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 5300,
+          "display": "$53.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "expense-change-share",
+          "text": "Spending percentage change",
+          "value": 4.416666666666667,
+          "display": "441.7%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 0,
+          "display": "$0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "0%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Food & drinks",
+          "display": "Food & drinks",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f13",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 6000,
+          "display": "$60.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f14",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.9230769230769231,
+          "display": "92.3%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 1200,
+          "display": "$12.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 4800,
+          "display": "$48.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Transport",
+          "display": "Transport",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f18",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 500,
+          "display": "$5.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f19",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.07692307692307693,
+          "display": "7.7%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "$0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f21",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 500,
+          "display": "$5.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Takeaway lunch",
+          "display": "Takeaway lunch",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f23",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-04",
+          "display": "Fri 4 Dec",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f24",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 2200,
+          "display": "$22.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "repeat-name",
+          "text": "Most repeated merchant or title name",
+          "value": "Takeaway lunch",
+          "display": "Takeaway lunch",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f26",
+          "key": "repeat-count",
+          "text": "Purchases from the most repeated merchant or title",
+          "value": 3,
+          "display": "3",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "repeat-total",
+          "text": "Total for the most repeated merchant or title",
+          "value": 6000,
+          "display": "$60.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "repeat-low",
+          "text": "Lowest purchase total from this merchant or title (quantities may vary)",
+          "value": 1800,
+          "display": "$18.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f29",
+          "key": "repeat-high",
+          "text": "Highest purchase total from this merchant or title (quantities may vary)",
+          "value": 2200,
+          "display": "$22.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 5,
+          "display": "Friday",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f31",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "weekday-2",
+          "text": "Total spending on Tuesday in the selected period",
+          "value": 1800,
+          "display": "$18.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "weekday-4",
+          "text": "Total spending on Thursday in the selected period",
+          "value": 2000,
+          "display": "$20.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "weekday-5",
+          "text": "Total spending on Friday in the selected period",
+          "value": 2700,
+          "display": "$27.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f35",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0,
+          "display": "0%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f36",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 1,
+          "display": "100%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f37",
+          "key": "budget-1-name",
+          "text": "Name of an active spending budget",
+          "value": "Food limit",
+          "display": "Food limit",
+          "target": "budgets",
+          "isPrivate": true
+        },
+        {
+          "id": "f38",
+          "key": "budget-1-limit",
+          "text": "Active budget limit",
+          "value": 19000,
+          "display": "$190.00",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f39",
+          "key": "budget-1-used",
+          "text": "Share of this budget already used",
+          "value": 0.3157894736842105,
+          "display": "31.6%",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f40",
+          "key": "budget-1-elapsed",
+          "text": "Share of this budget period elapsed",
+          "value": 0.1935483870967742,
+          "display": "19.4%",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f41",
+          "key": "budget-1-projection",
+          "text": "Estimated date this budget reaches its limit if spending pace continues",
+          "value": "2026-12-19",
+          "display": "Sat 19 Dec",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f42",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 4,
+          "display": "4",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 4
+    },
+    {
+      "name": "Mostly LBP",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "area": "money",
+        "format": "detailed"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "Mon 30 Nov",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 5370000000,
+          "display": "L£53,700,000.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "L£0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 5370000000,
+          "display": "L£53,700,000.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 152400000,
+          "display": "L£1,524,000.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 0,
+          "display": "L£0.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 152400000,
+          "display": "L£1,524,000.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 1074000000,
+          "display": "L£10,740,000.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "savings-rate",
+          "text": "Share of recorded income assigned to savings",
+          "value": 0.2,
+          "display": "20%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "income-date-0",
+          "text": "A recent date with recorded income",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "0%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Groceries",
+          "display": "Groceries",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f14",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 98700000,
+          "display": "L£987,000.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.6476377952755905,
+          "display": "64.8%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 0,
+          "display": "L£0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 98700000,
+          "display": "L£987,000.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Home",
+          "display": "Home",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f19",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 35800000,
+          "display": "L£358,000.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.23490813648293962,
+          "display": "23.5%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f21",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "L£0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 35800000,
+          "display": "L£358,000.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f23",
+          "key": "category-3-name",
+          "text": "Third-largest spending category name",
+          "value": "Transport",
+          "display": "Transport",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f24",
+          "key": "category-3",
+          "text": "Third-largest spending category total",
+          "value": 17900000,
+          "display": "L£179,000.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "category-3-share",
+          "text": "Third-largest spending category share of spending",
+          "value": 0.11745406824146981,
+          "display": "11.7%",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f26",
+          "key": "category-3-previous",
+          "text": "Third-largest spending category total in the previous period",
+          "value": 0,
+          "display": "L£0.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "category-3-change",
+          "text": "Third-largest spending category change versus the previous period",
+          "value": 17900000,
+          "display": "L£179,000.00",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Market receipt",
+          "display": "Market receipt",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f29",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-02",
+          "display": "Wed 2 Dec",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 89500000,
+          "display": "L£895,000.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f31",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 3,
+          "display": "Wednesday",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 89500000,
+          "display": "L£895,000.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "weekday-0",
+          "text": "Total spending on Sunday in the selected period",
+          "value": 17900000,
+          "display": "L£179,000.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "weekday-3",
+          "text": "Total spending on Wednesday in the selected period",
+          "value": 89500000,
+          "display": "L£895,000.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f35",
+          "key": "weekday-5",
+          "text": "Total spending on Friday in the selected period",
+          "value": 45000000,
+          "display": "L£450,000.00",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f36",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0.8825459317585301,
+          "display": "88.3%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f37",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 0.11745406824146981,
+          "display": "11.7%",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f38",
+          "key": "last-income-date",
+          "text": "Date of the last recorded income through this period",
+          "value": "2026-12-01",
+          "display": "Tue 1 Dec",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f39",
+          "key": "since-income",
+          "text": "Spending since the last income, including its date",
+          "value": 152400000,
+          "display": "L£1,524,000.00",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f40",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 4,
+          "display": "4",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 4
+    },
+    {
+      "name": "Many overdue tasks",
+      "report": {
+        "kind": "day_plan",
+        "command": "plan my day"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "plan-day",
+          "text": "Day the user is planning",
+          "value": "2026-12-06",
+          "display": "Today",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "estimated-minutes",
+          "text": "Combined estimated minutes of open tasks with estimates",
+          "value": 45,
+          "display": "45",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "missing-estimates",
+          "text": "Number of open tasks without a time estimate",
+          "value": 1,
+          "display": "1",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "completed",
+          "text": "Tasks completed in the selected period",
+          "value": 1,
+          "display": "1",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "open",
+          "text": "Open tasks due by the planned day",
+          "value": 3,
+          "display": "3",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "overdue",
+          "text": "Overdue tasks among those open",
+          "value": 3,
+          "display": "3",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "completed-previous",
+          "text": "Tasks completed in the prior equally long period",
+          "value": 0,
+          "display": "0",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "completed-change",
+          "text": "Change in completed tasks versus the prior period",
+          "value": 1,
+          "display": "1",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "oldest-name",
+          "text": "Oldest overdue task title",
+          "value": "Call the pharmacy",
+          "display": "Call the pharmacy",
+          "target": "tasks",
+          "isPrivate": true
+        },
+        {
+          "id": "f12",
+          "key": "oldest-due",
+          "text": "Due date of the oldest overdue task",
+          "value": "2026-11-30",
+          "display": "Mon 30 Nov",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "postponed-name",
+          "text": "Title of the most postponed task among these records",
+          "value": "Call the pharmacy",
+          "display": "Call the pharmacy",
+          "target": "tasks",
+          "isPrivate": true
+        },
+        {
+          "id": "f14",
+          "key": "postponements",
+          "text": "Recorded lifetime postponements of that task",
+          "value": 3,
+          "display": "3",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "streak",
+          "text": "Longest consecutive streak of days with a completed task in the period",
+          "value": 1,
+          "display": "1",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "busiest-day",
+          "text": "Busiest date over the next week",
+          "value": "2026-12-08",
+          "display": "Tue 8 Dec",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "busiest-count",
+          "text": "Open tasks due on the busiest upcoming day",
+          "value": 2,
+          "display": "2",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 4,
+          "display": "4",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 4
+    }
+  ],
+  "ar": [
+    {
+      "name": "Empty",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "format": "weekly"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "الاثنين، ٣٠ تشرين الثاني",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "completed",
+          "text": "Tasks completed in the selected period",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "open",
+          "text": "Open tasks due in the selected period",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "overdue",
+          "text": "Overdue tasks among those open",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "completed-previous",
+          "text": "Tasks completed in the prior equally long period",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f14",
+          "key": "completed-change",
+          "text": "Change in completed tasks versus the prior period",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 0,
+          "display": "٠",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 0
+    },
+    {
+      "name": "Three records",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "area": "money",
+        "format": "short"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "الاثنين، ٣٠ تشرين الثاني",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 60000,
+          "display": "‏٦٠٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 60000,
+          "display": "‏٦٠٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 3500,
+          "display": "‏٣٥٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 3500,
+          "display": "‏٣٥٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 12000,
+          "display": "‏١٢٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "savings-rate",
+          "text": "Share of recorded income assigned to savings",
+          "value": 0.2,
+          "display": "٢٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "income-date-0",
+          "text": "A recent date with recorded income",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Groceries",
+          "display": "Groceries",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f14",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.7714285714285715,
+          "display": "٧٧٫١٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Coffee",
+          "display": "Coffee",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f19",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 800,
+          "display": "‏٨٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.22857142857142856,
+          "display": "٢٢٫٩٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f21",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 800,
+          "display": "‏٨٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f23",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Corner market",
+          "display": "Corner market",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f24",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f26",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 2,
+          "display": "الثلاثاء",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "weekday-2",
+          "text": "Total spending on Tuesday in the selected period",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f29",
+          "key": "weekday-4",
+          "text": "Total spending on Thursday in the selected period",
+          "value": 800,
+          "display": "‏٨٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f31",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 1,
+          "display": "١٠٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "last-income-date",
+          "text": "Date of the last recorded income through this period",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "since-income",
+          "text": "Spending since the last income, including its date",
+          "value": 3500,
+          "display": "‏٣٥٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 3,
+          "display": "٣",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 3
+    },
+    {
+      "name": "A normal week",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "format": "weekly"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "الاثنين، ٣٠ تشرين الثاني",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 60000,
+          "display": "‏٦٠٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 60000,
+          "display": "‏٦٠٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "income-change-share",
+          "text": "Income percentage change",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 4900,
+          "display": "‏٤٩٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 900,
+          "display": "‏٩٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 4000,
+          "display": "‏٤٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "expense-change-share",
+          "text": "Spending percentage change",
+          "value": 4.444444444444445,
+          "display": "٤٤٤٫٤٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 12000,
+          "display": "‏١٢٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "savings-rate",
+          "text": "Share of recorded income assigned to savings",
+          "value": 0.2,
+          "display": "٢٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "income-date-0",
+          "text": "A recent date with recorded income",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f14",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Groceries",
+          "display": "Groceries",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f16",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.5510204081632653,
+          "display": "٥٥٫١٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f19",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Transport",
+          "display": "Transport",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f21",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 1400,
+          "display": "‏١٤٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.2857142857142857,
+          "display": "٢٨٫٦٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f23",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f24",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 1400,
+          "display": "‏١٤٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "category-3-name",
+          "text": "Third-largest spending category name",
+          "value": "Coffee",
+          "display": "Coffee",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f26",
+          "key": "category-3",
+          "text": "Third-largest spending category total",
+          "value": 800,
+          "display": "‏٨٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "category-3-share",
+          "text": "Third-largest spending category share of spending",
+          "value": 0.16326530612244897,
+          "display": "١٦٫٣٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "category-3-previous",
+          "text": "Third-largest spending category total in the previous period",
+          "value": 900,
+          "display": "‏٩٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f29",
+          "key": "category-3-change",
+          "text": "Third-largest spending category change versus the previous period",
+          "value": -100,
+          "display": "؜-‏١٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Corner market",
+          "display": "Corner market",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f31",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 2,
+          "display": "الثلاثاء",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f35",
+          "key": "weekday-2",
+          "text": "Total spending on Tuesday in the selected period",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f36",
+          "key": "weekday-4",
+          "text": "Total spending on Thursday in the selected period",
+          "value": 800,
+          "display": "‏٨٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f37",
+          "key": "weekday-6",
+          "text": "Total spending on Saturday in the selected period",
+          "value": 1400,
+          "display": "‏١٤٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f38",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f39",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 1,
+          "display": "١٠٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f40",
+          "key": "last-income-date",
+          "text": "Date of the last recorded income through this period",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f41",
+          "key": "since-income",
+          "text": "Spending since the last income, including its date",
+          "value": 4900,
+          "display": "‏٤٩٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f42",
+          "key": "bill-1-name",
+          "text": "Name of an upcoming bill",
+          "value": "Internet bill",
+          "display": "Internet bill",
+          "target": "money",
+          "isPrivate": true
+        },
+        {
+          "id": "f43",
+          "key": "bill-1-date",
+          "text": "Date of that upcoming bill",
+          "value": "2026-12-13",
+          "display": "الأحد، ١٣ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f44",
+          "key": "bill-1-amount",
+          "text": "Recorded amount of that upcoming bill",
+          "value": 1500,
+          "display": "‏١٥٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f45",
+          "key": "completed",
+          "text": "Tasks completed in the selected period",
+          "value": 2,
+          "display": "٢",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f46",
+          "key": "open",
+          "text": "Open tasks due in the selected period",
+          "value": 1,
+          "display": "١",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f47",
+          "key": "overdue",
+          "text": "Overdue tasks among those open",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f48",
+          "key": "completed-previous",
+          "text": "Tasks completed in the prior equally long period",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f49",
+          "key": "completed-change",
+          "text": "Change in completed tasks versus the prior period",
+          "value": 2,
+          "display": "٢",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f50",
+          "key": "streak",
+          "text": "Longest consecutive streak of days with a completed task in the period",
+          "value": 2,
+          "display": "٢",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f51",
+          "key": "busiest-day",
+          "text": "Busiest date over the next week",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f52",
+          "key": "busiest-count",
+          "text": "Open tasks due on the busiest upcoming day",
+          "value": 1,
+          "display": "١",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f53",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 7,
+          "display": "٧",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 7
+    },
+    {
+      "name": "Food spike",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "area": "money",
+        "format": "analysis"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "الاثنين، ٣٠ تشرين الثاني",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 6500,
+          "display": "‏٦٥٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 1200,
+          "display": "‏١٢٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 5300,
+          "display": "‏٥٣٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "expense-change-share",
+          "text": "Spending percentage change",
+          "value": 4.416666666666667,
+          "display": "٤٤١٫٧٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Food & drinks",
+          "display": "Food & drinks",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f13",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 6000,
+          "display": "‏٦٠٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f14",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.9230769230769231,
+          "display": "٩٢٫٣٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 1200,
+          "display": "‏١٢٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 4800,
+          "display": "‏٤٨٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Transport",
+          "display": "Transport",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f18",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 500,
+          "display": "‏٥٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f19",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.07692307692307693,
+          "display": "٧٫٧٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f21",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 500,
+          "display": "‏٥٫٠٠ US$",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Takeaway lunch",
+          "display": "Takeaway lunch",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f23",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-04",
+          "display": "الجمعة، ٤ كانون الأول",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f24",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 2200,
+          "display": "‏٢٢٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "repeat-name",
+          "text": "Most repeated merchant or title name",
+          "value": "Takeaway lunch",
+          "display": "Takeaway lunch",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f26",
+          "key": "repeat-count",
+          "text": "Purchases from the most repeated merchant or title",
+          "value": 3,
+          "display": "٣",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "repeat-total",
+          "text": "Total for the most repeated merchant or title",
+          "value": 6000,
+          "display": "‏٦٠٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "repeat-low",
+          "text": "Lowest purchase total from this merchant or title (quantities may vary)",
+          "value": 1800,
+          "display": "‏١٨٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f29",
+          "key": "repeat-high",
+          "text": "Highest purchase total from this merchant or title (quantities may vary)",
+          "value": 2200,
+          "display": "‏٢٢٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 5,
+          "display": "الجمعة",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f31",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "weekday-2",
+          "text": "Total spending on Tuesday in the selected period",
+          "value": 1800,
+          "display": "‏١٨٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "weekday-4",
+          "text": "Total spending on Thursday in the selected period",
+          "value": 2000,
+          "display": "‏٢٠٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "weekday-5",
+          "text": "Total spending on Friday in the selected period",
+          "value": 2700,
+          "display": "‏٢٧٫٠٠ US$",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f35",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f36",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 1,
+          "display": "١٠٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f37",
+          "key": "budget-1-name",
+          "text": "Name of an active spending budget",
+          "value": "Food limit",
+          "display": "Food limit",
+          "target": "budgets",
+          "isPrivate": true
+        },
+        {
+          "id": "f38",
+          "key": "budget-1-limit",
+          "text": "Active budget limit",
+          "value": 19000,
+          "display": "‏١٩٠٫٠٠ US$",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f39",
+          "key": "budget-1-used",
+          "text": "Share of this budget already used",
+          "value": 0.3157894736842105,
+          "display": "٣١٫٦٪؜",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f40",
+          "key": "budget-1-elapsed",
+          "text": "Share of this budget period elapsed",
+          "value": 0.1935483870967742,
+          "display": "١٩٫٤٪؜",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f41",
+          "key": "budget-1-projection",
+          "text": "Estimated date this budget reaches its limit if spending pace continues",
+          "value": "2026-12-19",
+          "display": "السبت، ١٩ كانون الأول",
+          "target": "budgets",
+          "isPrivate": false
+        },
+        {
+          "id": "f42",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 4,
+          "display": "٤",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 4
+    },
+    {
+      "name": "Mostly LBP",
+      "report": {
+        "kind": "review",
+        "command": "report",
+        "area": "money",
+        "format": "detailed"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-11-30",
+          "display": "الاثنين، ٣٠ تشرين الثاني",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "income",
+          "text": "Income recorded in this period",
+          "value": 5370000000,
+          "display": "‏٥٣٬٧٠٠٬٠٠٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "income-previous",
+          "text": "Income in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "income-change",
+          "text": "Income change versus the previous period",
+          "value": 5370000000,
+          "display": "‏٥٣٬٧٠٠٬٠٠٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "expense",
+          "text": "Spending recorded in this period",
+          "value": 152400000,
+          "display": "‏١٬٥٢٤٬٠٠٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "expense-previous",
+          "text": "Spending in the previous equally long period",
+          "value": 0,
+          "display": "‏٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "expense-change",
+          "text": "Spending change versus the previous period",
+          "value": 152400000,
+          "display": "‏١٬٥٢٤٬٠٠٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "saved",
+          "text": "Amount allocated to savings from this period’s income",
+          "value": 1074000000,
+          "display": "‏١٠٬٧٤٠٬٠٠٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "savings-rate",
+          "text": "Share of recorded income assigned to savings",
+          "value": 0.2,
+          "display": "٢٠٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "income-date-0",
+          "text": "A recent date with recorded income",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f12",
+          "key": "uncategorized",
+          "text": "Share of recorded spending without a confirmed category",
+          "value": 0,
+          "display": "٠٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "category-1-name",
+          "text": "Largest spending category name",
+          "value": "Groceries",
+          "display": "Groceries",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f14",
+          "key": "category-1",
+          "text": "Largest spending category total",
+          "value": 98700000,
+          "display": "‏٩٨٧٬٠٠٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "category-1-share",
+          "text": "Largest spending category share of spending",
+          "value": 0.6476377952755905,
+          "display": "٦٤٫٨٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "category-1-previous",
+          "text": "Largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "category-1-change",
+          "text": "Largest spending category change versus the previous period",
+          "value": 98700000,
+          "display": "‏٩٨٧٬٠٠٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "category-2-name",
+          "text": "Second-largest spending category name",
+          "value": "Home",
+          "display": "Home",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f19",
+          "key": "category-2",
+          "text": "Second-largest spending category total",
+          "value": 35800000,
+          "display": "‏٣٥٨٬٠٠٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f20",
+          "key": "category-2-share",
+          "text": "Second-largest spending category share of spending",
+          "value": 0.23490813648293962,
+          "display": "٢٣٫٥٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f21",
+          "key": "category-2-previous",
+          "text": "Second-largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f22",
+          "key": "category-2-change",
+          "text": "Second-largest spending category change versus the previous period",
+          "value": 35800000,
+          "display": "‏٣٥٨٬٠٠٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f23",
+          "key": "category-3-name",
+          "text": "Third-largest spending category name",
+          "value": "Transport",
+          "display": "Transport",
+          "target": "categories",
+          "isPrivate": true
+        },
+        {
+          "id": "f24",
+          "key": "category-3",
+          "text": "Third-largest spending category total",
+          "value": 17900000,
+          "display": "‏١٧٩٬٠٠٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f25",
+          "key": "category-3-share",
+          "text": "Third-largest spending category share of spending",
+          "value": 0.11745406824146981,
+          "display": "١١٫٧٪؜",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f26",
+          "key": "category-3-previous",
+          "text": "Third-largest spending category total in the previous period",
+          "value": 0,
+          "display": "‏٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f27",
+          "key": "category-3-change",
+          "text": "Third-largest spending category change versus the previous period",
+          "value": 17900000,
+          "display": "‏١٧٩٬٠٠٠٫٠٠ L£",
+          "target": "categories",
+          "isPrivate": false
+        },
+        {
+          "id": "f28",
+          "key": "largest-name",
+          "text": "Largest single purchase title",
+          "value": "Market receipt",
+          "display": "Market receipt",
+          "target": "spending",
+          "isPrivate": true
+        },
+        {
+          "id": "f29",
+          "key": "largest-date",
+          "text": "Date of the largest purchase",
+          "value": "2026-12-02",
+          "display": "الأربعاء، ٢ كانون الأول",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f30",
+          "key": "largest",
+          "text": "Largest single purchase amount with a known rate",
+          "value": 89500000,
+          "display": "‏٨٩٥٬٠٠٠٫٠٠ L£",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f31",
+          "key": "weekday",
+          "text": "Highest-spending weekday name",
+          "value": 3,
+          "display": "الأربعاء",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f32",
+          "key": "weekday-total",
+          "text": "Spending on the highest-spending weekday",
+          "value": 89500000,
+          "display": "‏٨٩٥٬٠٠٠٫٠٠ L£",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f33",
+          "key": "weekday-0",
+          "text": "Total spending on Sunday in the selected period",
+          "value": 17900000,
+          "display": "‏١٧٩٬٠٠٠٫٠٠ L£",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f34",
+          "key": "weekday-3",
+          "text": "Total spending on Wednesday in the selected period",
+          "value": 89500000,
+          "display": "‏٨٩٥٬٠٠٠٫٠٠ L£",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f35",
+          "key": "weekday-5",
+          "text": "Total spending on Friday in the selected period",
+          "value": 45000000,
+          "display": "‏٤٥٠٬٠٠٠٫٠٠ L£",
+          "target": "spending",
+          "isPrivate": false
+        },
+        {
+          "id": "f36",
+          "key": "LBP-share",
+          "text": "Share of total spending originally recorded in LBP",
+          "value": 0.8825459317585301,
+          "display": "٨٨٫٣٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f37",
+          "key": "USD-share",
+          "text": "Share of total spending originally recorded in USD",
+          "value": 0.11745406824146981,
+          "display": "١١٫٧٪؜",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f38",
+          "key": "last-income-date",
+          "text": "Date of the last recorded income through this period",
+          "value": "2026-12-01",
+          "display": "الثلاثاء، ١ كانون الأول",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f39",
+          "key": "since-income",
+          "text": "Spending since the last income, including its date",
+          "value": 152400000,
+          "display": "‏١٬٥٢٤٬٠٠٠٫٠٠ L£",
+          "target": "money",
+          "isPrivate": false
+        },
+        {
+          "id": "f40",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 4,
+          "display": "٤",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 4
+    },
+    {
+      "name": "Many overdue tasks",
+      "report": {
+        "kind": "day_plan",
+        "command": "plan my day"
+      },
+      "facts": [
+        {
+          "id": "f1",
+          "key": "start",
+          "text": "First date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f2",
+          "key": "end",
+          "text": "Last recorded date of the selected period",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "records",
+          "isPrivate": false
+        },
+        {
+          "id": "f3",
+          "key": "plan-day",
+          "text": "Day the user is planning",
+          "value": "2026-12-06",
+          "display": "اليوم",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f4",
+          "key": "estimated-minutes",
+          "text": "Combined estimated minutes of open tasks with estimates",
+          "value": 45,
+          "display": "٤٥",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f5",
+          "key": "missing-estimates",
+          "text": "Number of open tasks without a time estimate",
+          "value": 1,
+          "display": "١",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f6",
+          "key": "completed",
+          "text": "Tasks completed in the selected period",
+          "value": 1,
+          "display": "١",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f7",
+          "key": "open",
+          "text": "Open tasks due by the planned day",
+          "value": 3,
+          "display": "٣",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f8",
+          "key": "overdue",
+          "text": "Overdue tasks among those open",
+          "value": 3,
+          "display": "٣",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f9",
+          "key": "completed-previous",
+          "text": "Tasks completed in the prior equally long period",
+          "value": 0,
+          "display": "٠",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f10",
+          "key": "completed-change",
+          "text": "Change in completed tasks versus the prior period",
+          "value": 1,
+          "display": "١",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f11",
+          "key": "oldest-name",
+          "text": "Oldest overdue task title",
+          "value": "Call the pharmacy",
+          "display": "Call the pharmacy",
+          "target": "tasks",
+          "isPrivate": true
+        },
+        {
+          "id": "f12",
+          "key": "oldest-due",
+          "text": "Due date of the oldest overdue task",
+          "value": "2026-11-30",
+          "display": "الاثنين، ٣٠ تشرين الثاني",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f13",
+          "key": "postponed-name",
+          "text": "Title of the most postponed task among these records",
+          "value": "Call the pharmacy",
+          "display": "Call the pharmacy",
+          "target": "tasks",
+          "isPrivate": true
+        },
+        {
+          "id": "f14",
+          "key": "postponements",
+          "text": "Recorded lifetime postponements of that task",
+          "value": 3,
+          "display": "٣",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f15",
+          "key": "streak",
+          "text": "Longest consecutive streak of days with a completed task in the period",
+          "value": 1,
+          "display": "١",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f16",
+          "key": "busiest-day",
+          "text": "Busiest date over the next week",
+          "value": "2026-12-08",
+          "display": "الثلاثاء، ٨ كانون الأول",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f17",
+          "key": "busiest-count",
+          "text": "Open tasks due on the busiest upcoming day",
+          "value": 2,
+          "display": "٢",
+          "target": "tasks",
+          "isPrivate": false
+        },
+        {
+          "id": "f18",
+          "key": "records",
+          "text": "Number of matching income, expense or task records",
+          "value": 4,
+          "display": "٤",
+          "target": "records",
+          "isPrivate": false
+        }
+      ],
+      "records": 4
+    }
+  ]
+}
