@@ -178,7 +178,15 @@ test('AI adds advice to deterministic reports while private records stay on the 
 
 test('Arabic AI replies localize headings and keep private account titles on the server', async (t) => {
   const recommendation = 'بلّش بمهمة وحدة وخد استراحة بعدها.';
-  const f = await fixture(t, { intent: { ...narrative, move: recommendation } });
+  const f = await fixture(t, {
+    intent: {
+      ...narrative,
+      headline: 'بلّش بالمهمّات المتأخّرة',
+      story: 'خلّي مجال للشغل اللي بعده ناطر.',
+      insights: [{ title: 'خفّف التراكم', text: 'بلّش بمهمّة متأخّرة.', factIds: ['f6'] }],
+      move: recommendation,
+    },
+  });
   const response = await f.call({ ...input, language: 'ar', question: 'رتّب يومي' });
   assert.equal(response.status, 200);
   const reply = await response.json();
@@ -544,6 +552,64 @@ function detailedAdvice(request, language = 'en') {
     ],
   };
 }
+
+for (const language of ['en', 'ar']) {
+  const otherLanguage = language === 'en' ? 'ar' : 'en';
+  const expectedPrompt =
+    language === 'en'
+      ? 'Write every field (headline, story, insights, whatToDo, check, move) in English only, even when record names are in Arabic.'
+      : 'Write every field in natural Lebanese Arabic only.';
+  test('reports retry and fall back on the wrong language for ' + language, async (t) => {
+    const f = await fixture(t, {
+      records: spending,
+      intent: (request) => {
+        const expected = detailedAdvice(request, language);
+        const wrong = detailedAdvice(request, otherLanguage);
+        return {
+          ...expected,
+          insights: [{ ...expected.insights[0], check: wrong.insights[0].check }],
+        };
+      },
+    });
+    const reply = await (await f.call({ ...reportBody, language }, { token: 'b' })).json();
+    assert.equal(reply.engine, 'local');
+    assert.equal(reply.headline, language === 'ar' ? 'شو بتبيّن السجلّات' : 'What the records show');
+    assert.equal(f.requests.length, 2);
+    assert.ok(
+      f.requests.every(({ body }) =>
+        body.systemInstruction.parts[0].text.startsWith(expectedPrompt)
+      )
+    );
+    assert.equal(f.reservations.length, 1);
+  });
+
+  test(
+    'reports in ' + language + ' allow opposite-language names in validated facts',
+    async (t) => {
+      const title = language === 'en' ? 'قهوة الحي' : 'Market Street Cafe';
+      const records = {
+        ...spending,
+        entries: spending.entries.map((entry) => ({ ...entry, title })),
+      };
+      const f = await fixture(t, {
+        records,
+        intent: (request) => detailedAdvice(request, language),
+      });
+      const reply = await (await f.call({ ...reportBody, language }, { token: 'b' })).json();
+      assert.equal(reply.engine, 'gemini');
+      assert.equal(reply.insights[0].text, title);
+      assert.equal(f.requests.length, 1);
+    }
+  );
+}
+
+test('the Companion chat report uses the same language validation', async (t) => {
+  const f = await fixture(t, { intent: { ...narrative, move: 'بلّش بمهمّة متأخّرة.' } });
+  const reply = await (await f.call()).json();
+  assert.equal(reply.engine, 'local');
+  assert.match(reply.answer, /Private task stays on server/);
+  assert.equal(f.requests.length, 2);
+});
 
 test('older clients can send context but no question, draft or chat history reaches Gemini', async (t) => {
   const f = await fixture(t);

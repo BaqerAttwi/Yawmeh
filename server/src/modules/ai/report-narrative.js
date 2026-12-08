@@ -39,8 +39,11 @@ function providerRequest(input, report, facts, model, key, correction) {
     review: 'Explain the selected period and compare it with the prior period when available.',
   }[report.kind];
   const instructions = [
+    input.language === 'ar'
+      ? 'Write every field in natural Lebanese Arabic only.'
+      : 'Write every field (headline, story, insights, whatToDo, check, move) in English only, even when record names are in Arabic.',
     focus,
-    'Write like a perceptive friend who looked at the records. Address the reader as you. Use natural Lebanese Arabic for ar.',
+    'Write like a perceptive friend who looked at the records. Address the reader as you.',
     'Use a ' +
       tone +
       ' tone. Open with the most useful specific observation in a headline of at most seventy characters. Write a brief story of two or three sentences.',
@@ -54,7 +57,7 @@ function providerRequest(input, report, facts, model, key, correction) {
       : 'Give one to three insights for a period with enough records.',
     'Avoid generic advice unless a fact makes it relevant. Do not claim to change records or schedule anything.',
     correction
-      ? 'The previous response did not validate. Return the exact JSON shape and use only supplied fact placeholders.'
+      ? 'The previous response did not validate. Follow the requested language, return the exact JSON shape and use only supplied fact placeholders.'
       : '',
   ]
     .filter(Boolean)
@@ -111,11 +114,11 @@ function providerRequest(input, report, facts, model, key, correction) {
   };
 }
 
-function checkResult(output, facts, records, detailed) {
+function checkResult(output, facts, records, detailed, language) {
   const parsed = schemaFor(detailed).parse(output);
   const byId = new Map(facts.map((fact) => [fact.id, fact]));
   const seen = new Set();
-  const rewrite = (text) => localizeReportText(text, byId);
+  const rewrite = (text) => localizeReportText(text, byId, language);
   if (records >= 3 && !parsed.insights.length) throw new Error('invalid_report_facts');
   const insights = parsed.insights.map(({ factIds, title, text, whatToDo, check }) => {
     const evidence = new Map();
@@ -124,7 +127,7 @@ function checkResult(output, facts, records, detailed) {
       seen.add(id);
       evidence.set(id, byId.get(id));
     }
-    const local = (value) => localizeReportText(value, evidence);
+    const local = (value) => localizeReportText(value, evidence, language);
     const target =
       [...evidence.values()].find((fact) => fact.target !== 'records')?.target || 'records';
     return {
@@ -255,7 +258,13 @@ export async function generateReportNarrative({
       throw new Error(providerError(response.status));
     }
     try {
-      const result = checkResult(await readCandidate(response), facts, records, detailMode(report));
+      const result = checkResult(
+        await readCandidate(response),
+        facts,
+        records,
+        detailMode(report),
+        input.language
+      );
       signal.throwIfAborted();
       return records < 3
         ? { ...plainReportNarrative(input, report, facts, records), engine: 'local' }
@@ -265,7 +274,7 @@ export async function generateReportNarrative({
       if (!(
         error instanceof SyntaxError ||
         error instanceof z.ZodError ||
-        error.message === 'invalid_report_facts'
+        ['invalid_report_facts', 'invalid_report_language'].includes(error.message)
       ))
         throw error;
       correction = true;
