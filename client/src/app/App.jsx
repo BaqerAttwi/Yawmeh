@@ -404,6 +404,7 @@ function Workspace({ session }) {
     [overviewTab, setOverviewTab] = useState('checkin');
   const [transactionType, setTransactionType] = useState('');
   const [reportArea, setReportArea] = useState(null);
+  const [reportCompanionHost, setReportCompanionHost] = useState(null);
   const activeReportArea = reportArea || (can('money') ? 'money' : 'tasks');
   const learningKey = `daywell-companion:${mode}:${user.id}:learned`;
   const [learning, setLearning] = useState(null),
@@ -1954,6 +1955,7 @@ function Workspace({ session }) {
             date={current}
             mode={mode}
             isPhone={isPhone}
+            launcherHost={page === 'reports' && isPhone ? reportCompanionHost : null}
             onAction={openCompanionAction}
             onChangeReview={openChangeReview}
             onOpenReportRecords={openReportRecords}
@@ -2172,7 +2174,7 @@ function Workspace({ session }) {
             </button>
           </nav>
         )}
-        <main>
+        <main data-page={page}>
           {mode === 'demo' && (
             <section className="demo-welcome-actions">
               <strong>You’re exploring demo data.</strong>
@@ -2216,6 +2218,9 @@ function Workspace({ session }) {
                 </h1>
               </div>
               <div className="button-row">
+                {page === 'reports' && isPhone && (
+                  <div className="report-companion-slot" ref={setReportCompanionHost} />
+                )}
                 {page === 'tasks' && (
                   <>
                     <button className="secondary" onClick={showTrailer}>

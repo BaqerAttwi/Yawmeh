@@ -151,7 +151,7 @@ try {
     engine === 'webkit'
       ? await webkit.launch()
       : await chromium.launch(engine ? { channel: engine } : {});
-  for (const width of [360, 1280]) {
+  for (const width of [360, 390, 768, 1280]) {
     for (const language of ['en', 'ar']) {
       for (const colorScheme of ['light', 'dark']) {
         // Each profile gets fresh in-memory limits while exercising the real middleware.
@@ -333,9 +333,95 @@ try {
           await navigate('reports');
           await ready('.report-overview');
           await page.getByRole('heading', { name: t('Money at a glance') }).waitFor();
+          const reportMain = page.locator('main[data-page="reports"]');
+          const aiRequest = reportMain.locator('.ai-report-request');
+          const overviewHeader = reportMain.locator('.report-overview-header');
+          assert.equal(
+            await aiRequest.evaluate((el) => getComputedStyle(el).paddingInlineStart),
+            await overviewHeader.evaluate((el) => getComputedStyle(el).paddingInlineStart)
+          );
+          const moneyStatement = reportMain.locator('.money-statement');
+          if (width < 600) {
+            await moneyStatement.locator('.statement-list').first().waitFor();
+            assert.equal(await moneyStatement.locator('table').count(), 0);
+            assert.equal(await moneyStatement.locator('.statement-totals-grid > div').count(), 5);
+            assert.equal(
+              await moneyStatement
+                .locator('.statement-totals-grid')
+                .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+              2
+            );
+            const salary = moneyStatement
+              .locator('.statement-list li')
+              .filter({ hasText: 'Sample salary' })
+              .first();
+            assert.equal(await salary.locator('strong').textContent(), 'Sample salary');
+            assert.equal(
+              await salary
+                .locator('.statement-list-meta')
+                .evaluate((el) => getComputedStyle(el).fontSize),
+              '13px'
+            );
+            assert.equal(await salary.locator('bdi.statement-number').getAttribute('dir'), 'ltr');
+            const order = await salary
+              .locator('.statement-list-line')
+              .evaluate((el) =>
+                [...el.children].map((child) => child.getBoundingClientRect().left)
+              );
+            assert.equal(order[0] < order[1], language === 'en');
+            assert.ok(
+              await reportMain.locator('.report-companion-slot .companion-launcher').isVisible()
+            );
+            const reportLauncher = reportMain.locator('.report-companion-slot .companion-launcher');
+            await reportLauncher.click();
+            await ready('.companion-chat-panel');
+            await page.keyboard.press('Escape');
+            await page.locator('.companion-chat-panel').waitFor({ state: 'hidden' });
+            assert.equal(
+              await reportMain
+                .locator('.workspace-tab-bar')
+                .evaluate((el) => getComputedStyle(el).position),
+              'static'
+            );
+            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+            const clear = await reportMain.evaluate((el) => {
+              const nav = document.querySelector('.phone-navigation');
+              const fab = nav.querySelector('.phone-add');
+              return (
+                parseFloat(getComputedStyle(el).paddingBlockEnd) >=
+                nav.getBoundingClientRect().height +
+                  Math.max(0, nav.getBoundingClientRect().top - fab.getBoundingClientRect().top)
+              );
+            });
+            assert.equal(clear, true);
+            await page.evaluate(() => window.scrollTo(0, 0));
+          } else {
+            assert.ok((await moneyStatement.locator('.statement-table').count()) > 0);
+            assert.equal(await moneyStatement.locator('.statement-list').count(), 0);
+          }
+          async function assertReportFits() {
+            if (width >= 600) return;
+            const out = await reportMain.evaluate((root) =>
+              [...root.querySelectorAll('*')].flatMap((node) => {
+                const bounds = node.getBoundingClientRect();
+                if (!bounds.width || (bounds.right <= innerWidth && bounds.left >= 0)) return [];
+                return [
+                  {
+                    element: node.tagName,
+                    className: node.getAttribute('class'),
+                    left: bounds.left,
+                    right: bounds.right,
+                  },
+                ];
+              })
+            );
+            assert.deepEqual(out, [], 'Reports must fit inside the phone viewport');
+          }
+          await assertReportFits();
           const reportCard = await explainReport();
           await reportCard.locator('summary').click();
           await reportCard.locator('.report-review-chart').waitFor();
+          await assertReportFits();
           const vote = reportCard.getByRole('button', {
             name: language === 'ar' ? 'مفيد' : 'Useful',
             exact: true,

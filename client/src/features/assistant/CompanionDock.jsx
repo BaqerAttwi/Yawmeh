@@ -1,4 +1,5 @@
 import React, { lazy, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LazySection } from '../../components/ErrorBoundary.jsx';
 import { recoverableImport } from '../../lib/chunk-recovery.js';
 import { Character, companionName } from './Character.jsx';
@@ -22,7 +23,7 @@ function launcherLanguage(storageKey, fallback) {
   }
 }
 
-export function CompanionDock({ language, ...props }) {
+export function CompanionDock({ language, launcherHost, ...props }) {
   const [look] = useCompanionLook();
   const [started, setStarted] = useState(false);
   const [requested, setRequested] = useState(false);
@@ -50,24 +51,27 @@ export function CompanionDock({ language, ...props }) {
 
   const ar = launcherLocale === 'ar';
   const name = companionName(look, launcherLocale);
+  const launchButton = (
+    <button
+      data-tour="companion-launcher"
+      className="companion-launcher"
+      aria-label={ar ? 'افتح المساعد' : 'Open Companion'}
+      aria-expanded={false}
+      onClick={() => {
+        setRequested(true);
+        setStarted(true);
+      }}
+    >
+      <Character look={look} portrait={props.isPhone} />
+      <span className="companion-launcher-label">{ar ? 'اسأل ' + name : 'Ask ' + name}</span>
+    </button>
+  );
   const launcher = (
     <div
       className="companion-dock companion-state-idle"
       style={{ '--companion-accent': 'var(--primary)' }}
     >
-      <button
-        data-tour="companion-launcher"
-        className="companion-launcher"
-        aria-label={ar ? 'افتح المساعد' : 'Open Companion'}
-        aria-expanded={false}
-        onClick={() => {
-          setRequested(true);
-          setStarted(true);
-        }}
-      >
-        <Character look={look} portrait={props.isPhone} />
-        <span className="companion-launcher-label">{ar ? 'اسأل ' + name : 'Ask ' + name}</span>
-      </button>
+      {launcherHost ? createPortal(launchButton, launcherHost) : launchButton}
     </div>
   );
 
@@ -75,6 +79,7 @@ export function CompanionDock({ language, ...props }) {
     <LazySection component="Companion" language={language} fallback={launcher}>
       <CompanionChat
         {...props}
+        launcherHost={launcherHost}
         openRequested={requested}
         onOpenRequestHandled={() => setRequested(false)}
       />

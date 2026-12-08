@@ -25,6 +25,21 @@
   padding: var(--space-1) var(--space-3);
   font-size: var(--fs-xs);
 }
+.report-companion-slot .companion-launcher {
+  inline-size: 44px;
+  block-size: 44px;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.report-companion-slot .companion-portrait {
+  inline-size: 36px;
+  block-size: 36px;
+}
+.report-companion-slot .companion-launcher-label {
+  display: none;
+}
 .companion-chat-panel {
   width: 390px;
   max-width: calc(100vw - 28px);

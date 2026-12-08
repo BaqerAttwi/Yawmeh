@@ -11,6 +11,7 @@ import {
 } from '../../../../shared/companion-status.js';
 import { randomId } from '../../../../shared/id.js';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Settings2,
@@ -353,6 +354,7 @@ function CompanionSession({
   onGuideScanClose,
   openRequested,
   onOpenRequestHandled,
+  launcherHost,
   onOpenReportRecords,
 }) {
   const key = `daywell-companion:${mode}:${user.id}`;
@@ -1174,6 +1176,27 @@ function CompanionSession({
       )}
     </>
   );
+  const launchButton = (
+    <button
+      ref={launcher}
+      data-tour="companion-launcher"
+      className={`companion-launcher${state === 'speaking' ? ' is-speaking' : ''}`}
+      aria-label={
+        open ? t('Close companion chat', 'إغلاق المحادثة') : t('Open Companion', 'افتح المساعد')
+      }
+      aria-expanded={open}
+      onClick={() => (open ? close() : openChat())}
+    >
+      <Character state={state} look={look} portrait={isPhone} />
+      <span className="companion-launcher-label">
+        {state === 'idle'
+          ? open
+            ? t('Close', 'إغلاق')
+            : t('Ask ' + name, 'اسأل ' + name)
+          : stateLabel}
+      </span>
+    </button>
+  );
   return (
     <div
       className={`companion-dock companion-state-${state}`}
@@ -1432,25 +1455,7 @@ function CompanionSession({
           )}
         </section>
       )}
-      <button
-        ref={launcher}
-        data-tour="companion-launcher"
-        className={`companion-launcher${state === 'speaking' ? ' is-speaking' : ''}`}
-        aria-label={
-          open ? t('Close companion chat', 'إغلاق المحادثة') : t('Open Companion', 'افتح المساعد')
-        }
-        aria-expanded={open}
-        onClick={() => (open ? close() : openChat())}
-      >
-        <Character state={state} look={look} portrait={isPhone} />
-        <span className="companion-launcher-label">
-          {state === 'idle'
-            ? open
-              ? t('Close', 'إغلاق')
-              : t('Ask ' + name, 'اسأل ' + name)
-            : stateLabel}
-        </span>
-      </button>
+      {launcherHost ? createPortal(launchButton, launcherHost) : launchButton}
     </div>
   );
 }

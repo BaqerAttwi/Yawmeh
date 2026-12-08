@@ -1,7 +1,7 @@
 import { FriendlyDateInput } from '../../components/FriendlyDateInput.jsx';
 import { friendlyDate, friendlyDateRange } from '../../lib/friendly-date.js';
 import { PeriodChart, ReportValueChart as ValueChart } from '../../components/FinanceCharts.jsx';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { Empty } from '../../components/ui.jsx';
 import { MoneyPeriodSummary, moneyPeriodHeading } from '../../components/MoneyPeriodSummary.jsx';
@@ -663,19 +663,76 @@ function StatementTable({ table, label, display, language, t }) {
   );
 }
 
+function StatementList({ section, category, display, language, t }) {
+  const { rows, footer } = section;
+  return (
+    <>
+      <ul className="statement-list" aria-label={t(section.title)}>
+        {rows.map(([date, name, amount, saved], index) => (
+          <li key={index}>
+            <div className="statement-list-line">
+              <strong dir="auto">{name || '—'}</strong>
+              <bdi className="statement-number" dir="ltr">
+                {display(amount)}
+              </bdi>
+            </div>
+            <div className="statement-list-meta">
+              <time dateTime={date}>{friendlyDate(date, undefined, language)}</time>
+              {category && (
+                <span>
+                  · <bdi>{t(category)}</bdi>
+                </span>
+              )}
+              {saved !== undefined && (
+                <span>
+                  · {t('Put in')} <bdi dir="ltr">{display(saved)}</bdi>
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="statement-list-total">
+        <div className="statement-list-line">
+          <strong>{t(footer[0])}</strong>
+          <bdi className="statement-number" dir="ltr">
+            {display(footer[2])}
+          </bdi>
+        </div>
+        {footer[3] !== undefined && (
+          <div className="statement-list-meta">
+            {t('Put in')} <bdi dir="ltr">{display(footer[3])}</bdi>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Statement({ statement, display, language, isPhone }) {
   const t = workspaceText(language);
   const money = (value) => t(display(value));
+  const [compact, setCompact] = useState(() => matchMedia('(width < 600px)').matches);
+  useEffect(() => {
+    const query = matchMedia('(width < 600px)');
+    const update = () => setCompact(query.matches);
+    query.addEventListener('change', update);
+    update();
+    return () => query.removeEventListener('change', update);
+  }, []);
   const { summary, totals, income, spending, withdrawals, savings } = statement;
-  const table = (section) => (
-    <StatementTable
-      table={section}
-      label={t(section.title)}
-      display={money}
-      language={language}
-      t={t}
-    />
-  );
+  const table = (part, category) =>
+    compact ? (
+      <StatementList section={part} category={category} display={money} language={language} t={t} />
+    ) : (
+      <StatementTable
+        table={part}
+        label={t(part.title)}
+        display={money}
+        language={language}
+        t={t}
+      />
+    );
   const section = (part) =>
     part.rows.length > 0 && (
       <section>
@@ -692,13 +749,28 @@ function Statement({ statement, display, language, isPhone }) {
     <section className="money-statement" aria-labelledby="money-statement-title">
       <h3 id="money-statement-title">{t('Money statement')}</h3>
       {sentence && <p className="statement-summary">{sentence}</p>}
-      <StatementTable
-        table={totals}
-        label={t('Statement totals')}
-        display={money}
-        language={language}
-        t={t}
-      />
+      {compact ? (
+        <dl className="statement-totals-grid" aria-label={t('Statement totals')}>
+          {['Income', 'Spent', 'Into savings', 'From savings', 'Left over'].map((label, index) => (
+            <div key={label}>
+              <dt>{t(label)}</dt>
+              <dd>
+                <bdi className="statement-number" dir="ltr">
+                  {money(totals.rows[0][index])}
+                </bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <StatementTable
+          table={totals}
+          label={t('Statement totals')}
+          display={money}
+          language={language}
+          t={t}
+        />
+      )}
       {totals.rows[0].some((value) => !Number.isFinite(value)) && (
         <p className="statement-rate-note">
           {t(
@@ -714,14 +786,18 @@ function Statement({ statement, display, language, isPhone }) {
             <details key={category.title} open={!isPhone || index < 3}>
               <summary>
                 <bdi>{t(category.title)}</bdi>
-                <bdi className="statement-number">{money(category.footer[2])}</bdi>
+                <bdi className="statement-number" dir="ltr">
+                  {money(category.footer[2])}
+                </bdi>
               </summary>
-              {table(category)}
+              {table(category, category.title)}
             </details>
           ))}
           <div className="statement-spent-total">
             <strong>{t('Total spent')}</strong>
-            <bdi className="statement-number">{money(totals.rows[0][1])}</bdi>
+            <bdi className="statement-number" dir="ltr">
+              {money(totals.rows[0][1])}
+            </bdi>
           </div>
         </section>
       )}

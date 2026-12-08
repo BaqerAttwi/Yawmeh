@@ -634,6 +634,17 @@ html:has(.app-shell) {
   .app-shell main {
     padding-block-end: calc(var(--phone-bar-clearance) + var(--phone-launcher-clearance));
   }
+  html:has(main[data-page='reports']) {
+    scroll-padding-block-start: env(safe-area-inset-top, 0px);
+  }
+  .app-shell main[data-page='reports'] {
+    padding-block-end: calc(
+      var(--phone-bar-clearance) + var(--phone-launcher-clearance) + var(--space-4)
+    );
+  }
+  main[data-page='reports'] > .workspace-tab-bar {
+    position: static;
+  }
   .phone-navigation {
     position: fixed;
     inset-inline: 0;
