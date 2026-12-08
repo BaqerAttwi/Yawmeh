@@ -15,6 +15,13 @@ const input = {
   end: '2026-11-01',
   history: [],
 };
+const narrative = {
+  headline: 'Your overdue work comes first',
+  story: 'Make room for the work already due. Leave space for follow-ups.',
+  insights: [{ title: 'Clear the backlog', text: 'Start with an overdue task.', factIds: ['f6'] }],
+  move: 'Start with one overdue task and leave time for a break.',
+  mood: 'watch',
+};
 const data = {
   settings: { current_rate: 90000 },
   entries: [],
@@ -26,6 +33,8 @@ const data = {
       priority: 'high',
       completed: 0,
     },
+    { id: 2, title: 'Second private task', due: '2026-01-02', completed: 0 },
+    { id: 3, title: 'Third private task', due: '2026-01-03', completed: 0 },
   ],
   subscriptions: [],
   budgets: [],
@@ -38,7 +47,7 @@ const data = {
 async function fixture(
   t,
   {
-    intent = { recommendation: 'Start with one overdue task and leave time for a break.' },
+    intent = narrative,
     enabled = true,
     quota = true,
     providerStatus = 200,
@@ -92,7 +101,20 @@ async function fixture(
       return new Response(
         raw ??
           JSON.stringify({
-            candidates: [{ finishReason, content: { parts: [{ text: JSON.stringify(intent) }] } }],
+            candidates: [
+              {
+                finishReason,
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify(
+                        typeof intent === 'function' ? intent(requests.at(-1)) : intent
+                      ),
+                    },
+                  ],
+                },
+              },
+            ],
           }),
         { status: providerStatus, headers: { 'Content-Type': 'application/json' } }
       );
@@ -155,7 +177,7 @@ test('AI adds advice to deterministic reports while private records stay on the 
 
 test('Arabic AI replies localize headings and keep private account titles on the server', async (t) => {
   const recommendation = 'بلّش بمهمة وحدة وخد استراحة بعدها.';
-  const f = await fixture(t, { intent: { recommendation } });
+  const f = await fixture(t, { intent: { ...narrative, move: recommendation } });
   const response = await f.call({ ...input, language: 'ar', question: 'رتّب يومي' });
   assert.equal(response.status, 200);
   const reply = await response.json();
@@ -177,7 +199,7 @@ test('AI failures report bounded timing and model diagnostics without message co
   assert.equal(diagnostic.phase, 'provider');
   assert.equal(diagnostic.providerStatus, 503);
   assert.equal(diagnostic.timeoutMs, 40000);
-  assert.equal(diagnostic.model, 'gemini-3.8-flash');
+  assert.equal(diagnostic.model, 'gemini-3.5-flash-lite');
   assert.ok(diagnostic.elapsedMs >= 0);
   assert.doesNotMatch(
     JSON.stringify(logs),
@@ -260,11 +282,11 @@ test('quota exhaustion, invalid input and provider failures fail safely without 
     { providerStatus: 401, raw: 'server-only-test-key PRIVATE' },
     { raw: 'not JSON' },
     { finishReason: 'MAX_TOKENS' },
-    { raw: 'x'.repeat(33000) },
+    { raw: 'x'.repeat(262145) },
   ]) {
     const f = await fixture(t, options),
       response = await f.call();
-    assert.equal(response.status, 503);
+    assert.equal(response.status, options.providerStatus ? 503 : 200);
     assert.doesNotMatch(await response.text(), /server-only-test-key|PRIVATE/);
     assert.equal(f.reservations.length, 1);
   }
@@ -357,13 +379,13 @@ test('AI capability and failure codes distinguish configuration, allowance and p
   const limited = await fixture(t, { quota: false });
   assert.equal((await (await limited.call()).json()).code, 'allowance_reached');
   const malformed = await fixture(t, { raw: 'broken JSON' });
-  assert.equal((await (await malformed.call()).json()).code, 'invalid_response');
+  assert.equal((await (await malformed.call()).json()).engine, 'local');
 });
 
 test('companion model is configurable without accepting arbitrary URLs or forcing minimal reasoning', async (t) => {
-  const f = await fixture(t, { env: { COMPANION_AI_MODEL: 'gemini-3.1-flash-lite' } });
+  const f = await fixture(t, { env: { COMPANION_AI_MODEL: 'gemini-3.7-flash' } });
   assert.equal((await f.call()).status, 200);
-  assert.match(f.requests[0].url, /models\/gemini-3\.1-flash-lite:generateContent$/);
+  assert.match(f.requests[0].url, /models\/gemini-3\.7-flash:generateContent$/);
   assert.equal(f.requests[0].body.generationConfig.thinkingConfig, undefined);
   const invalid = await fixture(t, { env: { COMPANION_AI_MODEL: 'https://attacker.example' } });
   assert.equal((await (await invalid.call()).json()).code, 'model_unavailable');
@@ -407,15 +429,84 @@ test('only authorized explicit reports reach Gemini or consume its allowance', a
   assert.equal(response.status, 200);
   assert.match((await response.json()).answer, /No expenses recorded/);
   const sent = JSON.parse(f.requests[0].body.contents[0].parts[0].text);
-  assert.deepEqual(sent, {
-    language: 'en',
-    signals: {
-      hasRecentExpenses: false,
-      hasRarelyUsedSubscriptions: false,
-      hasActiveBudget: false,
-    },
-  });
+
+  assert.equal(sent.language, 'en');
+  assert.equal(sent.area, 'saving_advice');
+  assert.ok(sent.facts.some((fact) => fact.text === 'Spending recorded in this period'));
+  assert.doesNotMatch(JSON.stringify(sent), /Private task|private-email/);
 });
+
+const payload = (request) => JSON.parse(request.body.contents[0].parts[0].text);
+const reportBody = {
+  ...input,
+  question: 'report',
+  reportArea: 'money',
+  reportFormat: 'analysis',
+  start: '2026-10-02',
+  end: '2026-10-03',
+};
+const spending = {
+  ...data,
+  entries: [
+    {
+      type: 'expense',
+      title: 'Private Cafe',
+      category: 'Groceries',
+      date: '2026-10-02',
+      amount: 0.5,
+      currency: 'USD',
+      note: 'Private purchase note',
+    },
+    {
+      type: 'expense',
+      title: 'Private Cafe',
+      category: 'Groceries',
+      date: '2026-10-03',
+      amount: 50,
+      currency: 'USD',
+    },
+    {
+      type: 'expense',
+      title: 'Private Cafe',
+      category: 'Groceries',
+      date: '2026-10-03',
+      amount: 90000,
+      currency: 'LBP',
+      exchange_rate: 90000,
+    },
+    { type: 'expense', title: 'Beyond selected period', date: '2026-10-04', amount: 99 },
+    {
+      type: 'expense',
+      title: 'Reversed purchase',
+      date: '2026-10-03',
+      amount: 999,
+      voided_on: '2026-10-04',
+    },
+  ],
+};
+function detailedAdvice(request, language = 'en') {
+  const facts = payload(request).facts;
+  const money = facts.find((fact) => fact.text === 'Spending recorded in this period');
+  const privateLabel = facts.find((fact) => fact.text === 'Most repeated merchant or title name');
+  return {
+    headline: language === 'ar' ? 'المشتريات عم تتكرّر' : 'The same merchant keeps coming up',
+    story:
+      language === 'ar'
+        ? 'المصروف كان {' + money.id + '}.'
+        : 'Spending reached {' + money.id + '}.',
+    move: language === 'ar' ? 'راجع مشترياتك الجمعة.' : 'Check the purchase list on Friday.',
+    mood: 'watch',
+    insights: [
+      {
+        title: language === 'ar' ? 'راجع هالمشتريات' : 'Look at the repeated purchases',
+        text: '{' + privateLabel.id + '}',
+        factIds: [privateLabel.id],
+        whatToDo: language === 'ar' ? 'راجع آخر طلب.' : 'Check the most recent purchase.',
+        check: language === 'ar' ? 'قارن المجموع الجمعة.' : 'Compare the total on Friday.',
+      },
+    ],
+  };
+}
 
 test('older clients can send context but no question, draft or chat history reaches Gemini', async (t) => {
   const f = await fixture(t);
@@ -427,287 +518,123 @@ test('older clients can send context but no question, draft or chat history reac
     context: { draft: { type: 'task', initial: { title: 'Private draft' } } },
   });
   assert.equal(response.status, 200);
-  const request = JSON.stringify(f.requests[0].body);
-  assert.doesNotMatch(request, /Private|Weekly report|2026-11-01/);
-  assert.deepEqual(JSON.parse(f.requests[0].body.contents[0].parts[0].text), {
-    language: 'en',
-    signals: {
-      hasTasksDue: false,
-      hasOverdueTasks: false,
-      hasScheduledTasks: false,
-      hasTasksWithoutEstimates: false,
-    },
-  });
+  assert.equal(payload(f.requests[0]).area, 'review');
+  assert.doesNotMatch(JSON.stringify(f.requests[0].body), /Private|Weekly report|2026-11-01/);
+  assert.deepEqual(f.requests[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'MEDIUM' });
 });
 
-test('provider output cannot introduce drafts, changes, or unbounded recommendations', async (t) => {
-  for (const intent of [
-    { recommendation: 'A valid tip', draft: { type: 'task' } },
-    { recommendation: 'A valid tip', change: {} },
-    { recommendation: 'x'.repeat(501) },
-  ]) {
-    const f = await fixture(t, { intent });
-    const response = await f.call();
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).code, 'invalid_response');
-  }
-});
-
-test('Reports requests get scoped summaries without sending records or widening access', async (t) => {
-  const advice = {
-    summary: 'No money activity was recorded.',
-    recommendation: 'Add expenses as they happen.',
-  };
-  const f = await fixture(t, { intent: advice });
-  const body = { ...input, question: 'report', reportArea: 'money' };
-  assert.equal((await f.call(body)).status, 403);
+test('reports keep authorization boundaries and insert exact local facts without sending titles', async (t) => {
+  const f = await fixture(t, { intent: detailedAdvice, records: spending });
+  assert.equal((await f.call(reportBody)).status, 403);
+  assert.equal((await f.call({ ...reportBody, reportArea: undefined })).status, 400);
   assert.equal(
-    (await f.call({ ...body, question: 'How can I save more?' }, { token: 'b' })).status,
+    (await f.call({ ...reportBody, question: 'How can I save more?' }, { token: 'b' })).status,
     400
   );
   assert.equal(f.requests.length, 0);
-  const response = await f.call(body, { token: 'b' });
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { language: 'en', ...advice, engine: 'gemini' });
-  assert.deepEqual(f.requests[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'LOW' });
-  const sent = JSON.parse(f.requests[0].body.contents[0].parts[0].text);
-  assert.deepEqual(sent, {
-    language: 'en',
-    signals: {
-      hasRecentExpenses: false,
-      hasRarelyUsedSubscriptions: false,
-      hasActiveBudget: false,
-      hasActivity: false,
-    },
-  });
-  assert.doesNotMatch(JSON.stringify(f.requests[0].body), /Private task|private-email|2026-11-01/);
-});
-
-test('detailed report reviews return ordered explanations and reject provider-supplied chart numbers', async (t) => {
-  const advice = {
-    summary: 'Review the selected period.',
-    recommendation: 'Start with one open task.',
-    steps: [
-      { title: 'Check what is due', explanation: 'Review tasks due in the selected dates.' },
-      { title: 'Make a short plan', explanation: 'Decide which open task to tackle first.' },
-    ],
-  };
-  const f = await fixture(t, { intent: advice });
-  const body = { ...input, question: 'report', reportArea: 'tasks', reportFormat: 'detailed' };
-  assert.equal((await f.call({ ...body, reportArea: undefined })).status, 400);
-  assert.equal((await f.call(body, { token: 'b' })).status, 403);
-  assert.equal(f.requests.length, 0);
-  const response = await f.call(body);
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { language: 'en', ...advice, engine: 'gemini' });
-  assert.doesNotMatch(JSON.stringify(f.requests[0].body), /Private task|private-email/);
-  for (const intent of [
-    { ...advice, chart: [100, 40] },
-    { ...advice, steps: [] },
-  ]) {
-    const invalid = await fixture(t, { intent });
-    const rejected = await invalid.call(body);
-    assert.equal(rejected.status, 503);
-    assert.equal((await rejected.json()).code, 'invalid_response');
-  }
-});
-
-test('opt-in report analysis attaches exact prices and dates from the authorized period', async (t) => {
-  const coffee = {
-    title: 'Coffee',
-    category: 'Food & drinks',
-    type: 'expense',
-    currency: 'USD',
-    note: 'Private purchase note',
-  };
-  const records = {
-    ...data,
-    entries: [
-      { ...coffee, date: '2026-10-02', amount: 0.5 },
-      { ...coffee, date: '2026-10-03', amount: 50 },
-      { ...coffee, date: '2026-10-03', amount: 90000, currency: 'LBP', exchange_rate: 90000 },
-      { ...coffee, date: '2026-10-04', amount: 0.01, title: 'After selected dates' },
-      {
-        ...coffee,
-        date: '2026-10-03',
-        amount: 500,
-        title: 'Reversed purchase',
-        voided_on: '2026-10-03',
-      },
-    ],
-  };
-  const body = {
-    ...input,
-    question: 'report',
-    reportArea: 'money',
-    reportFormat: 'analysis',
-    start: '2026-10-02',
-    end: '2026-10-03',
-  };
-  const step = {
-    evidenceId: 'price-1',
-    title: 'Compare similar purchases',
-    explanation: 'Check what each purchase included before choosing the lower-cost option.',
-  };
-  const intent = {
-    steps: [step],
-    recommendation: 'If you enjoyed the cheaper option, try it again next time.',
-  };
-  const f = await fixture(t, { intent, records });
-  assert.equal((await f.call(body)).status, 403);
-  const response = await f.call(body, { token: 'b' });
+  const response = await f.call(reportBody, { token: 'b' });
   assert.equal(response.status, 200);
   const reply = await response.json();
-  assert.match(
-    reply.steps[0].evidence,
-    /Coffee.*2 purchases totaling \$50\.50.*\$0\.50 on 2026-10-02.*\$50\.00 on 2026-10-03/
-  );
-  assert.equal(reply.recommendation, intent.recommendation);
-  const request = JSON.parse(f.requests[0].body.contents[0].parts[0].text);
-  assert.deepEqual(request.period, { start: body.start, end: body.end });
-  assert.match(request.evidence.find((row) => row.id === 'totals').detail, /spending \$51\.50/);
-  assert.doesNotMatch(
-    JSON.stringify(request),
-    /Reversed purchase|After selected dates|Private purchase note|Private task|private-email/
-  );
-  for (const badStep of [
-    { ...step, evidenceId: 'missing' },
-    { ...step, explanation: 'You can buy this for $0.10.' },
+  assert.equal(reply.engine, 'gemini');
+  assert.match(reply.story, /\$51\.50/);
+  assert.equal(reply.insights[0].text, 'Private Cafe');
+  assert.equal(reply.insights[0].target, 'spending');
+  assert.equal(reply.insights[0].check, 'Compare the total on Friday.');
+  assert.deepEqual(f.requests[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'MEDIUM' });
+  const sent = payload(f.requests[0]);
+  const merchant = sent.facts.find((fact) => fact.text === 'Most repeated merchant or title name');
+  assert.deepEqual(Object.keys(merchant), ['id', 'text']);
+  assert.doesNotMatch(JSON.stringify(sent), /Private|Reversed|Beyond selected|private-email/);
+});
+
+test('invalid digits, unknown placeholders and extra instructions retry once and fall back to the full plain report', async (t) => {
+  for (const change of [
+    { story: 'المصروف ٥٠ دولار.' },
+    { story: 'Spending was {f999}.' },
+    { story: 'It will cost 500.' },
+    { draft: { type: 'task' } },
+    { move: 'x'.repeat(501) },
   ]) {
-    const invalid = await fixture(t, { intent: { ...intent, steps: [badStep] }, records });
-    const rejected = await invalid.call(body, { token: 'b' });
-    assert.equal(rejected.status, 503);
-    assert.equal((await rejected.json()).code, 'invalid_response');
+    const f = await fixture(t, {
+      records: spending,
+      intent: (request) => ({ ...detailedAdvice(request), ...change }),
+    });
+    const response = await f.call(reportBody, { token: 'b' });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.engine, 'local');
+    assert.match(result.story, /\$51\.50/);
+    assert.deepEqual(result.insights, []);
+    assert.equal(result.draft, undefined);
+    assert.equal(f.requests.length, 2);
+    assert.equal(f.reservations.length, 1);
   }
 });
 
-test('task analysis grounds suggestions in dates and estimates without sending task titles', async (t) => {
-  const records = {
-    ...data,
-    tasks: [
-      { title: 'Private project', due: '2026-10-02', category: 'Work', estimate_minutes: 40 },
-      { title: 'Private appointment', due: '2026-10-02', category: 'Personal' },
-      { title: 'Excluded task', due: '2026-10-03' },
-    ],
-  };
-  const intent = {
-    steps: [
-      {
-        evidenceId: 'due-date',
-        title: 'Spread out the workload',
-        explanation: 'Check which tasks can move to a lighter day.',
-      },
-    ],
-    recommendation: 'Estimate the open tasks before moving them.',
-  };
-  const f = await fixture(t, { intent, records });
-  const response = await f.call({
-    ...input,
-    question: 'report',
-    reportArea: 'tasks',
-    reportFormat: 'analysis',
-    start: '2026-10-02',
-    end: '2026-10-02',
-  });
-  assert.equal(response.status, 200);
-  assert.match((await response.json()).steps[0].evidence, /2026-10-02 has 2 tasks/);
-  const payload = f.requests[0].body.contents[0].parts[0].text;
-  assert.match(payload, /estimates total 40 minutes/);
-  assert.doesNotMatch(payload, /Private project|Private appointment|Excluded task|2026-10-03/);
-});
-
-test('report analysis keeps supported Arabic numbers and drops unsupported sentences before returning them', async (t) => {
-  const records = {
-    ...data,
-    entries: [
-      {
-        title: 'Market',
-        category: 'Groceries',
-        type: 'expense',
-        amount: 50,
-        currency: 'USD',
-        date: '2026-10-02',
-      },
-    ],
-  };
-  const intent = {
-    summary: 'المصروف ٥٠ دولار. وفّرت ٧٧٧ دولار.',
-    steps: [
-      {
-        evidenceId: 'totals',
-        title: 'شو صار',
-        explanation: 'المصروف ٥٠ دولار. المصروف ٩٩٩ دولار.',
-      },
-    ],
-    recommendation: 'راجع المصروف هالأسبوع. رح تربح ٧٣٠ دولار.',
-  };
-  const f = await fixture(t, { intent, records });
-  const response = await f.call(
-    {
-      ...input,
-      language: 'ar',
-      question: 'report',
-      reportArea: 'money',
-      reportFormat: 'analysis',
-      start: '2026-10-02',
-      end: '2026-10-02',
+test('corrected Arabic response renders localized placeholders after the retry', async (t) => {
+  let attempt = 0;
+  const f = await fixture(t, {
+    records: spending,
+    intent: (request) => {
+      const advice = detailedAdvice(request, 'ar');
+      return ++attempt === 1 ? { ...advice, story: 'المصروف ٥٠ دولار.' } : advice;
     },
-    { token: 'b' }
-  );
+  });
+  const response = await f.call({ ...reportBody, language: 'ar' }, { token: 'b' });
   assert.equal(response.status, 200);
-  const report = await response.json();
-  assert.equal(report.summary, 'المصروف ٥٠ دولار.');
-  assert.equal(report.steps[0].explanation, 'المصروف ٥٠ دولار.');
-  assert.equal(report.recommendation, 'راجع المصروف هالأسبوع.');
+  const reply = await response.json();
+  assert.equal(reply.engine, 'gemini');
+  const money = payload(f.requests[0]).facts.find(
+    (fact) => fact.text === 'Spending recorded in this period'
+  );
+  assert.equal(reply.story, 'المصروف كان ' + money.display + '.');
+  assert.match(
+    f.requests[1].body.systemInstruction.parts[0].text,
+    /previous response did not validate/
+  );
+  assert.equal(f.reservations.length, 1);
 });
 
 test('report summaries try Flash-Lite once during default model overload', async (t) => {
-  const advice = {
-    summary: 'Review your report.',
-    recommendation: 'Pick a next task.',
-    steps: [
-      { title: 'Check due dates', explanation: 'Open the tasks due in this period.' },
-      { title: 'Decide what to start', explanation: 'Choose the task that needs attention first.' },
-    ],
-  };
-  const body = { ...input, question: 'report', reportArea: 'tasks', reportFormat: 'detailed' };
   let attempt = 0;
+  let fixtureRequest;
   const f = await fixture(t, {
-    fetchOverride: () => {
+    records: spending,
+    fetchOverride: (_url, options) => {
       if (++attempt === 1) return new Response('Temporary overload', { status: 503 });
+      fixtureRequest = { body: JSON.parse(options.body) };
       return Response.json({
         candidates: [
-          { finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(advice) }] } },
+          {
+            finishReason: 'STOP',
+            content: { parts: [{ text: JSON.stringify(detailedAdvice(fixtureRequest)) }] },
+          },
         ],
       });
     },
   });
-  const response = await f.call(body);
+  const response = await f.call(reportBody, { token: 'b' });
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).summary, advice.summary);
+  assert.equal((await response.json()).engine, 'gemini');
   assert.equal(f.requests.length, 2);
   assert.match(f.requests[0].url, /gemini-3\.8-flash:generateContent$/);
   assert.match(f.requests[1].url, /gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(f.requests[0].signal, f.requests[1].signal);
+  assert.equal(f.requests[1].body.generationConfig.thinkingConfig, undefined);
   assert.deepEqual(f.requests[0].body.contents, f.requests[1].body.contents);
-  assert.deepEqual(
-    f.requests[0].body.generationConfig.responseJsonSchema,
-    f.requests[1].body.generationConfig.responseJsonSchema
-  );
   assert.equal(f.reservations.length, 1);
   const unavailable = await fixture(t, { providerStatus: 503 });
-  const failed = await unavailable.call(body);
+  const failed = await unavailable.call(reportBody, { token: 'b' });
   assert.equal(failed.status, 503);
   assert.equal((await failed.json()).code, 'provider_busy');
   assert.equal(unavailable.requests.length, 2);
   assert.equal(unavailable.reservations.length, 1);
-  const short = { ...body, reportFormat: 'short' };
   const scheduled = await fixture(t, {
     fetchOverride: () => new Response('Busy', { status: 503, headers: { 'Retry-After': '30' } }),
   });
-  assert.equal((await scheduled.call(short)).status, 503);
+  assert.equal((await scheduled.call()).status, 503);
   assert.equal(scheduled.requests.length, 1);
   const quota = await fixture(t, { providerStatus: 429 });
-  assert.equal((await quota.call(short)).status, 503);
+  assert.equal((await quota.call()).status, 503);
   assert.equal(quota.requests.length, 1);
 });

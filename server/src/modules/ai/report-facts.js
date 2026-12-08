@@ -101,6 +101,16 @@ function addMoneyFacts(out, data, user, range, current, currency) {
     : [];
   const purchases = rows.filter((row) => row.type === 'expense');
   const income = rows.filter((row) => row.type === 'income');
+  if (!income.length && end < current) {
+    const next = addDays(end, 1);
+    if (next.endsWith('-01') && entries.some((row) => row.type === 'income' && row.date === next))
+      out.date(
+        'income-boundary',
+        'Income recorded immediately after the period. Check the actual receipt date without assuming what month it was for.',
+        next,
+        'money'
+      );
+  }
   const money = (key, text, value, target = 'money') =>
     out.money(key, text, value, target, currency);
   for (const [kind, label, matching] of [
@@ -356,6 +366,21 @@ function addTaskFacts(out, data, range, current, planDay) {
       !task.completed && task.due && (planDay ? task.due <= planDay : inRange(task.due, start, end))
   );
   const overdue = open.filter((task) => task.due < current);
+  const estimates = open.filter((task) => Number(task.estimate_minutes) > 0);
+  if (estimates.length) {
+    out.count(
+      'estimated-minutes',
+      'Combined estimated minutes of open tasks with estimates',
+      estimates.reduce((total, task) => total + Number(task.estimate_minutes), 0),
+      'tasks'
+    );
+    out.count(
+      'missing-estimates',
+      'Number of open tasks without a time estimate',
+      open.length - estimates.length,
+      'tasks'
+    );
+  }
   out.count('completed', 'Tasks completed in the selected period', completed.length, 'tasks');
   out.count(
     'open',
