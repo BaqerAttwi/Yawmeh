@@ -138,6 +138,14 @@ export function ContactPage({ language, topic, setTopic }) {
             <a className="primary" href="#project" onClick={() => setTopic('project')}>
               {t('Start a project', 'بلّش مشروع')} <ArrowUpRight size={16} aria-hidden="true" />
             </a>
+            <a
+              className="secondary"
+              href="https://baqerattwi.github.io/Portfolio/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('See my portfolio', 'شوف أعمالي')} <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
           </div>
         </article>
       </div>
