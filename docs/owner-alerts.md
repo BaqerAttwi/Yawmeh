@@ -29,7 +29,7 @@
 
 4. Back up the database and apply `npm run db:init` as part of your next deployment. After restarting `daywell`, open **Settings → Owner alerts → Send test alert**. Confirm **Sent**, then check that the message arrives. In the received message, open **Show original** and check the SPF, DKIM and DMARC results and the domains they apply to.
 
-Yawmeh sends up to 20 alert emails per Beirut day, then one overflow notice. Identical problems are throttled for an hour. The service and backup timer share the persistent alert claims under `/opt/daywell/backups/.alerts`. The test button uses the same daily cap. If SMTP is unavailable, use the service journal and the external monitor below.
+Per Beirut day, Yawmeh sends up to 20 critical alerts and five browser reports, with one overflow notice for each budget. The optional daily summary is separate. Identical problems are throttled for an hour. The service and backup timer share the persistent alert claims under `/opt/daywell/backups/.alerts`. The test button uses the same daily cap. If SMTP is unavailable, use the service journal and the external monitor below.
 
 ## Add an outside monitor
 

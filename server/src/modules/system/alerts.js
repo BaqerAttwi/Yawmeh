@@ -175,13 +175,19 @@ export function createAlerts({
 } = {}) {
   const report = (kind, code, route) => log(`[alert] kind=${kind} code=${code} route=${route}`);
 
-  async function deliver(message, time) {
-    const budget = await spool.budget(time);
+  async function deliver(message, time, kind) {
+    const budget = kind ? await spool.budget(time, kind) : 'send';
     if (budget === 'limited') return { status: 'limited' };
     try {
       const sent = await send(
         env.ALERT_EMAIL?.trim() || env.OWNER_EMAIL?.trim() || OWNER_EMAIL,
-        budget === 'overflow' ? overflow : message,
+        budget === 'overflow'
+          ? {
+              ...overflow,
+              subject:
+                overflow.subject + (kind === 'client_error' ? ' (browser reports)' : ' (critical)'),
+            }
+          : message,
         env
       );
       if (!sent) return { status: 'smtp_rejected' };
@@ -234,7 +240,7 @@ export function createAlerts({
         (event.kind !== 'test' && !(await spool.fallback(event.fingerprint, time)))
       )
         return { status: 'throttled' };
-      const result = await deliver(alertMessage(event, record), time);
+      const result = await deliver(alertMessage(event, record), time, event.kind);
       if (result.status !== 'sent' && result.status !== 'limited')
         report(event.kind, result.status, event.route);
       return result;

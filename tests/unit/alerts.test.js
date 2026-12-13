@@ -5,6 +5,36 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAlerts } from '../../server/src/modules/system/alerts.js';
 import { alertSpool } from '../../server/src/modules/system/alert-spool.js';
+import {
+  clientErrorMessages,
+  clientErrorComponents,
+  clientErrorRoutes,
+} from '../../shared/client-error-report.js';
+
+test('100 browser fingerprints cannot consume the database alert budget', async (t) => {
+  const f = await fixture(t);
+  const alerts = f.create();
+  const fingerprints = clientErrorMessages.flatMap((message) =>
+    clientErrorComponents.flatMap((component) =>
+      clientErrorRoutes.map((route) => ({
+        kind: 'client_error',
+        code: `${message} / ${component}`,
+        route,
+      }))
+    )
+  );
+  for (const event of fingerprints.slice(0, 100))
+    for (let i = 0; i < 5; i++) await alerts.alertOwner(event);
+  assert.equal(f.messages.filter(({ text }) => text.includes('same browser error')).length, 5);
+  assert.equal(
+    f.messages.filter(({ subject }) => subject.includes('limit reached (browser reports)')).length,
+    1
+  );
+  assert.equal(
+    (await alerts.alertOwner({ kind: 'database', code: 'ECONNREFUSED', route: '/health' })).status,
+    'sent'
+  );
+});
 import { dailyAlertJob } from '../../server/src/modules/system/alert-jobs.js';
 import { reportAIAlert } from '../../server/src/modules/system/alerts.js';
 

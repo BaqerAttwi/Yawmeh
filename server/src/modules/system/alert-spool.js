@@ -23,10 +23,13 @@ export function alertSpool(dir = root) {
     }
   }
   return {
-    async budget(time) {
+    async budget(time, kind) {
       const day = today('Asia/Beirut', new Date(time));
-      for (let slot = 1; slot <= 20; slot++) if (await claim(`quota-${day}-${slot}`)) return 'send';
-      return (await claim(`quota-${day}-overflow`)) ? 'overflow' : 'limited';
+      const browser = kind === 'client_error';
+      const prefix = browser ? `quota-browser-${day}` : `quota-${day}`;
+      for (let slot = 1; slot <= (browser ? 5 : 20); slot++)
+        if (await claim(`${prefix}-${slot}`)) return 'send';
+      return (await claim(`${prefix}-overflow`)) ? 'overflow' : 'limited';
     },
     daily: (time, job = 'email') => claim(`summary-${job}-${today('Asia/Beirut', new Date(time))}`),
     async fallback(fingerprint, time) {
