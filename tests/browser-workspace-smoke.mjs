@@ -151,8 +151,7 @@ try {
     engine === 'webkit'
       ? await webkit.launch()
       : await chromium.launch(engine ? { channel: engine } : {});
-  const widths = process.env.SMOKE_WIDTHS?.split(',').map(Number) || [360, 390, 768, 1280];
-  for (const width of widths) {
+  for (const width of [360, 390, 768, 1280]) {
     for (const language of ['en', 'ar']) {
       for (const colorScheme of ['light', 'dark']) {
         // Each profile gets fresh in-memory limits while exercising the real middleware.

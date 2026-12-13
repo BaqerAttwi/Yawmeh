@@ -9,7 +9,6 @@ import { CardTitle, Field, HelpNote } from '../../components/ui.jsx';
 import { LaunchSettings } from './LaunchSettings.jsx';
 import { AccountTrust } from './AccountTrust.jsx';
 import { SetupStatus } from './SetupStatus.jsx';
-import { PlanCard } from '../plans/Plans.jsx';
 import React from 'react';
 import { Settings, Mail, Check, LogOut, Users, Compass } from 'lucide-react';
 import { schemas } from '../../../../shared/validation.js';
@@ -37,7 +36,6 @@ export function SettingsView({
           <Settings size={18} aria-hidden="true" />
           Preferences
         </h2>
-        <PlanCard language={language} current={current} />
         {can('money') && (
           <Currencies language={language} settings={data.settings} change={change} busy={busy} />
         )}

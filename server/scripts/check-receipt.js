@@ -40,7 +40,7 @@ export async function checkReceipt({ env = process.env, fetchAI = fetch } = {}) 
     // Exercise the production scanner on loopback with a synthetic account and no database.
     const app = express();
     app.use((req, _res, next) => {
-      req.user = { id: 0, role: 'admin', permissions: ['money'] };
+      req.user = { id: 0, role: 'user', permissions: ['money'] };
       next();
     });
     mountReceiptScan(app, {

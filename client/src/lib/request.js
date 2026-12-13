@@ -4,13 +4,6 @@ const arabicErrors = {
   'This record already exists.': 'هالسجل موجود من قبل.',
 };
 
-export const planRequiredEvent = 'yawmeh:plan-required';
-export function signalPlanRequired(status, code) {
-  if (status !== 402 || code !== 'plan_required') return false;
-  globalThis.window?.dispatchEvent(new Event(planRequiredEvent));
-  return true;
-}
-
 export async function request(path, method = 'GET', body, { timeoutMs = 20000, signal } = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -33,7 +26,6 @@ export async function request(path, method = 'GET', body, { timeoutMs = 20000, s
       throw new Error('The server is unavailable. Please try again shortly.');
     }
     if (!response.ok) {
-      signalPlanRequired(response.status, result.code);
       const message = result.error || 'Request failed.';
       const error = new Error(
         globalThis.document?.documentElement?.lang === 'ar' && Object.hasOwn(arabicErrors, message)

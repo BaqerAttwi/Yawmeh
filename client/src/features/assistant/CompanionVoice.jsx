@@ -3,8 +3,6 @@ import { replyLocale, selectDeviceVoice } from '../../../../shared/companion-voi
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Volume2, VolumeX, Square, SlidersHorizontal } from 'lucide-react';
-import { ProBadge, usePlan } from '../plans/Plans.jsx';
-import { companionStatusMessage } from '../../../../shared/companion-status.js';
 
 // Mounted only while chat is open: closing or signing out stops audio playback.
 export function CompanionVoice({
@@ -19,8 +17,6 @@ export function CompanionVoice({
   compact,
   settingsHost,
 }) {
-  const { proRequired, guardAI, capability } = usePlan();
-  const denied = proRequired || capability?.reason === 'assistant_disabled';
   const answer = response?.answer;
   const ar = language === 'ar',
     t = (en, arabic) => (ar ? arabic : en);
@@ -90,7 +86,7 @@ export function CompanionVoice({
     stopSpeech();
   }, [language]);
   useEffect(() => {
-    if (denied || mode !== 'live') return;
+    if (mode !== 'live') return;
     const controller = new AbortController();
     fetch('/api/companion/voice', { credentials: 'same-origin', signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -99,7 +95,7 @@ export function CompanionVoice({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [mode, denied]);
+  }, [mode]);
   useEffect(() => () => player.current?.stop(), []);
   function stopSpeech() {
     clearTimeout(speechTimer.current);
@@ -180,7 +176,6 @@ export function CompanionVoice({
     }
   }
   function speak(value, previewLanguage) {
-    if (denied) return;
     stopSpeech();
     if (!value) return;
     if (source !== 'natural' || !naturalAvailable) {
@@ -194,11 +189,7 @@ export function CompanionVoice({
           setPreparing(state === 'preparing');
           setSpeaking(state === 'speaking');
         },
-        onError: ({ played, blocked, code }) => {
-          if (code === 'assistant_disabled') {
-            setStatus(companionStatusMessage(code, language));
-            return;
-          }
+        onError: ({ played, blocked }) => {
           if (blocked) {
             setStatus('Playback was blocked. Tap a preview or Read last reply to play.');
             return;
@@ -249,16 +240,6 @@ export function CompanionVoice({
       player.current?.stop();
     };
   }, []);
-  if (denied) {
-    const control = proRequired ? (
-      <button type="button" className="secondary" onClick={guardAI}>
-        {t('Read replies aloud', 'قراءة الردود بصوت')} <ProBadge />
-      </button>
-    ) : (
-      <p>{companionStatusMessage('assistant_disabled', language)}</p>
-    );
-    return settingsHost ? createPortal(control, settingsHost) : control;
-  }
   if (compact && !enabled && !settingsHost) return null;
   const controls = (
     <div className="companion-voice-bar">

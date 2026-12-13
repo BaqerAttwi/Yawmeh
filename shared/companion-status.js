@@ -27,11 +27,6 @@ export function companionStatusMessage(code, language = 'en', allowance) {
     if (Object.hasOwn(limits, allowance.scope)) return limits[allowance.scope][ar ? 1 : 0];
   }
   const messages = {
-    plan_required: ['AI is part of Yawmeh Pro.', 'الذكاء الاصطناعي من ضمن يومِه Pro.'],
-    assistant_disabled: [
-      'The owner turned off AI for your account.',
-      'صاحب التطبيق طفّى الذكاء الاصطناعي لحسابك.',
-    ],
     provider_request: [
       'The AI provider rejected the request format or model settings. Ask the administrator to check the AI connection.',
       'خدمة الذكاء الاصطناعي رفضت صيغة الطلب أو إعدادات النموذج. اطلب من المسؤول يراجع الاتصال.',

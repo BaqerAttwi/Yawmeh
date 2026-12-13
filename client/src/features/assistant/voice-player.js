@@ -1,5 +1,3 @@
-import { signalPlanRequired } from '../../lib/request.js';
-
 // Each player owns its requests, audio elements, and temporary object URLs.
 export function speechChunks(text, limit = 2800) {
   const chunks = [];
@@ -72,15 +70,6 @@ export function createVoicePlayer({
           body: JSON.stringify({ ...options, text: chunk }),
           signal: controller.signal,
         });
-        if ([402, 403].includes(response.status)) {
-          const error = await response.json().catch(() => ({}));
-          if (signalPlanRequired(response.status, error.code)) {
-            stop();
-            return;
-          }
-          if (error.code === 'assistant_disabled')
-            throw Object.assign(new Error('service'), { code: error.code });
-        }
         if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/'))
           throw new Error('service');
         const blob = await response.blob();
@@ -115,11 +104,7 @@ export function createVoicePlayer({
       controller = null;
       settle = null;
       onState('idle');
-      onError({
-        played,
-        blocked: error.name === 'NotAllowedError',
-        ...(error.code && { code: error.code }),
-      });
+      onError({ played, blocked: error.name === 'NotAllowedError' });
     }
   }
   return { play, stop };

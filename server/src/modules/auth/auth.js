@@ -24,8 +24,6 @@ import {
 } from '../system/launch-settings.js';
 import { companionAILimits } from '../ai/companion.js';
 import { launchAIStatus } from '../ai/companion-usage.js';
-import { activateSignupTrial } from './plan-trials.js';
-import { plansEnabled } from '../ai/plan-access.js';
 
 const email = z
   .string()
@@ -70,8 +68,6 @@ const publicUser = (u) => ({
   active: accountEnabled(u),
   has_google: !!u.google_sub,
   payment_status: u.payment_status || 'unpaid',
-  plan_expires_at: accessExpiry(u.plan_expires_at) || u.plan_expires_at || null,
-  plans_enabled: plansEnabled(),
   access_expires_at: accessExpiry(u.access_expires_at),
   email_verified: u.email_verified !== false && u.email_verified !== 0,
   permissions:
@@ -90,7 +86,7 @@ function readToken(req) {
   return /^[a-f0-9]{64}$/.test(raw || '') ? raw : null;
 }
 
-export function mysqlAuthStore(db = pool, env = process.env) {
+export function mysqlAuthStore(db = pool) {
   return {
     launchSettings: async () => {
       const settings = await readLaunchSettings(db);
@@ -141,7 +137,6 @@ export function mysqlAuthStore(db = pool, env = process.env) {
           'SELECT active,email_verified,access_expires_at FROM users WHERE id=?',
           [token.user_id]
         );
-        if (accountEnabled(user)) await activateSignupTrial(cx, token.user_id, env);
         await cx.query('DELETE FROM signup_verifications WHERE user_id=?', [token.user_id]);
         await cx.commit();
         return { active: accountEnabled(user) };
@@ -248,7 +243,7 @@ export function mysqlAuthStore(db = pool, env = process.env) {
     },
     async list() {
       const [rows] = await db.query(
-        'SELECT id,name,email,role,permissions,active,payment_status,plan_expires_at,access_expires_at,email_verified FROM users ORDER BY id'
+        'SELECT id,name,email,role,permissions,active,payment_status,access_expires_at,email_verified FROM users ORDER BY id'
       );
       return rows;
     },
@@ -365,8 +360,6 @@ export function mysqlAuthStore(db = pool, env = process.env) {
             value.password_hash,
             id,
           ]);
-        if (result.affectedRows && value.active && !previous?.active && previous?.email_verified)
-          await activateSignupTrial(dbx, id, env);
         if (result.affectedRows) await dbx.query('DELETE FROM sessions WHERE user_id=?', [id]);
         if (result.affectedRows)
           await dbx.query('DELETE FROM password_resets WHERE user_id=?', [id]);

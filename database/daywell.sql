@@ -35,8 +35,6 @@ CREATE TABLE IF NOT EXISTS `users` (
  `permissions` JSON NOT NULL,
  `active` BOOLEAN NOT NULL DEFAULT FALSE,
  `payment_status` ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid',
- `plan_expires_at` DATETIME NULL,
- `plan_trial_eligible` BOOLEAN NOT NULL DEFAULT FALSE,
  `access_expires_at` DATETIME NULL,
  `google_sub` VARCHAR(255) NULL UNIQUE,
  `email_verified` BOOLEAN NOT NULL DEFAULT TRUE,
@@ -213,24 +211,6 @@ CREATE TABLE IF NOT EXISTS `reminder_log` (
 CREATE TABLE IF NOT EXISTS `companion_usage` (
  `scope` VARCHAR(100) PRIMARY KEY,
  `requests` INT UNSIGNED NOT NULL DEFAULT 0
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS `payment_requests` (
- `id` INT AUTO_INCREMENT PRIMARY KEY,
- `user_id` INT NOT NULL,
- `plan_length` ENUM('month','year') NOT NULL,
- `method` ENUM('whish','omt','cash','other') NOT NULL,
- `amount_usd` DECIMAL(8,2) NOT NULL,
- `reference` VARCHAR(120) NOT NULL,
- `note` VARCHAR(500) NOT NULL DEFAULT '',
- `status` ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
- `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
- `handled_at` DATETIME NULL,
- `handled_by` INT NULL,
- INDEX `payment_user_history` (`user_id`, `id`),
- INDEX `payment_pending` (`status`, `id`),
- FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
- FOREIGN KEY (`handled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `companion_report_feedback` (

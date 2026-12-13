@@ -6,7 +6,6 @@ import {
   companionStatusMessage,
 } from '../../../../shared/companion-status.js';
 import { receiptScanCategories } from '../../../../shared/expense-splits.js';
-import { ProBadge, usePlan } from '../plans/Plans.jsx';
 
 async function jpegData(file) {
   if (file.size > 25 * 1024 * 1024 || file.type === 'image/svg+xml') throw new Error('photo');
@@ -37,7 +36,6 @@ async function jpegData(file) {
 }
 
 export function ReceiptScan({ available, busy, language, categories, onReview }) {
-  const { proRequired, guardAI } = usePlan();
   const ar = language === 'ar',
     t = (en, arabic) => (ar ? arabic : en);
   const camera = useRef(),
@@ -67,13 +65,12 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
       const result = await request(
         '/companion/receipt',
         'POST',
-        { image, categories: receiptScanCategories(categories), language: ar ? 'ar' : 'en' },
+        { image, categories: receiptScanCategories(categories) },
         { timeoutMs: companionRequestTimeoutMs, signal: controller.signal }
       );
       if (!controller.signal.aborted) onReview(result);
     } catch (failure) {
       if (controller.signal.aborted) return;
-      if (failure.code === 'plan_required') return;
       setError(
         failure.message === 'photo' || failure.code === 'invalid_image'
           ? t('Choose a readable photo under 25 MB.', 'اختار صورة واضحة حجمها أقل من ٢٥ ميغابايت.')
@@ -128,21 +125,19 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
       <div className="button-row">
         <button
           type="button"
-          disabled={(!available && !proRequired) || busy || scanning}
-          onClick={() => guardAI() && camera.current?.click()}
+          disabled={!available || busy || scanning}
+          onClick={() => camera.current?.click()}
         >
           <Camera size={15} />
           {t('Snap a receipt', 'صوّر الإيصال')}
-          <ProBadge />
         </button>
         <button
           type="button"
-          disabled={(!available && !proRequired) || busy || scanning}
-          onClick={() => guardAI() && gallery.current?.click()}
+          disabled={!available || busy || scanning}
+          onClick={() => gallery.current?.click()}
         >
           <Image size={15} />
           {t('Choose photo', 'اختار صورة')}
-          <ProBadge />
         </button>
       </div>
       <input
@@ -161,6 +156,24 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
 }
 
 export function WorkspaceReceiptScan(props) {
-  const { capability } = usePlan();
-  return <ReceiptScan {...props} available={Boolean(capability?.available)} />;
+  const [available, setAvailable] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/companion/ai', { credentials: 'same-origin', signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => {
+        if (!controller.signal.aborted) setAvailable(Boolean(result?.available));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailable(false);
+      });
+    return () => controller.abort();
+  }, []);
+  if (available === null)
+    return (
+      <p role="status">
+        {props.language === 'ar' ? 'عم نتحقّق من اتصال المسح…' : 'Checking receipt scanning…'}
+      </p>
+    );
+  return <ReceiptScan {...props} available={available} />;
 }

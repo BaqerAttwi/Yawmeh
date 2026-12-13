@@ -10,7 +10,6 @@ import { APP_ACCESS } from '../../shared/access.js';
 import { receiptSplitsSQL } from '../src/database/receipt-splits.js';
 import { launchSettingsSQL } from '../src/modules/system/launch-settings.js';
 import { migrateContactMessages } from '../src/modules/system/contact.js';
-import { paymentRequestsSQL } from '../src/modules/system/plan-payments.js';
 export async function migrate() {
   await pool.query(launchSettingsSQL);
   await pool.query(companionUsageSQL);
@@ -59,7 +58,6 @@ export async function migrate() {
   await pool.query(resetTableSQL);
   await migrateSignup(pool);
   await migrateOwner(pool);
-  await pool.query(paymentRequestsSQL);
   const [[existingAdmin]] = await pool.query(
     "SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1"
   );

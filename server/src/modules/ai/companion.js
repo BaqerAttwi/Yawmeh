@@ -13,12 +13,7 @@ import { companionStatusMessage } from '../../../../shared/companion-status.js';
 import { mountReceiptScan } from './receipt.js';
 
 import { collectReportFacts } from './report-facts.js';
-import {
-  defaultReportModel,
-  generateReportNarrative,
-  plainReportNarrative,
-} from './report-narrative.js';
-import { aiPlanFor, plansEnabled, requireAIPlan } from './plan-access.js';
+import { defaultReportModel, generateReportNarrative } from './report-narrative.js';
 
 export function companionAIReason(env) {
   if (env.COMPANION_AI_ENABLED !== 'true') return 'disabled';
@@ -78,27 +73,18 @@ export function mountCompanionAI(
     hasAccess(req.user, 'money') || hasAccess(req.user, 'tasks')
       ? next()
       : res.status(403).json({ error: 'Companion access is required.' });
-  app.get(
-    '/api/companion/ai',
-    (req, res, next) => (plansEnabled(env) ? next() : permitted(req, res, next)),
-    (req, res) => {
-      const plan = aiPlanFor(req.user, env);
-      const details = { ...plan, limits: limits(env) };
-      if (!plan.aiAllowed) return res.json({ ...details, available: false, model: null });
-      try {
-        res.json({
-          ...details,
-          available:
-            (hasAccess(req.user, 'money') || hasAccess(req.user, 'tasks')) &&
-            companionAIAvailable(env),
-          reason: companionAIReason(env),
-          model: companionAIModel(env),
-        });
-      } catch {
-        res.json({ ...details, available: false, reason: 'model_unavailable' });
-      }
+  app.get('/api/companion/ai', permitted, (req, res) => {
+    try {
+      res.json({
+        available: companionAIAvailable(env),
+        reason: companionAIReason(env),
+        model: companionAIModel(env),
+        limits: limits(env),
+      });
+    } catch {
+      res.json({ available: false, reason: 'model_unavailable', limits: limits(env) });
     }
-  );
+  });
   const feedbackLimiter = rateLimit({
     windowMs: 60000,
     limit: 30,
@@ -171,17 +157,47 @@ export function mountCompanionAI(
     };
     next();
   }
-  function reportContext(input, report, data, reportUser, current) {
-    const selected = { start: input.start, end: input.end };
-    const reply = report.area
-      ? { language: input.language }
-      : presentReply(
-          localCompanion(data, reportUser, report.command, current, selected),
-          input.language
-        );
-    return {
-      reply,
-      ...collectReportFacts(
+  app.post('/api/companion/chat', permitted, requireReport, limiter, async (req, res) => {
+    const { input, report, reportUser } = res.locals.companionReport;
+    if (!companionAIAvailable(env)) {
+      const code = companionAIReason(env);
+      return res.status(503).json({ code, error: companionStatusMessage(code, input.language) });
+    }
+    const current = today(env.TIMEZONE || 'Asia/Beirut');
+    const started = Date.now(),
+      timeoutMs = companionAITimeout(env);
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), timeoutMs);
+    const cancel = () => controller.abort();
+    req.on('aborted', cancel);
+    res.on('close', cancel);
+    let phase = 'request',
+      providerStatus,
+      model;
+    try {
+      model = companionAIModel(env);
+      phase = 'allowance';
+      const allowance = await usage.reserve(req.user.id, current, limits(env), 'chat');
+      if (allowance !== true)
+        return res.status(429).json({
+          code: 'allowance_reached',
+          allowance: allowance || undefined,
+          error: companionStatusMessage('allowance_reached', input.language, allowance),
+        });
+      if (res.destroyed) return;
+      if (controller.signal.aborted) throw new Error('timeout');
+      phase = 'records';
+      const data = await loadData(reportUser);
+      if (res.destroyed) return;
+      if (controller.signal.aborted) throw new Error('timeout');
+      const selected = { start: input.start, end: input.end };
+      const reply = report.area
+        ? { language: input.language }
+        : presentReply(
+            localCompanion(data, reportUser, report.command, current, selected),
+            input.language
+          );
+      const { facts, records } = collectReportFacts(
         report,
         data,
         reportUser,
@@ -189,148 +205,87 @@ export function mountCompanionAI(
         current,
         input.language,
         input.reportCurrency
-      ),
-    };
-  }
-  const allowReportAI = requireAIPlan(env, async (_req, res, reason) => {
-    const { input, report, reportUser } = res.locals.companionReport;
-    const current = today(env.TIMEZONE || 'Asia/Beirut');
-    const { reply, facts, records } = reportContext(
-      input,
-      report,
-      await loadData(reportUser),
-      reportUser,
-      current
-    );
-    res.json({
-      ...reply,
-      ...plainReportNarrative(input, report, facts, records),
-      engine: 'local',
-      ai: false,
-      reason,
-    });
-  });
-  app.post(
-    '/api/companion/chat',
-    permitted,
-    requireReport,
-    allowReportAI,
-    limiter,
-    async (req, res) => {
-      const { input, report, reportUser } = res.locals.companionReport;
-      if (!companionAIAvailable(env)) {
-        const code = companionAIReason(env);
-        return res.status(503).json({ code, error: companionStatusMessage(code, input.language) });
-      }
-      const current = today(env.TIMEZONE || 'Asia/Beirut');
-      const started = Date.now(),
-        timeoutMs = companionAITimeout(env);
-      const controller = new AbortController(),
-        timer = setTimeout(() => controller.abort(), timeoutMs);
-      const cancel = () => controller.abort();
-      req.on('aborted', cancel);
-      res.on('close', cancel);
-      let phase = 'request',
-        providerStatus,
-        model;
-      try {
-        model = companionAIModel(env);
-        phase = 'allowance';
-        const allowance = await usage.reserve(req.user.id, current, limits(env), 'chat');
-        if (allowance !== true)
-          return res.status(429).json({
-            code: 'allowance_reached',
-            allowance: allowance || undefined,
-            error: companionStatusMessage('allowance_reached', input.language, allowance),
-          });
-        if (res.destroyed) return;
-        if (controller.signal.aborted) throw new Error('timeout');
-        phase = 'records';
-        const data = await loadData(reportUser);
-        if (res.destroyed) return;
-        if (controller.signal.aborted) throw new Error('timeout');
-        const { reply, facts, records } = reportContext(input, report, data, reportUser, current);
-        phase = 'provider';
-        const narrative = await generateReportNarrative({
-          input,
-          report,
-          facts,
-          records,
-          model,
-          key: env.GEMINI_API_KEY,
-          signal: controller.signal,
-          fetchAI,
-          onResponse: (actualModel, status) => {
-            model = actualModel;
-            providerStatus = status;
-          },
-          onFallback: () => {
-            console.warn(
-              '[companion-ai]',
-              JSON.stringify({
-                code: 'invalid_response',
-                phase: 'response',
-                providerStatus,
-                model,
-                elapsedMs: Date.now() - started,
-                timeoutMs,
-              })
-            );
-          },
+      );
+      phase = 'provider';
+      const narrative = await generateReportNarrative({
+        input,
+        report,
+        facts,
+        records,
+        model,
+        key: env.GEMINI_API_KEY,
+        signal: controller.signal,
+        fetchAI,
+        onResponse: (actualModel, status) => {
+          model = actualModel;
+          providerStatus = status;
+        },
+        onFallback: () => {
+          console.warn(
+            '[companion-ai]',
+            JSON.stringify({
+              code: 'invalid_response',
+              phase: 'response',
+              providerStatus,
+              model,
+              elapsedMs: Date.now() - started,
+              timeoutMs,
+            })
+          );
+        },
+      });
+      if (!res.destroyed) {
+        const reportId = randomUUID();
+        res.json({
+          ...reply,
+          ...narrative,
+          reportId,
+          feedbackToken: feedbackSignature(env.GEMINI_API_KEY, req.user.id, reportId).toString(
+            'hex'
+          ),
+          summary: narrative.story,
+          recommendation: narrative.move || narrative.story,
+          steps: narrative.insights.map(({ title, text, factIds }) => ({
+            title,
+            explanation: text,
+            evidenceId: factIds[0],
+          })),
         });
-        if (!res.destroyed) {
-          const reportId = randomUUID();
-          res.json({
-            ...reply,
-            ...narrative,
-            reportId,
-            feedbackToken: feedbackSignature(env.GEMINI_API_KEY, req.user.id, reportId).toString(
-              'hex'
-            ),
-            summary: narrative.story,
-            recommendation: narrative.move || narrative.story,
-            steps: narrative.insights.map(({ title, text, factIds }) => ({
-              title,
-              explanation: text,
-              evidenceId: factIds[0],
-            })),
-          });
-        }
-      } catch (error) {
-        const code = controller.signal.aborted
-          ? 'timeout'
-          : phase === 'allowance'
-            ? 'usage_unavailable'
-            : phase === 'records'
-              ? 'records_unavailable'
-              : [
-                    'provider_quota',
-                    'provider_auth',
-                    'model_unavailable',
-                    'provider_request',
-                    'provider_busy',
-                    'unavailable',
-                  ].includes(error.message)
-                ? error.message
-                : 'unavailable';
-        console.warn(
-          '[companion-ai]',
-          JSON.stringify({
-            code,
-            phase,
-            providerStatus,
-            model,
-            elapsedMs: Date.now() - started,
-            timeoutMs,
-          })
-        );
-        if (!res.destroyed)
-          res.status(503).json({ code, error: companionStatusMessage(code, input.language) });
-      } finally {
-        clearTimeout(timer);
-        req.off('aborted', cancel);
-        res.off('close', cancel);
       }
+    } catch (error) {
+      const code = controller.signal.aborted
+        ? 'timeout'
+        : phase === 'allowance'
+          ? 'usage_unavailable'
+          : phase === 'records'
+            ? 'records_unavailable'
+            : [
+                  'provider_quota',
+                  'provider_auth',
+                  'model_unavailable',
+                  'provider_request',
+                  'provider_busy',
+                  'unavailable',
+                ].includes(error.message)
+              ? error.message
+              : 'unavailable';
+      console.warn(
+        '[companion-ai]',
+        JSON.stringify({
+          code,
+          phase,
+          providerStatus,
+          model,
+          elapsedMs: Date.now() - started,
+          timeoutMs,
+        })
+      );
+      if (!res.destroyed)
+        res.status(503).json({ code, error: companionStatusMessage(code, input.language) });
+    } finally {
+      clearTimeout(timer);
+      req.off('aborted', cancel);
+      res.off('close', cancel);
     }
-  );
+  });
 }

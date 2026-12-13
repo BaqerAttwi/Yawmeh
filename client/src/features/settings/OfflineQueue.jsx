@@ -12,8 +12,6 @@ import {
 } from '../../lib/offline-entries.js';
 import { offlineStatus } from '../../lib/offline-status.js';
 import { workspaceText } from '../../lib/workspace-text.js';
-import { companionStatusMessage } from '../../../../shared/companion-status.js';
-import { usePlan } from '../plans/Plans.jsx';
 
 export function OfflineQueue({
   language,
@@ -73,7 +71,6 @@ export function OfflineQueue({
 }
 
 function OfflineRecord({ record, busy, onRetry, t, language }) {
-  const { guardAI } = usePlan();
   const [editing, setEditing] = useState(false),
     [error, setError] = useState('');
   const { value } = record,
@@ -91,12 +88,7 @@ function OfflineRecord({ record, busy, onRetry, t, language }) {
         if (parsed.date > today()) throw new Error('Transactions cannot be dated in the future.');
       } else if (kind === 'tasks') parsed = schemas.tasks.parse(input);
       else parsed = captureSchema.parse({ text: input.text });
-      storeOfflineEntry({
-        ...record,
-        value: { ...value, ...parsed },
-        error: undefined,
-        needsPro: undefined,
-      });
+      storeOfflineEntry({ ...record, value: { ...value, ...parsed }, error: undefined });
       setEditing(false);
       setError('');
       onRetry();
@@ -125,11 +117,7 @@ function OfflineRecord({ record, busy, onRetry, t, language }) {
         <p>
           {detail} · {t(record.error ? 'Needs review' : 'Pending sync')}
         </p>
-        {record.error && (
-          <p role="status">
-            {record.needsPro ? companionStatusMessage('plan_required', language) : record.error}
-          </p>
-        )}
+        {record.error && <p role="status">{record.error}</p>}
       </div>
       {record.error && !editing && (
         <div className="button-row">
@@ -137,9 +125,7 @@ function OfflineRecord({ record, busy, onRetry, t, language }) {
             type="button"
             className="secondary"
             disabled={busy}
-            onClick={() => {
-              if (!record.needsPro || guardAI()) setEditing(true);
-            }}
+            onClick={() => setEditing(true)}
           >
             {t('Edit')}
           </button>
@@ -148,9 +134,8 @@ function OfflineRecord({ record, busy, onRetry, t, language }) {
             className="secondary"
             disabled={busy}
             onClick={() => {
-              if (record.needsPro && !guardAI()) return;
               try {
-                storeOfflineEntry({ ...record, error: undefined, needsPro: undefined });
+                storeOfflineEntry({ ...record, error: undefined });
                 onRetry();
               } catch (failure) {
                 setError(failure.message);

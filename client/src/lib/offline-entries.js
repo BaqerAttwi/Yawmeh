@@ -72,7 +72,7 @@ export const retryableEntryError = (error) =>
 
 export async function syncOfflineEntries(account, send, onSaved, allowed = () => true) {
   for (const record of pendingEntries(account)) {
-    if (record.error || record.needsPro || !allowed(record)) continue;
+    if (record.error || !allowed(record)) continue;
     try {
       await send(record.value, offlineKind(record));
     } catch (error) {
@@ -80,14 +80,7 @@ export async function syncOfflineEntries(account, send, onSaved, allowed = () =>
         return { needsAccount: true };
       if (retryableEntryError(error)) break;
       // Another tab may have finished syncing this transaction while the request was in flight.
-      if (localStorage.getItem(key(record))) {
-        const needsPro = error.status === 402 && error.code === 'plan_required';
-        storeOfflineEntry({
-          ...record,
-          error: error.message || 'Sync failed.',
-          ...(needsPro && { needsPro }),
-        });
-      }
+      if (localStorage.getItem(key(record))) storeOfflineEntry({ ...record, error: error.message });
       continue;
     }
     removeOfflineEntry(record);

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { hasAccess } from '../../../../shared/access.js';
-import { aiPlanFor, requireAIPlan } from './plan-access.js';
 
 export const speechSchema = z
   .object({
@@ -40,14 +39,9 @@ export function mountSpeech(app, { env = process.env, fetchSpeech = fetch } = {}
     hasAccess(req.user, 'tasks') || hasAccess(req.user, 'money')
       ? next()
       : res.status(403).json({ error: 'Companion access is required.' });
-  app.get('/api/companion/voice', permitted, (req, res) => {
-    const { aiAllowed, reason } = aiPlanFor(req.user, env);
-    res.json({
-      available: aiAllowed && speechAvailable(env),
-      voices: ['marin', 'cedar'],
-      ...(reason && { reason }),
-    });
-  });
+  app.get('/api/companion/voice', permitted, (req, res) =>
+    res.json({ available: speechAvailable(env), voices: ['marin', 'cedar'] })
+  );
   const limiter = rateLimit({
     windowMs: 60000,
     limit: 8,
@@ -64,54 +58,45 @@ export function mountSpeech(app, { env = process.env, fetchSpeech = fetch } = {}
     legacyHeaders: false,
     message: { error: 'Daily voice limit reached. Use device voices or try tomorrow.' },
   });
-  app.post(
-    '/api/companion/speech',
-    permitted,
-    requireAIPlan(env),
-    limiter,
-    daily,
-    async (req, res) => {
-      const value = speechSchema.parse(req.body);
-      if (!speechAvailable(env))
-        return res
-          .status(503)
-          .json({ error: 'Natural voice is not configured. Use device voices.' });
-      const controller = new AbortController(),
-        timer = setTimeout(() => controller.abort(), 30000);
-      const cancel = () => controller.abort();
-      req.on('aborted', cancel);
-      res.on('close', cancel);
-      try {
-        const request = speechRequest(value, env);
-        const upstream = await fetchSpeech(request.url, {
-          method: 'POST',
-          headers: request.headers,
-          body: JSON.stringify(request.body),
-          signal: controller.signal,
-          redirect: 'error',
-        });
-        if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('audio/'))
-          throw new Error('provider');
-        const chunks = [];
-        let size = 0;
-        for await (const chunk of upstream.body) {
-          size += chunk.length;
-          if (size > 8 * 1024 * 1024) {
-            controller.abort();
-            throw new Error('size');
-          }
-          chunks.push(chunk);
+  app.post('/api/companion/speech', permitted, limiter, daily, async (req, res) => {
+    const value = speechSchema.parse(req.body);
+    if (!speechAvailable(env))
+      return res.status(503).json({ error: 'Natural voice is not configured. Use device voices.' });
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), 30000);
+    const cancel = () => controller.abort();
+    req.on('aborted', cancel);
+    res.on('close', cancel);
+    try {
+      const request = speechRequest(value, env);
+      const upstream = await fetchSpeech(request.url, {
+        method: 'POST',
+        headers: request.headers,
+        body: JSON.stringify(request.body),
+        signal: controller.signal,
+        redirect: 'error',
+      });
+      if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('audio/'))
+        throw new Error('provider');
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of upstream.body) {
+        size += chunk.length;
+        if (size > 8 * 1024 * 1024) {
+          controller.abort();
+          throw new Error('size');
         }
-        if (!size) throw new Error('empty');
-        if (!res.destroyed) res.type('audio/mpeg').send(Buffer.concat(chunks));
-      } catch {
-        if (!res.destroyed)
-          res.status(502).json({ error: 'Natural voice is unavailable. Try device voices.' });
-      } finally {
-        clearTimeout(timer);
-        req.off('aborted', cancel);
-        res.off('close', cancel);
+        chunks.push(chunk);
       }
+      if (!size) throw new Error('empty');
+      if (!res.destroyed) res.type('audio/mpeg').send(Buffer.concat(chunks));
+    } catch {
+      if (!res.destroyed)
+        res.status(502).json({ error: 'Natural voice is unavailable. Try device voices.' });
+    } finally {
+      clearTimeout(timer);
+      req.off('aborted', cancel);
+      res.off('close', cancel);
     }
-  );
+  });
 }

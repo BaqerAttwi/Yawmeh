@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react';
 import './owner.css';
 
 export function OwnerDashboard({ mode, api, users, language }) {
-  const t = (en, ar) => (language === 'ar' ? ar : en);
   const dateLabel = (value) =>
     friendlyTimestamp(value, language) || (language === 'ar' ? 'بعد ما تسجّل' : 'Not recorded yet');
   const [stats, setStats] = useState(null),
@@ -41,11 +40,7 @@ export function OwnerDashboard({ mode, api, users, language }) {
           <h2>Accounts & access</h2>
           <p>Review signups, grant ongoing or temporary access, and review usage.</p>
         </div>
-        <span className="badge low">
-          {stats?.paymentsEnabled
-            ? t('Manual payments enabled', 'الدفع اليدوي شغّال')
-            : 'Payment collection not enabled'}
-        </span>
+        <span className="badge low">Payment collection not enabled</span>
       </div>
       <p className="owner-privacy">
         Each member has private records. This dashboard shows account activity, not their tasks,
@@ -74,17 +69,6 @@ export function OwnerDashboard({ mode, api, users, language }) {
             <strong>{mode === 'demo' ? 0 : (stats?.ai_requests_month ?? 0)}</strong>
             <span>Gemini attempts this month</span>
           </div>
-          {stats?.paymentsEnabled &&
-            [
-              ['pro', 'Pro accounts', 'حسابات Pro'],
-              ['pro_ending', 'Pro ends within seven days', 'Pro بتخلص خلال سبعة أيّام'],
-              ['payments_pending', 'Pending payments', 'دفعات ناطرة'],
-            ].map(([key, en, ar]) => (
-              <div key={key}>
-                <strong>{counts[key] ?? 0}</strong>
-                <span>{t(en, ar)}</span>
-              </div>
-            ))}
         </div>
       )}
       <p className="owner-caption">

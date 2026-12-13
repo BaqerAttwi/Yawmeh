@@ -8,9 +8,6 @@ import React, { useEffect, useState } from 'react';
 import { Users, Plus, ShieldCheck, Check, Eye, Wallet, CheckSquare, Sparkles } from 'lucide-react';
 import { APP_LABELS } from '../../../../shared/access.js';
 import { demoAdmin, demoMember } from '../auth/Auth.jsx';
-import { PaymentInbox } from './PaymentInbox.jsx';
-import { usePlan } from '../plans/Plans.jsx';
-import { planFor } from '../../../../shared/plans.js';
 const APP_ACCESS = ['money', 'tasks'];
 const icons = { money: Wallet, tasks: CheckSquare, assistant: Sparkles };
 function localExpiry(value) {
@@ -28,11 +25,6 @@ function readDemoUsers() {
 
 export function UserManager({ mode, api, onPreview, language }) {
   const t = workspaceText(language);
-  const pay = usePlan().capability?.plansEnabled && mode === 'live';
-  const translate = (en, ar) => (language === 'ar' ? ar : en);
-  const selectableApps = pay ? [...APP_ACCESS, 'assistant'] : APP_ACCESS;
-  const appLabel = (app) =>
-    app === 'assistant' ? translate('AI assistant', 'رفيق الذكاء الاصطناعي') : APP_LABELS[app];
   const [users, setUsers] = useState([]),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -57,21 +49,9 @@ export function UserManager({ mode, api, onPreview, language }) {
   function edit(user) {
     setAccessMode(user.access_expires_at ? 'until' : 'forever');
     setEditing(user);
-    setPermissions(user.permissions.filter((p) => selectableApps.includes(p)));
+    setPermissions(user.permissions.filter((p) => APP_ACCESS.includes(p)));
     setError('');
     setNotice('');
-  }
-  async function updatePlan(id, action) {
-    setBusy(true);
-    setError('');
-    try {
-      await api('/admin/users/' + id + '/plan', 'PATCH', { action });
-      await load();
-    } catch {
-      setError(translate('Couldn’t update the plan.', 'ما قدرنا نحدّث الخطّة.'));
-    } finally {
-      setBusy(false);
-    }
   }
   async function removeUser(user) {
     if (user.role === 'admin' || busy) return;
@@ -117,7 +97,7 @@ export function UserManager({ mode, api, onPreview, language }) {
         ? {
             permissions,
             active: fields.active === 'on',
-            ...(!pay && { payment_status: fields.payment_status }),
+            payment_status: fields.payment_status,
             access_expires_at:
               fields.accessMode === 'until' ? new Date(fields.accessUntil).toISOString() : null,
             ...(mode === 'live' && fields.password ? { password: fields.password } : {}),
@@ -183,7 +163,6 @@ export function UserManager({ mode, api, onPreview, language }) {
   return (
     <>
       <OwnerDashboard language={language} mode={mode} api={api} users={users} />
-      {pay && <PaymentInbox api={api} language={language} onUpdated={load} />}
       <div className="admin-layout">
         <section className="card user-list-card">
           <div className="card-heading">
@@ -226,14 +205,8 @@ export function UserManager({ mode, api, onPreview, language }) {
                   </div>
                   {user.role !== 'admin' && (
                     <p className="member-access-status">
-                      {pay
-                        ? planFor(user).plan === 'pro'
-                          ? 'Pro'
-                          : translate('Free', 'مجّاني')
-                        : user.payment_status === 'paid'
-                          ? 'Paid'
-                          : 'Unpaid'}{' '}
-                      · {user.email_verified === false ? 'Email not verified' : 'Email verified'} ·{' '}
+                      {user.payment_status === 'paid' ? 'Paid' : 'Unpaid'} ·{' '}
+                      {user.email_verified === false ? 'Email not verified' : 'Email verified'} ·{' '}
                       {user.active
                         ? user.access_expires_at
                           ? 'Access until ' + friendlyTimestamp(user.access_expires_at, language)
@@ -243,32 +216,16 @@ export function UserManager({ mode, api, onPreview, language }) {
                   )}
                   <div className="access-chips">
                     {user.permissions
-                      .filter((p) => selectableApps.includes(p))
+                      .filter((p) => APP_ACCESS.includes(p))
                       .map((p) => (
                         <span key={p}>
                           <Check size={11} />
-                          {appLabel(p)}
+                          {APP_LABELS[p]}
                         </span>
                       ))}
                   </div>
                   {user.role !== 'admin' && (
                     <div className="button-row">
-                      {pay &&
-                        [
-                          ['month', 'Pro +1 month', 'Pro + شهر'],
-                          ['year', 'Pro +1 year', 'Pro + سنة'],
-                          ['free', 'Set Free', 'حوّل لمجّاني'],
-                        ].map(([action, en, ar]) => (
-                          <button
-                            type="button"
-                            key={action}
-                            className="secondary"
-                            onClick={() => updatePlan(user.id, action)}
-                            disabled={busy}
-                          >
-                            {translate(en, ar)}
-                          </button>
-                        ))}
                       <button className="secondary" disabled={busy} onClick={() => edit(user)}>
                         Edit access
                       </button>
@@ -356,8 +313,8 @@ export function UserManager({ mode, api, onPreview, language }) {
               <label className="all-access-option">
                 <input
                   type="checkbox"
-                  checked={selectableApps.every((app) => permissions.includes(app))}
-                  onChange={(e) => setPermissions(e.target.checked ? [...selectableApps] : [])}
+                  checked={permissions.length === APP_ACCESS.length}
+                  onChange={(e) => setPermissions(e.target.checked ? [...APP_ACCESS] : [])}
                 />
                 <span>
                   <strong>All apps</strong>
@@ -365,7 +322,7 @@ export function UserManager({ mode, api, onPreview, language }) {
                 </span>
               </label>
               <div className="access-options">
-                {selectableApps.map((app) => {
+                {APP_ACCESS.map((app) => {
                   const Icon = icons[app];
                   return (
                     <label key={app} className={permissions.includes(app) ? 'checked' : ''}>
@@ -381,7 +338,7 @@ export function UserManager({ mode, api, onPreview, language }) {
                         }
                       />
                       <Icon size={19} />
-                      <span>{appLabel(app)}</span>
+                      <span>{APP_LABELS[app]}</span>
                     </label>
                   );
                 })}
@@ -390,15 +347,13 @@ export function UserManager({ mode, api, onPreview, language }) {
             <HelpNote language={language}>{t('Unticked apps are hidden and blocked.')}</HelpNote>
             {editing && (
               <>
-                {!pay && (
-                  <label className="field">
-                    <span>Payment status (manual record)</span>
-                    <select name="payment_status" defaultValue={editing.payment_status || 'unpaid'}>
-                      <option value="unpaid">Unpaid</option>
-                      <option value="paid">Paid</option>
-                    </select>
-                  </label>
-                )}
+                <label className="field">
+                  <span>Payment status (manual record)</span>
+                  <select name="payment_status" defaultValue={editing.payment_status || 'unpaid'}>
+                    <option value="unpaid">Unpaid</option>
+                    <option value="paid">Paid</option>
+                  </select>
+                </label>
                 <label className="context-toggle">
                   <input name="active" type="checkbox" defaultChecked={editing.active} />
                   Account enabled — allow this user to sign in

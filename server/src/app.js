@@ -36,7 +36,6 @@ import { launchHealth } from './modules/system/launch-health.js';
 import { contactMetadata } from '../../shared/contact.js';
 import { mountPublicContact, mountContactInbox } from './modules/system/contact.js';
 import { mountClientErrors } from './modules/system/client-errors.js';
-import { mountPayments } from './modules/system/plan-payments.js';
 
 export function createApp({
   db = pool,
@@ -46,7 +45,6 @@ export function createApp({
   speechOptions,
   companionOptions,
   contactOptions,
-  paymentOptions,
   trustProxy = trustedProxies(),
   health = launchHealth(db),
 } = {}) {
@@ -123,7 +121,6 @@ export function createApp({
   mountContactInbox(app, db);
   mountSpeech(app, speechOptions);
   mountCompanionAI(app, db, companionOptions);
-  mountPayments(app, db, ledgerTransaction, paymentOptions);
   app.get('/api/system/status', requireAdmin, async (req, res) => res.json(await setupStatus(db)));
   app.get('/api/data', async (req, res) =>
     res.json({
