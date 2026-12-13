@@ -6,6 +6,8 @@ import { existsSync } from 'node:fs';
 import { launchHealth } from './modules/system/launch-health.js';
 import { turnstileConfigured } from './modules/auth/turnstile.js';
 import { pruneSignupGuard } from './modules/auth/signup-guard.js';
+import { cleanupSignups } from './modules/auth/signup-cleanup.js';
+import { mysqlAuthStore } from './modules/auth/auth.js';
 
 try {
   validateProductionSecurity();
@@ -54,12 +56,22 @@ runReminders();
 const timer = setInterval(runReminders, 60000);
 timer.unref();
 const healthTimer = setInterval(() => void health.check(), 60000);
-const runSignupCleanup = () =>
-  pruneSignupGuard(pool).catch(() => console.error('Signup cleanup failed.'));
-let signupCleanup = runSignupCleanup();
-const signupTimer = setInterval(() => {
-  signupCleanup = runSignupCleanup();
-}, 3600000);
+let signupCleanup = Promise.resolve(),
+  signupCleanupActive = false;
+function runSignupCleanup() {
+  if (stopping || signupCleanupActive) return;
+  signupCleanupActive = true;
+  signupCleanup = Promise.all([pruneSignupGuard(pool), cleanupSignups(mysqlAuthStore(pool))])
+    .then(([, { removed, reminded }]) =>
+      console.info(`[signup-cleanup] removed=${removed} reminded=${reminded}`)
+    )
+    .catch(() => console.error('Signup cleanup failed.'))
+    .finally(() => {
+      signupCleanupActive = false;
+    });
+}
+runSignupCleanup();
+const signupTimer = setInterval(runSignupCleanup, 3600000);
 signupTimer.unref();
 healthTimer.unref();
 void health.check();

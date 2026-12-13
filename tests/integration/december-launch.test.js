@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createApp } from '../../server/src/app.js';
 import { launchHealth } from '../../server/src/modules/system/launch-health.js';
 import { once } from 'node:events';
+import { cleanupSignups } from '../../server/src/modules/auth/signup-cleanup.js';
+import { tokenHash } from '../../server/src/modules/auth/passwords.js';
 
 test('signup and resend validate Turnstile before writing; a honeypot receives the normal response', async (t) => {
   let created = 0,
@@ -86,6 +88,62 @@ test('signup and resend validate Turnstile before writing; a honeypot receives t
   assert.equal((await send('signup', { ...input, turnstileToken: 'valid' })).status, 201);
   assert.equal(created, 1);
   assert.equal(verified, 1);
+  const disposable = await send('signup', {
+    ...input,
+    email: 'temp@mailinator.com',
+    turnstileToken: 'valid',
+    language: 'ar',
+  });
+  assert.equal(disposable.status, 400);
+  assert.deepEqual(await disposable.json(), {
+    code: 'signup_disposable',
+    error: 'استعمل إيميلك الشخصي من فضلك.',
+    contact: '/contact',
+  });
+});
+
+test('unverified account cleanup sends one fresh reminder and releases expired addresses', async () => {
+  let hours = 23;
+  const users = new Map([[1, { name: 'Member', email: 'remind@test.local' }]]);
+  const mail = [];
+  let proof;
+  const store = {
+    async listUnverified(forRemoval) {
+      return (forRemoval ? hours >= 48 : hours >= 24 && hours < 48 && !proof) && users.has(1)
+        ? [{ id: 1, email: users.get(1).email }]
+        : [];
+    },
+    async claimSignupReminder(id, hash) {
+      proof = hash;
+      return users.get(id);
+    },
+    async remove(id, email, _unused, expired) {
+      assert.equal(expired, true);
+      assert.equal(email, 'remind@test.local');
+      return users.delete(id);
+    },
+  };
+  const run = () =>
+    cleanupSignups(store, {
+      env: {
+        APP_ORIGIN: 'https://yawmeh.test',
+        SMTP_HOST: 'smtp.test',
+        SMTP_FROM: 'sender@test.local',
+      },
+      send: async (...args) => {
+        mail.push(args);
+        return true;
+      },
+    });
+  assert.deepEqual(await run(), { removed: 0, reminded: 0 });
+  hours = 24;
+  assert.deepEqual(await run(), { removed: 0, reminded: 1 });
+  assert.match(mail[0][1].text, /removed tomorrow/);
+  assert.equal(tokenHash(mail[0][1].text.match(/#verify=([0-9a-f]{64})/)[1]), proof);
+  assert.deepEqual(await run(), { removed: 0, reminded: 0 });
+  hours = 48;
+  assert.deepEqual(await run(), { removed: 1, reminded: 0 });
+  assert.equal(users.size, 0);
 });
 
 test('open signup requires verification and password confirmation deletes all sessions', async (t) => {
@@ -155,7 +213,9 @@ test('open signup requires verification and password confirmation deletes all se
   assert.equal(created.status, 201);
   assert.equal((await created.json()).approvalRequired, false);
   assert.deepEqual(notifications, ['Test Member']);
-  assert.equal((await call('/login', 'POST', credentials)).status, 403);
+  const unverified = await call('/login', 'POST', { ...credentials, language: 'ar' });
+  assert.equal(unverified.status, 403);
+  assert.equal((await unverified.json()).code, 'email_not_verified');
   assert.deepEqual(await (await call('/verify-email', 'POST', { token })).json(), {
     verified: true,
     active: true,

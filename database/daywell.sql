@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `users` (
  `access_expires_at` DATETIME NULL,
  `google_sub` VARCHAR(255) NULL UNIQUE,
  `email_verified` BOOLEAN NOT NULL DEFAULT TRUE,
+ `verification_reminded_at` DATETIME NULL,
  `last_seen_at` DATETIME NULL,
  `last_login_at` DATETIME NULL,
  `login_count` BIGINT UNSIGNED NOT NULL DEFAULT 0,

@@ -9,6 +9,7 @@ import { emailLimiter } from './email-limit.js';
 import { checkTurnstile, humanCheckPage } from './turnstile.js';
 import { signupMessage } from '../../../../shared/signup-messages.js';
 import { deviceHash, publicSignup, signupError, signupGuardSQL } from './signup-guard.js';
+import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
 
 export const oauthStatesSQL =
   'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,device_hash CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
@@ -18,6 +19,7 @@ export async function migrateSignup(db) {
     ['access_expires_at', 'DATETIME NULL'],
     ['google_sub', 'VARCHAR(255) NULL UNIQUE'],
     ['email_verified', 'BOOLEAN NOT NULL DEFAULT TRUE'],
+    ['verification_reminded_at', 'DATETIME NULL'],
   ]) {
     const [rows] = await db.query(
       'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',
@@ -101,79 +103,86 @@ export function mountSignup(
     limit: 10,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    message: { error: 'Too many signup attempts. Please try again later.' },
+    handler: (req, res) => signupError(res, 'signup_burst', req.body?.language, 429),
   });
-  const perAddress = (limit, error) => emailLimiter({ windowMs: 60 * 60000, limit, error });
-  router.post(
-    '/signup',
-    limiter,
-    perAddress(3, 'Too many signup attempts for this email. Try again later.'),
-    async (req, res) => {
-      if (typeof req.body?.website === 'string' && req.body.website.trim()) {
-        const open = (await store.launchSettings?.())?.signup_mode === 'open';
-        return res
-          .status(201)
-          .json({ ...inactiveAccount, created: true, greeting: 'sent', approvalRequired: !open });
-      }
-      const input = z
-        .object({
-          name: z.string().trim().min(1).max(100),
-          email,
-          password: newPasswordSchema,
-          website: z.literal('').optional(),
-          ...challengeFields,
-        })
-        .strict()
-        .parse(req.body);
-      if (!(await checkTurnstile(req, 'signup', env, fetchTurnstile)))
-        return res.status(400).json({
-          code: 'human_check',
-          error: signupMessage('human_check', input.language),
-          contact: '/contact',
-        });
-      if (await store.findByEmail(input.email))
-        return res.status(409).json({
-          error: 'An account with this email already exists. Sign in or use Forgot password.',
-        });
-      const open = !store.createPublic && (await store.launchSettings?.())?.signup_mode === 'open';
-      const token = randomBytes(32).toString('hex');
-      const account = await publicSignup(
-        store,
-        req,
-        res,
-        {
-          name: input.name,
-          email: input.email,
-          password_hash: await hashPassword(input.password),
-          permissions: ['money', 'tasks'],
-          reminder_email: input.email,
-          active: open,
-          payment_status: 'unpaid',
-          access_expires_at: null,
-          email_verified: false,
-        },
-        tokenHash(token),
-        env
-      );
-      if (account.blocked)
-        return signupError(
-          res,
-          account.blocked,
-          input.language,
-          account.blocked === 'signup_unavailable' ? 503 : 429
-        );
-      let greeting = 'failed';
-      try {
-        greeting = (await sendGreeting(input.email, input.name, token)) ? 'sent' : 'not_configured';
-      } catch {
-        console.error('Signup greeting delivery failed.');
-      }
-      await reportSignup(notifyOwner, input.name);
-      res
+  const perAddress = (limit) =>
+    emailLimiter({
+      windowMs: 60 * 60000,
+      limit,
+      handler: (req, res) => signupError(res, 'signup_email_limit', req.body?.language, 429),
+    });
+  router.post('/signup', limiter, perAddress(3), async (req, res) => {
+    if (typeof req.body?.website === 'string' && req.body.website.trim()) {
+      const open = (await store.launchSettings?.())?.signup_mode === 'open';
+      return res
         .status(201)
-        .json({ ...inactiveAccount, created: true, greeting, approvalRequired: !account.active });
+        .json({ ...inactiveAccount, created: true, greeting: 'sent', approvalRequired: !open });
     }
-  );
+    const input = z
+      .object({
+        name: z.string().trim().min(1).max(100),
+        email,
+        password: newPasswordSchema,
+        website: z.literal('').optional(),
+        ...challengeFields,
+      })
+      .strict()
+      .parse(req.body);
+    if (!(await checkTurnstile(req, 'signup', env, fetchTurnstile)))
+      return res.status(400).json({
+        code: 'human_check',
+        error: signupMessage('human_check', input.language),
+        contact: '/contact',
+      });
+    if (isDisposableEmail(input.email))
+      return signupError(res, 'signup_disposable', input.language, 400);
+    if (await store.findByEmail(input.email))
+      return signupError(res, 'signup_duplicate', input.language, 409);
+    const open = !store.createPublic && (await store.launchSettings?.())?.signup_mode === 'open';
+    const token = randomBytes(32).toString('hex');
+    const account = await publicSignup(
+      store,
+      req,
+      res,
+      {
+        name: input.name,
+        email: input.email,
+        password_hash: await hashPassword(input.password),
+        permissions: ['money', 'tasks'],
+        reminder_email: input.email,
+        active: open,
+        payment_status: 'unpaid',
+        access_expires_at: null,
+        email_verified: false,
+      },
+      tokenHash(token),
+      env
+    ).catch((error) => {
+      if (error.code === 'ER_DUP_ENTRY') return { blocked: 'signup_duplicate' };
+      throw error;
+    });
+    if (account.blocked)
+      return signupError(
+        res,
+        account.blocked,
+        input.language,
+        account.blocked === 'signup_unavailable'
+          ? 503
+          : account.blocked === 'signup_duplicate'
+            ? 409
+            : 429
+      );
+    let greeting = 'failed';
+    try {
+      greeting = (await sendGreeting(input.email, input.name, token)) ? 'sent' : 'not_configured';
+    } catch {
+      console.error('Signup greeting delivery failed.');
+    }
+    await reportSignup(notifyOwner, input.name);
+    res
+      .status(201)
+      .json({ ...inactiveAccount, created: true, greeting, approvalRequired: !account.active });
+  });
   router.get('/verify-email', async (req, res) => {
     const token = req.query.token;
     res.set('Referrer-Policy', 'no-referrer');
@@ -198,35 +207,30 @@ export function mountSignup(
     const result = await store.verifyEmail(tokenHash(token));
     res.json({ verified: !!result, active: !!result?.active });
   });
-  router.post(
-    '/resend-verification',
-    limiter,
-    perAddress(2, 'Too many verification requests. Try again later.'),
-    async (req, res) => {
-      const input = z
-        .object({ email, ...challengeFields })
-        .strict()
-        .parse(req.body);
-      if (!(await checkTurnstile(req, 'resend_verification', env, fetchTurnstile)))
-        return res.status(400).json({
-          code: 'human_check',
-          error: signupMessage('human_check', input.language),
-          contact: '/contact',
-        });
-      const user = await store.findByEmail(input.email);
-      if (user && (user.email_verified === false || user.email_verified === 0)) {
-        const token = randomBytes(32).toString('hex');
-        await store.issueVerification(user.id, tokenHash(token));
-        try {
-          await sendGreeting(user.email, user.name, token);
-        } catch {
-          console.error('Verification email delivery failed.');
-        }
-      }
-      res.json({
-        message:
-          'If this account needs verification, a new email will arrive. Check your inbox and spam folder.',
+  router.post('/resend-verification', limiter, perAddress(2), async (req, res) => {
+    const input = z
+      .object({ email, ...challengeFields })
+      .strict()
+      .parse(req.body);
+    if (!(await checkTurnstile(req, 'resend_verification', env, fetchTurnstile)))
+      return res.status(400).json({
+        code: 'human_check',
+        error: signupMessage('human_check', input.language),
+        contact: '/contact',
       });
+    const user = await store.findByEmail(input.email);
+    if (user && (user.email_verified === false || user.email_verified === 0)) {
+      const token = randomBytes(32).toString('hex');
+      await store.issueVerification(user.id, tokenHash(token));
+      try {
+        await sendGreeting(user.email, user.name, token);
+      } catch {
+        console.error('Verification email delivery failed.');
+      }
     }
-  );
+    res.json({
+      message:
+        'If this account needs verification, a new email will arrive. Check your inbox and spam folder.',
+    });
+  });
 }

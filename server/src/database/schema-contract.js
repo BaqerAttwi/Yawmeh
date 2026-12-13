@@ -57,6 +57,7 @@ export const REQUIRED_SCHEMA = {
     'access_expires_at',
     'google_sub',
     'email_verified',
+    'verification_reminded_at',
     'last_seen_at',
     'last_login_at',
     'login_count',

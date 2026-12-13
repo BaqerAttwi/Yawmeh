@@ -70,7 +70,7 @@ export function AuthGate({ children, prepareWorkspace }) {
       return query.get('request') === '1' || ['signup', 'sign-up'].includes(query.get('mode'));
     }),
     [inactive, setInactive] = useState(
-      ['inactive', 'verified', 'verification_failed'].includes(authResult)
+      ['inactive', 'verified', 'verification_failed', 'email_not_verified'].includes(authResult)
     ),
     [created, setCreated] = useState(false),
     [pendingEmail, setPendingEmail] = useState(''),
@@ -78,6 +78,7 @@ export function AuthGate({ children, prepareWorkspace }) {
   const [approval, setApproval] = useState(true),
     [greeting, setGreeting] = useState(null);
   const [signupMode, setSignupMode] = useState('approval');
+  const [needsVerification, setNeedsVerification] = useState(authResult === 'email_not_verified');
   const [humanCheck, setHumanCheck] = useState(false);
   const [resetToken] = useState(() => {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('reset');
@@ -201,6 +202,7 @@ export function AuthGate({ children, prepareWorkspace }) {
     setBusy(true);
     const credentials = Object.fromEntries(new FormData(event.currentTarget));
     credentials.remember = credentials.remember === 'on';
+    credentials.language = language;
     try {
       await request('/auth/login', 'POST', credentials);
       setLoading(true);
@@ -210,8 +212,10 @@ export function AuthGate({ children, prepareWorkspace }) {
       if (location.pathname === '/sign-in') history.replaceState(null, '', '/');
       setSession({ user: data.user, data, mode: 'live' });
     } catch (e) {
-      if (e.code === 'ACCOUNT_INACTIVE') {
+      if (e.code === 'ACCOUNT_INACTIVE' || e.code === 'email_not_verified') {
         setPendingEmail(credentials.email);
+        setNeedsVerification(e.code === 'email_not_verified');
+        if (e.code === 'email_not_verified') setApproval(false);
         setInactive(true);
       } else
         setError(
@@ -291,10 +295,12 @@ export function AuthGate({ children, prepareWorkspace }) {
         approval={approval}
         greeting={greeting}
         humanCheck={humanCheck}
+        needsVerification={needsVerification}
         language={language}
         onBack={() => {
           setInactive(false);
           setCreated(false);
+          setNeedsVerification(false);
           setSignup(false);
           setError('');
           if (location.pathname === '/') history.replaceState(null, '', '/sign-in');
@@ -379,6 +385,7 @@ export function AuthGate({ children, prepareWorkspace }) {
               setPendingEmail(email);
               setApproval(result.approvalRequired !== false);
               setGreeting(result.greeting);
+              setNeedsVerification(false);
               setCreated(true);
               setInactive(true);
               setSignup(false);

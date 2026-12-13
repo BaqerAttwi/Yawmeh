@@ -7,6 +7,7 @@ import { reportSignup, sendSignupGreeting } from './signup.js';
 import { notifySignupOwner } from '../reminders/launch-mail.js';
 import { emailLimiter } from './email-limit.js';
 import { deviceHash, publicSignup } from './signup-guard.js';
+import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
 
 export function googleConfigured(env = process.env) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.APP_ORIGIN) return false;
@@ -176,6 +177,7 @@ export function mountGoogle(
         let user = await store.findByGoogle(profile.sub);
         if (!user) {
           const email = profile.email.toLowerCase();
+          if (isDisposableEmail(email)) return res.redirect('/sign-in#auth=signup_disposable');
           // Existing password accounts must authenticate separately before any linking.
           if (await store.findByEmail(email)) return res.redirect('/#auth=google_existing_account');
           const name =
@@ -231,10 +233,13 @@ export function mountGoogle(
           }
           await reportSignup(notifyOwner, name);
         }
+        if (user.email_verified === false || user.email_verified === 0)
+          return res.redirect('/sign-in#auth=email_not_verified');
         if (!accountEnabled(user)) return res.redirect('/#auth=inactive');
         if (!(await issueSession(user, req, res))) return res.redirect('/#auth=inactive');
         return res.redirect('/');
-      } catch {
+      } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') return res.redirect('/sign-in#auth=signup_duplicate');
         console.error('Google authentication failed.');
         return res.redirect('/#auth=google_failed');
       }

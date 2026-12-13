@@ -25,7 +25,7 @@ import {
 } from '../system/launch-settings.js';
 import { launchAIStatus } from '../ai/companion-usage.js';
 import { turnstileConfigured } from './turnstile.js';
-import { createGuardedSignup } from './signup-guard.js';
+import { createGuardedSignup, signupError } from './signup-guard.js';
 
 const email = z
   .string()
@@ -136,26 +136,66 @@ export function mysqlAuthStore(db = pool) {
     async issueVerification(userId, hash) {
       await issueVerification(db, userId, hash);
     },
+    async listUnverified(forRemoval) {
+      const age = forRemoval ? '48 HOUR' : '24 HOUR';
+      const window = forRemoval
+        ? ''
+        : ' AND verification_reminded_at IS NULL AND created_at>CURRENT_TIMESTAMP-INTERVAL 48 HOUR';
+      const [rows] = await db.query(
+        `SELECT id,email FROM users WHERE role='user' AND email_verified=0 AND created_at<=CURRENT_TIMESTAMP-INTERVAL ${age}${window} ORDER BY id LIMIT 200`
+      );
+      return rows;
+    },
+    async claimSignupReminder(id, hash) {
+      const cx = await db.getConnection();
+      try {
+        await cx.beginTransaction();
+        const [[user]] = await cx.query(
+          "SELECT name,email FROM users WHERE id=? AND role='user' AND email_verified=0 AND verification_reminded_at IS NULL AND created_at<=CURRENT_TIMESTAMP-INTERVAL 24 HOUR AND created_at>CURRENT_TIMESTAMP-INTERVAL 48 HOUR FOR UPDATE",
+          [id]
+        );
+        if (user) {
+          await cx.query('UPDATE users SET verification_reminded_at=UTC_TIMESTAMP() WHERE id=?', [
+            id,
+          ]);
+          await issueVerification(cx, id, hash);
+        }
+        await cx.commit();
+        return user;
+      } catch (error) {
+        await cx.rollback();
+        throw error;
+      } finally {
+        cx.release();
+      }
+    },
     async verifyEmail(hash) {
       const cx = await db.getConnection();
       try {
         await cx.beginTransaction();
         const [[token]] = await cx.query(
-          'SELECT user_id FROM signup_verifications WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',
+          'SELECT user_id FROM signup_verifications WHERE token_hash=? AND expires_at>UTC_TIMESTAMP()',
           [hash]
         );
         if (!token) {
           await cx.rollback();
           return false;
         }
-        await cx.query('UPDATE users SET email_verified=1 WHERE id=?', [token.user_id]);
         const [[user]] = await cx.query(
-          'SELECT active,email_verified,access_expires_at FROM users WHERE id=?',
+          'SELECT active,email_verified,access_expires_at FROM users WHERE id=? FOR UPDATE',
           [token.user_id]
         );
-        await cx.query('DELETE FROM signup_verifications WHERE user_id=?', [token.user_id]);
+        const [used] = await cx.query(
+          'DELETE FROM signup_verifications WHERE user_id=? AND token_hash=? AND expires_at>UTC_TIMESTAMP()',
+          [token.user_id, hash]
+        );
+        if (!user || !used.affectedRows) {
+          await cx.rollback();
+          return false;
+        }
+        await cx.query('UPDATE users SET email_verified=1 WHERE id=?', [token.user_id]);
         await cx.commit();
-        return { active: accountEnabled(user) };
+        return { active: accountEnabled({ ...user, email_verified: true }) };
       } catch (error) {
         await cx.rollback();
         throw error;
@@ -266,12 +306,16 @@ export function mysqlAuthStore(db = pool) {
     async create(value) {
       return insertMember(db, value);
     },
-    async remove(id, accountEmail, verification) {
+    async remove(id, accountEmail, verification, expiredUnverified = false) {
       const cx = await db.getConnection();
       try {
         await cx.beginTransaction();
         const [[member]] = await cx.query(
-          'SELECT id,email,role,password_hash,google_sub FROM users WHERE id=? FOR UPDATE',
+          'SELECT id,email,role,password_hash,google_sub FROM users WHERE id=?' +
+            (expiredUnverified
+              ? ' AND email_verified=0 AND created_at<=CURRENT_TIMESTAMP-INTERVAL 48 HOUR'
+              : '') +
+            ' FOR UPDATE',
           [id]
         );
         if (!member || member.role !== 'user' || member.email !== accountEmail) {
@@ -316,6 +360,7 @@ export function mysqlAuthStore(db = pool) {
           await cx.query(`DELETE FROM ${table} WHERE user_id=?`, [id]);
         }
         await cx.query('DELETE FROM companion_usage WHERE scope LIKE ?', [`user:${id}:%`]);
+        if (expiredUnverified) await cx.query('DELETE FROM signup_guard WHERE user_id=?', [id]);
         await cx.query('DELETE FROM reminder_log WHERE reminder_key LIKE CONCAT(?, ?, ?)', [
           'report:',
           id,
@@ -503,12 +548,15 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
           email,
           password: z.string().min(1).max(128),
           remember: z.boolean().default(false),
+          language: z.enum(['en', 'ar']).default('en'),
         })
         .strict()
         .parse(req.body);
       const user = await store.findByEmail(input.email);
       const valid = await verifyPassword(input.password, user?.password_hash || (await dummyHash));
       if (!valid) return res.status(401).json({ error: 'Email or password is incorrect.' });
+      if (user.email_verified === false || user.email_verified === 0)
+        return signupError(res, 'email_not_verified', input.language, 403);
       if (!accountEnabled(user)) return res.status(403).json(inactiveAccount);
       const hours = input.remember ? 30 * 24 : 8;
       if (!(await issueSession(user, req, res, hours)))

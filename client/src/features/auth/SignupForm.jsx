@@ -15,6 +15,7 @@ export function InactiveAccount({
   approval = true,
   greeting,
   humanCheck,
+  needsVerification = false,
   request,
   email = '',
   language = 'en',
@@ -22,7 +23,7 @@ export function InactiveAccount({
   const t = authText(language);
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
-  const [expanded, setExpanded] = useState(created || failed);
+  const [expanded, setExpanded] = useState(created || failed || needsVerification);
   const [token, setToken] = useState(''),
     [challenge, setChallenge] = useState(0);
   async function resend(event) {
@@ -57,9 +58,11 @@ export function InactiveAccount({
     <main className="account-pending">
       <img src="/branding/yawmeh-logo-128.webp" width="80" height="80" alt="" decoding="async" />
       <h1>
-        {created && !approval
-          ? t('Check your email', 'تفقّد إيميلك')
-          : t('You’re on the list', 'إنت عاللائحة')}
+        {needsVerification
+          ? signupMessage('email_not_verified', language)
+          : created && !approval
+            ? t('Check your email', 'تفقّد إيميلك')
+            : t('You’re on the list', 'إنت عاللائحة')}
       </h1>
       {verified && <p role="status">{t('Your email is verified.', 'تأكّدنا من إيميلك.')}</p>}
       {failed && (
@@ -83,7 +86,7 @@ export function InactiveAccount({
               )}
         </p>
       )}
-      {approval && (
+      {approval && !needsVerification && (
         <p>{t('We’ll email you when your account is ready.', 'منبعتلك إيميل بس يجهز حسابك.')}</p>
       )}
       {!verified && request && (
@@ -106,7 +109,9 @@ export function InactiveAccount({
             <button className="secondary" disabled={busy}>
               {busy
                 ? t('Sending…', 'عم نبعته…')
-                : t('Resend verification email', 'ابعث إيميل التأكيد من جديد')}
+                : needsVerification
+                  ? t('Resend link', 'ابعث الرابط من جديد')
+                  : t('Resend verification email', 'ابعث إيميل التأكيد من جديد')}
             </button>
           </form>
           {message && <p role="status">{message}</p>}
@@ -115,6 +120,7 @@ export function InactiveAccount({
       <button type="button" className="secondary" onClick={onBack}>
         {t('Back to sign in', 'ارجع لتسجيل الدخول')}
       </button>
+      <a href={'/contact?lang=' + language}>{t('Contact us', 'تواصل معنا')}</a>
     </main>
   );
 }
@@ -226,7 +232,11 @@ export function SignupForm({
             aria-describedby={errorField === 'email' ? 'signup-error' : undefined}
           />
         </label>
-        {error && errorField === 'email' && <AuthError id="signup-error">{error}</AuthError>}
+        {error && errorField === 'email' && (
+          <AuthError id="signup-error">
+            {error} <a href={'/contact?lang=' + language}>{t('Contact us', 'تواصل معنا')}</a>
+          </AuthError>
+        )}
         <label className="auth-field">
           <span>{t('Password', 'كلمة السرّ')}</span>
           <PasswordInput
@@ -263,7 +273,11 @@ export function SignupForm({
             aria-describedby={errorField === 'confirm' ? 'signup-error' : undefined}
           />
         </label>
-        {error && errorField !== 'email' && <AuthError id="signup-error">{error}</AuthError>}
+        {error && errorField !== 'email' && (
+          <AuthError id="signup-error">
+            {error} <a href={'/contact?lang=' + language}>{t('Contact us', 'تواصل معنا')}</a>
+          </AuthError>
+        )}
         <small id="signup-password-hint">
           {t('Use 8–24 characters.', 'استعمل بين ٨ و٢٤ حرف أو رمز.')}
         </small>

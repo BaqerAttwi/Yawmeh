@@ -431,7 +431,7 @@ test('Google addresses outside Gmail or Workspace need a separate email ownershi
     null,
     start.cookie
   );
-  assert.equal(response.headers.get('location'), '/#auth=inactive');
+  assert.equal(response.headers.get('location'), '/sign-in#auth=email_not_verified');
   assert.equal(f.users[1].email_verified, false);
   assert.ok(f.greetings[0][2]);
   assert.equal(f.verifications.has(tokenHash(f.greetings[0][2])), true);
