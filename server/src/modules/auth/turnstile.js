@@ -35,7 +35,6 @@ export function humanCheckPage(req, res, env = process.env) {
     sitekey: env.TURNSTILE_SITE_KEY.trim(),
     action: req.query.action,
     language,
-    size: 'flexible',
     theme: 'auto',
   }).replace(/</g, '\\u003c');
   res.set(
@@ -44,15 +43,26 @@ export function humanCheckPage(req, res, env = process.env) {
   );
   res.type('html')
     .send(`<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style nonce="${nonce}">body{margin:0}</style></head><body><div id="check"></div><script nonce="${nonce}">
-    const notify = (token, failed = false) => parent.postMessage({ type: 'yawmeh-human-check', token, failed }, location.origin);
-    window.renderCheck = () => window.turnstile.render('#check', {
-      ...${options}, callback: (token) => notify(token),
-      'error-callback': () => notify('', true), 'expired-callback': () => notify(''),
-    });
+    const container = document.querySelector('#check');
+    const notify = (data) => parent.postMessage({ type: 'yawmeh-human-check', ...data }, location.origin);
+    let widget, size;
+    window.renderCheck = () => {
+      const next = container.clientWidth < 300 ? 'compact' : 'flexible';
+      if (next === size || !window.turnstile) return;
+      size = next;
+      if (widget !== undefined) window.turnstile.remove(widget);
+      notify({ token: '', height: size === 'compact' ? 140 : 65 });
+      widget = window.turnstile.render('#check', {
+        ...${options}, size: next, callback: (token) => { if (size === next) notify({token}); },
+        'error-callback': () => { if (size === next) notify({token: '', failed: true}); },
+        'expired-callback': () => { if (size === next) notify({token: ''}); },
+      });
+    };
+    new ResizeObserver(() => window.renderCheck()).observe(container);
     const script = document.createElement('script');
     script.nonce = document.currentScript.nonce;
     script.src = '${cloudflare}/turnstile/v0/api.js?render=explicit&onload=renderCheck';
-    script.onerror = () => notify('', true);
+    script.onerror = () => notify({token: '', failed: true});
     document.head.append(script);
   </script></body></html>`);
 }
