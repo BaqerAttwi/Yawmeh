@@ -10,6 +10,7 @@ import { cleanupSignups } from './modules/auth/signup-cleanup.js';
 import { mysqlAuthStore } from './modules/auth/auth.js';
 import { ownerAlerts } from './modules/system/alerts.js';
 import { installFatalAlerts } from './modules/system/fatal-alerts.js';
+import { dailyAlertJob } from './modules/system/alert-jobs.js';
 
 installFatalAlerts({ notify: ownerAlerts.alertOwner });
 
@@ -60,6 +61,21 @@ runReminders();
 const timer = setInterval(runReminders, 60000);
 timer.unref();
 const healthTimer = setInterval(() => void health.check(), 60000);
+const checkAlerts = dailyAlertJob({ db: pool, alerts: ownerAlerts });
+let alertJob = Promise.resolve(),
+  alertJobActive = false;
+function runAlertJob() {
+  if (stopping || alertJobActive) return;
+  alertJobActive = true;
+  alertJob = checkAlerts()
+    .catch(() => console.warn('[alert] daily health check failed'))
+    .finally(() => {
+      alertJobActive = false;
+    });
+}
+runAlertJob();
+const alertTimer = setInterval(runAlertJob, 60000);
+alertTimer.unref();
 let signupCleanup = Promise.resolve(),
   signupCleanupActive = false;
 function runSignupCleanup() {
@@ -88,6 +104,7 @@ async function shutdown() {
   clearInterval(timer);
   clearInterval(healthTimer);
   clearInterval(signupTimer);
+  clearInterval(alertTimer);
   const deadline = setTimeout(() => {
     server.closeAllConnections();
     process.exit(1);
@@ -98,6 +115,7 @@ async function shutdown() {
       new Promise((resolve) => server.close(resolve)),
       reminderJob,
       signupCleanup,
+      alertJob,
     ]);
     await pool.end();
     clearTimeout(deadline);

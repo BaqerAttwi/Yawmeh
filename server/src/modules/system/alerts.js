@@ -196,6 +196,7 @@ export function createAlerts({
     if (!event || !enabled(env)) return { status: 'disabled' };
     const time = now();
     const smtp = smtpConfigured(env);
+    if (event.kind === 'test' && !smtp) return { status: 'smtp_missing' };
     const mailReady = smtp && event.kind !== 'email_delivery';
     const threshold =
       event.kind === 'client_error' || event.kind === 'email_delivery'
@@ -228,7 +229,10 @@ export function createAlerts({
         report(event.kind, event.code, event.route);
       }
       if (!smtp) return { status: 'smtp_missing' };
-      if (!record.email || !(await spool.fallback(event.fingerprint, time)))
+      if (
+        !record.email ||
+        (event.kind !== 'test' && !(await spool.fallback(event.fingerprint, time)))
+      )
         return { status: 'throttled' };
       const result = await deliver(alertMessage(event, record), time);
       if (result.status !== 'sent' && result.status !== 'limited')
@@ -241,6 +245,7 @@ export function createAlerts({
   }
 
   return {
+    active: () => enabled(env),
     alertOwner,
     problems: () => store.problems(now()),
     prune: () => Promise.all([store.prune(now()), spool.prune(now())]),

@@ -28,7 +28,7 @@ export function alertSpool(dir = root) {
       for (let slot = 1; slot <= 20; slot++) if (await claim(`quota-${day}-${slot}`)) return 'send';
       return (await claim(`quota-${day}-overflow`)) ? 'overflow' : 'limited';
     },
-    daily: (time) => claim(`summary-${today('Asia/Beirut', new Date(time))}`),
+    daily: (time, job = 'email') => claim(`summary-${job}-${today('Asia/Beirut', new Date(time))}`),
     async fallback(fingerprint, time) {
       const bucket = Math.floor(time / hour);
       const name = `event-${fingerprint}-${bucket}`;

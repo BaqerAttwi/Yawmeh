@@ -121,6 +121,42 @@ export function createApp({
   app.use('/api/auth', auth.router);
   app.use('/api', auth.authenticate);
   app.use('/api/admin', auth.admin);
+  app.get('/api/admin/alerts', async (_req, res) =>
+    res.json({ problems: await alerts.problems() })
+  );
+  app.post(
+    '/api/admin/alerts/test',
+    rateLimit({
+      windowMs: 60000,
+      limit: 3,
+      keyGenerator: (req) => String(req.user.id),
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { code: 'test_rate', error: 'Wait a minute before sending another test alert.' },
+    }),
+    async (_req, res) => {
+      const { status } = await alerts.alertOwner({
+        kind: 'test',
+        code: 'TEST_ALERT',
+        route: 'owner',
+      });
+      if (status === 'sent') return res.json({ status });
+      const reasons = {
+        smtp_missing: [409, 'SMTP is not configured.'],
+        smtp_login_refused: [503, 'SMTP login refused. Check the SMTP username and key.'],
+        smtp_rejected: [503, 'The mail provider did not accept the test email.'],
+        smtp_failed: [503, 'Could not deliver email. Check the SMTP settings and server log.'],
+        disabled: [409, 'Owner alerts are disabled.'],
+        limited: [429, 'Today’s alert email limit has been reached.'],
+        throttled: [429, 'Wait before sending another test alert.'],
+      };
+      const [http, error] = reasons[status] || [
+        503,
+        'Could not send the test alert. Check the server log.',
+      ];
+      return res.status(http).json({ code: status, error });
+    }
+  );
   // MySQL coerces values like "12junk" to numeric IDs. Reject ambiguous IDs.
   for (const name of ['id', 'subtaskId'])
     app.param(name, (req, res, next, value) => {

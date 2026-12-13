@@ -11,7 +11,7 @@ export const signupActivitySQL = `CREATE TABLE IF NOT EXISTS signup_activity (
  PRIMARY KEY (bucket,reason)
 ) ENGINE=InnoDB`;
 
-function localDayStart(day, zone) {
+export function localDayStart(day, zone) {
   const date = Date.parse(day + 'T00:00:00Z');
   const calendar = new Intl.DateTimeFormat('en-CA', {
     timeZone: zone,

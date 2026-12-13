@@ -2,6 +2,62 @@ import { friendlyTimestamp } from '../../lib/friendly-date.js';
 import React, { useEffect, useState } from 'react';
 import './owner.css';
 
+const problemLabels = {
+  server_error: ['Server errors', 'أخطاء السيرفر'],
+  crash: ['App crashes', 'توقّف التطبيق'],
+  client_error: ['Browser errors', 'أخطاء المتصفّح'],
+  ai_failure: ['AI failures', 'أعطال الذكاء الاصطناعي'],
+  database: ['Database connection', 'اتصال قاعدة البيانات'],
+  backup: ['Backups', 'النسخ الاحتياطيّة'],
+  email_delivery: ['Email delivery', 'إرسال الإيميلات'],
+};
+
+function OwnerProblems({ api, language }) {
+  const ar = language === 'ar';
+  const [problems, setProblems] = useState(null),
+    [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api('/admin/alerts')
+      .then((value) => {
+        if (active) setProblems(value.problems);
+      })
+      .catch(() => {
+        if (active) setError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api]);
+  return (
+    <section className="owner-signup" aria-labelledby="owner-problems-title">
+      <h3 id="owner-problems-title">{ar ? 'المشاكل بآخر ٢٤ ساعة' : 'Problems (last 24 hours)'}</h3>
+      {error ? (
+        <p role="alert">{ar ? 'ما قدرنا نحمّل سجلّ المشاكل.' : 'Could not load recent problems.'}</p>
+      ) : problems ? (
+        problems.length ? (
+          <dl className="owner-metrics">
+            {problems.map(({ kind, count, last }) => (
+              <div key={kind}>
+                <dt>
+                  {problemLabels[kind]?.[ar ? 1 : 0] || (ar ? 'مشكلة تانية' : 'Other problem')}
+                </dt>
+                <dd>
+                  {count} · <time dateTime={last}>{friendlyTimestamp(last, language)}</time>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p>{ar ? 'ما في مشاكل.' : 'No problems.'}</p>
+        )
+      ) : (
+        <p role="status">{ar ? 'عم نحمّل سجلّ المشاكل…' : 'Loading recent problems…'}</p>
+      )}
+    </section>
+  );
+}
+
 function OwnerSignup({ api, language, users }) {
   const t = (en, ar) => (language === 'ar' ? ar : en);
   const [overview, setOverview] = useState(null),
@@ -199,6 +255,7 @@ export function OwnerDashboard({ mode, api, users, language }) {
       </p>
       {mode === 'live' && (
         <>
+          <OwnerProblems api={api} language={language} />
           <OwnerSignup api={api} language={language} users={users} />
           <div className="button-row">
             <button className="secondary" disabled={busy} onClick={refresh}>

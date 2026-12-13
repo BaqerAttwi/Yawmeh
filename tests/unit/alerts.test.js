@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAlerts } from '../../server/src/modules/system/alerts.js';
 import { alertSpool } from '../../server/src/modules/system/alert-spool.js';
+import { dailyAlertJob } from '../../server/src/modules/system/alert-jobs.js';
+import { reportAIAlert } from '../../server/src/modules/system/alerts.js';
 
 function memoryAlerts() {
   const log = new Map();
@@ -123,15 +125,13 @@ test('the daily cap is 20 alerts and one overflow across restarts and database o
 test('alert messages allow only safe metadata and capture SMTP errors without provider details', async (t) => {
   const f = await fixture(t);
   const unsafe = 'Sam Example private@example.test 203.0.113.16 token=secret body={private}';
-  await f
-    .create()
-    .alertOwner({
-      kind: 'server_error',
-      code: unsafe,
-      route: '/api/tasks/123?' + unsafe,
-      version: unsafe,
-      request: unsafe,
-    });
+  await f.create().alertOwner({
+    kind: 'server_error',
+    code: unsafe,
+    route: '/api/tasks/123?' + unsafe,
+    version: unsafe,
+    request: unsafe,
+  });
   assert.equal(f.messages[0].to, 'owner@test.local');
   assert.doesNotMatch(f.messages[0].text, /Sam|private|203\.0\.113|token|123\?/);
   const failing = f.create({
@@ -162,4 +162,75 @@ test('five recent client errors send one alert, and five failed deliveries only 
     });
   assert.equal(f.messages.length, 1);
   assert.equal(f.logs.filter((line) => line.includes('MAIL_DELIVERY_FAILED')).length, 1);
+});
+
+test('provider permission errors alert immediately while ordinary AI errors aggregate across routes', async (t) => {
+  const f = await fixture(t);
+  const alerts = f.create();
+  const waiting = [];
+  const notify = (event) => waiting.push(alerts.alertOwner(event));
+  for (let i = 0; i < 9; i++) {
+    reportAIAlert(notify, i % 2 ? '/api/companion/chat' : '/api/companion/receipt', '', 503);
+    await waiting.at(-1);
+  }
+  assert.equal(f.messages.length, 0);
+  reportAIAlert(notify, '/api/companion/speech', '', 503);
+  await waiting.at(-1);
+  reportAIAlert(notify, '/api/companion/chat', '', 403);
+  await waiting.at(-1);
+  assert.equal(f.messages.length, 2);
+  assert.match(f.messages[0].text, /happened 10 times/);
+  assert.match(f.messages[1].text, /Code: PROVIDER_FORBIDDEN/);
+});
+
+test('the 08:00 Beirut job checks for stale backups and sends one opted-in summary', async () => {
+  let time = Date.parse('2026-12-13T05:59:00.000Z');
+  const stale = [],
+    summaries = [];
+  let claimed = false;
+  const check = dailyAlertJob({
+    now: () => time,
+    spool: {
+      async daily() {
+        if (claimed) return false;
+        claimed = true;
+        return true;
+      },
+    },
+    inspectBackup: async () => ({ stale: true, completed: null }),
+    alerts: {
+      active: () => true,
+      async problems() {
+        return [{ kind: 'backup', count: 1 }];
+      },
+      async alertOwner(event) {
+        stale.push(event);
+      },
+      async sendSummary(make) {
+        summaries.push(await make());
+      },
+      async prune() {},
+    },
+    db: {
+      async query(sql, [from, to]) {
+        if (sql.includes('signup_activity')) {
+          assert.equal(from, '2026-12-11 22:00:00');
+          assert.equal(to, '2026-12-12 22:00:00');
+          return [[{ count: 7 }]];
+        }
+        assert.equal(from, 'day:2026-12-12');
+        return [[{ requests: 31 }]];
+      },
+    },
+  });
+  await check();
+  assert.equal(stale.length, 0);
+  time += 60000;
+  await check();
+  await check();
+  assert.deepEqual(stale, [{ kind: 'backup', code: 'BACKUP_STALE', route: 'backup' }]);
+  assert.equal(summaries.length, 1);
+  assert.match(summaries[0].text, /Sign-ups yesterday \(Beirut\): 7/);
+  assert.match(summaries[0].text, /AI uses yesterday \(Beirut\): 31/);
+  assert.match(summaries[0].text, /older than 36 hours/);
 });

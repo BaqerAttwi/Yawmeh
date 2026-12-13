@@ -7,6 +7,7 @@ import { PasswordForm } from '../auth/PasswordForm.jsx';
 import { CompanionLook } from '../assistant/CompanionLook.jsx';
 import { CardTitle, Field, HelpNote } from '../../components/ui.jsx';
 import { LaunchSettings } from './LaunchSettings.jsx';
+import { OwnerAlertTest } from './OwnerAlertTest.jsx';
 import { AccountTrust } from './AccountTrust.jsx';
 import { SetupStatus } from './SetupStatus.jsx';
 import React from 'react';
@@ -148,7 +149,10 @@ export function SettingsView({
           <InstallApp />
           {user.role === 'admin' && <SetupStatus mode={mode} api={api} />}
           {user.role === 'admin' && mode === 'live' && (
-            <LaunchSettings api={api} language={language || document.documentElement.lang} />
+            <>
+              <LaunchSettings api={api} language={language || document.documentElement.lang} />
+              <OwnerAlertTest api={api} language={language || document.documentElement.lang} />
+            </>
           )}
         </section>
         <section className="settings-group" aria-labelledby="settings-account">

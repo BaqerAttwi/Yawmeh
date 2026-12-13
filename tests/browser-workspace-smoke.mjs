@@ -99,12 +99,30 @@ const authStore = {
   session: async (hash) => (sessions.has(hash) ? account : null),
   listSessions: async () => [],
   launchSettings: async () => ({ signup_mode: 'open' }),
+  launchAIStatus: async () => ({ total: 0, chat: 0, receipt: 0 }),
+  list: async () => [account],
+  usage: async () => ({ counts: {}, activity: [], generated_at: '2026-12-13T12:00:00Z' }),
+  signupOverview: async () => ({
+    signupMode: 'open',
+    today: 0,
+    week: 0,
+    blockedToday: {},
+    suspicious: [],
+  }),
 };
 process.env.COOKIE_SECURE = 'false';
 const createSmokeServer = () =>
   createApp({
     db: memoryDatabase(records, [account]),
     authStore,
+    alerts: {
+      async alertOwner(event) {
+        return { status: event.kind === 'test' ? 'sent' : 'disabled' };
+      },
+      async problems() {
+        return [{ kind: 'database', count: 3, last: '2026-12-13T12:00:00Z' }];
+      },
+    },
     recoveryOptions: null,
     signupOptions: {
       env: { TURNSTILE_SITE_KEY: 'browser-fixture', TURNSTILE_SECRET_KEY: 'browser-fixture' },
@@ -696,6 +714,29 @@ try {
           );
           await manual.click();
           await ready('dialog input[name=amount]');
+          if (width === 1280 && language === 'en' && colorScheme === 'light') {
+            account.role = 'admin';
+            try {
+              await page.route('**/api/system/status', (route) =>
+                route.fulfill({
+                  json: {
+                    database: { ready: true, missing: [] },
+                    email: { configured: true },
+                    timezone: 'Asia/Beirut',
+                  },
+                })
+              );
+              await page.goto(url + '/?lang=en#view=users');
+              await ready('#owner-problems-title');
+              await page.getByText('Database connection', { exact: true }).waitFor();
+              await navigate('settings');
+              await page.getByRole('button', { name: 'Send test alert' }).click();
+              await page.getByText('Sent.', { exact: true }).waitFor();
+              assert.deepEqual(errors, []);
+            } finally {
+              account.role = 'user';
+            }
+          }
           console.log(`Workspace smoke passed at ${width}px in ${language} (${colorScheme})`);
         } catch (error) {
           throw new Error(

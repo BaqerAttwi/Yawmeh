@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createApp } from '../../server/src/app.js';
+import { createAlerts } from '../../server/src/modules/system/alerts.js';
 
 test('a real 5xx alerts without waiting for delivery; client mistakes and rate limits do not', async (t) => {
   const events = [];
@@ -76,4 +77,77 @@ test('unhandled rejections and uncaught exceptions attempt an alert and exit wit
       }
     );
   }
+});
+
+test('only the owner can read problem counts and send a test alert, with a clear SMTP failure reason', async (t) => {
+  const alerts = createAlerts({
+    env: { ALERTS_ENABLED: 'true' },
+    store: {
+      async problems() {
+        return [];
+      },
+    },
+  });
+  let testAlerts = alerts;
+  const server = createApp({
+    db: {},
+    recoveryOptions: null,
+    authStore: {
+      async session(hash) {
+        return {
+          id: 1,
+          active: true,
+          role: hash === ownerHash ? 'admin' : 'user',
+          permissions: ['money'],
+        };
+      },
+    },
+    alerts: { alertOwner: (...args) => testAlerts.alertOwner(...args), problems: alerts.problems },
+  }).listen(0, '127.0.0.1');
+  const { tokenHash } = await import('../../server/src/modules/auth/passwords.js');
+  const ownerHash = tokenHash('a'.repeat(64));
+  await once(server, 'listening');
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/admin/alerts';
+  const request = (token, test = false) =>
+    fetch(url + (test ? '/test' : ''), {
+      method: test ? 'POST' : 'GET',
+      headers: {
+        cookie: 'daywell_session=' + token.repeat(64),
+        'content-type': 'application/json',
+      },
+      body: test ? '{}' : undefined,
+    });
+  for (const action of [false, true]) assert.equal((await request('b', action)).status, 403);
+  assert.deepEqual(await (await request('a')).json(), { problems: [] });
+  const missing = await request('a', true);
+  assert.equal(missing.status, 409);
+  assert.deepEqual(await missing.json(), {
+    code: 'smtp_missing',
+    error: 'SMTP is not configured.',
+  });
+  const delivered = [];
+  testAlerts = createAlerts({
+    env: { ALERTS_ENABLED: 'true', SMTP_HOST: 'fixture', SMTP_FROM: 'sender@test.local' },
+    store: {
+      async record(_event, time) {
+        return { email: true, count: 1, first: time, last: time };
+      },
+    },
+    spool: {
+      async budget() {
+        return 'send';
+      },
+    },
+    async send(_to, message) {
+      delivered.push(message);
+      return true;
+    },
+  });
+  assert.deepEqual(await (await request('a', true)).json(), { status: 'sent' });
+  assert.equal(delivered.length, 1);
+  assert.match(delivered[0].subject, /Test alert/);
 });

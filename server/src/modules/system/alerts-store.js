@@ -34,7 +34,10 @@ export function mysqlAlertStore(db) {
         const recent = [...(previous || []).filter((seen) => seen > time - hour), time].slice(-10);
         const due = recent.length >= threshold;
         const count = Number(row.count) + 1;
-        const email = mailReady && due && time - fromSql(row.last_emailed_at) >= hour;
+        const email =
+          mailReady &&
+          due &&
+          (event.kind === 'test' || time - fromSql(row.last_emailed_at) >= hour);
         const log = !mailReady && due && time - fromSql(row.last_logged_at) >= hour;
         await cx.query(
           `UPDATE alert_log SET count=count+1, last_seen=?, recent=?,
