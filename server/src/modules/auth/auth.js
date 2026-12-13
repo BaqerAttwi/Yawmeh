@@ -26,6 +26,7 @@ import {
 import { launchAIStatus } from '../ai/companion-usage.js';
 import { turnstileConfigured } from './turnstile.js';
 import { createGuardedSignup, signupError } from './signup-guard.js';
+import { recordSignupActivity, signupOverview } from './signup-activity.js';
 
 const email = z
   .string()
@@ -107,6 +108,14 @@ export function mysqlAuthStore(db = pool) {
     );
   }
   return {
+    recordSignup: (reason, env) => recordSignupActivity(db, reason, { env }),
+    signupOverview: () => signupOverview(db),
+    async setSignupMode(mode) {
+      await db.query(
+        'INSERT INTO launch_settings (id,signup_mode) VALUES (1,?) ON DUPLICATE KEY UPDATE signup_mode=VALUES(signup_mode)',
+        [mode]
+      );
+    },
     createPublic: (user, proof, keys) =>
       createGuardedSignup(db, user, proof, keys, insertMember, issueVerification),
     launchSettings: async () => {
@@ -305,6 +314,27 @@ export function mysqlAuthStore(db = pool) {
     },
     async create(value) {
       return insertMember(db, value);
+    },
+    async disable(id) {
+      const cx = await db.getConnection();
+      try {
+        await cx.beginTransaction();
+        const [[member]] = await cx.query(
+          "SELECT id FROM users WHERE id=? AND role='user' FOR UPDATE",
+          [id]
+        );
+        if (member) {
+          await cx.query("UPDATE users SET active=0 WHERE id=? AND role='user'", [id]);
+          await cx.query('DELETE FROM sessions WHERE user_id=?', [id]);
+        }
+        await cx.commit();
+        return !!member;
+      } catch (error) {
+        await cx.rollback();
+        throw error;
+      } finally {
+        cx.release();
+      }
     },
     async remove(id, accountEmail, verification, expiredUnverified = false) {
       const cx = await db.getConnection();
@@ -629,6 +659,45 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
   const admin = express.Router();
   admin.use(requireAdmin);
   admin.get('/usage', async (req, res) => res.json(await store.usage()));
+  admin.get('/signup-overview', async (_req, res) => res.json(await store.signupOverview()));
+  admin.put('/signup-mode', async (req, res) => {
+    const { mode } = z
+      .object({ mode: z.enum(['approval', 'open']) })
+      .strict()
+      .parse(req.body);
+    await store.setSignupMode(mode);
+    res.json({ signupMode: mode });
+  });
+  admin.post('/users/bulk', async (req, res) => {
+    const { action, ids } = z
+      .object({
+        action: z.enum(['disable', 'delete']),
+        ids: z.array(z.number().int().positive()).min(1).max(50),
+      })
+      .strict()
+      .parse(req.body);
+    const members = [];
+    for (const id of new Set(ids)) {
+      const member = await store.findById(id);
+      if (id === req.user.id || member?.role !== 'user')
+        return res.status(400).json({ error: 'Select member accounts only.' });
+      members.push(member);
+    }
+    const changed = [],
+      failed = [];
+    for (const member of members) {
+      try {
+        const success =
+          action === 'delete'
+            ? await store.remove(member.id, member.email)
+            : await store.disable(member.id);
+        (success ? changed : failed).push(member.id);
+      } catch {
+        failed.push(member.id);
+      }
+    }
+    res.json({ changed, failed });
+  });
   admin.get('/launch-settings', async (req, res) =>
     res.json({ settings: await store.launchSettings(), ai: await store.launchAIStatus() })
   );

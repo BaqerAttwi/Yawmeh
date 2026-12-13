@@ -82,3 +82,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.owner-signup {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.owner-signup-alert {
+  padding: var(--space-3);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-inline-start: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+}

@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readLaunchSettings } from '../system/launch-settings.js';
 import { signupMessage } from '../../../../shared/signup-messages.js';
+import { trackSignup } from './signup-activity.js';
 
 export const signupGuardSQL = `CREATE TABLE IF NOT EXISTS signup_guard (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -15,6 +16,7 @@ export const signupGuardSQL = `CREATE TABLE IF NOT EXISTS signup_guard (
 
 export async function pruneSignupGuard(db) {
   await db.query('DELETE FROM signup_guard WHERE created_at<=UTC_TIMESTAMP()-INTERVAL 30 DAY');
+  await db.query('DELETE FROM signup_activity WHERE bucket<=UTC_TIMESTAMP()-INTERVAL 30 DAY');
 }
 
 const developmentSecret = randomBytes(32).toString('hex');
@@ -72,10 +74,11 @@ export async function publicSignup(store, req, res, user, proof, env = process.e
     device,
     ip: hash(secret, 'ip', address),
   });
-  if (result.blocked)
-    console.warn(
-      `[signup-guard] blocked kind=${result.blocked === 'signup_device' ? 'device' : 'ip'}`
-    );
+  if (result.blocked) {
+    const kind = result.blocked === 'signup_device' ? 'device' : 'ip';
+    console.warn(`[signup-guard] blocked kind=${kind}`);
+    await trackSignup(store, kind, env);
+  }
   return result;
 }
 

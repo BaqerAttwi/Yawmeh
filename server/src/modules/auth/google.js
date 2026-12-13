@@ -8,6 +8,7 @@ import { notifySignupOwner } from '../reminders/launch-mail.js';
 import { emailLimiter } from './email-limit.js';
 import { deviceHash, publicSignup } from './signup-guard.js';
 import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
+import { trackSignup } from './signup-activity.js';
 
 export function googleConfigured(env = process.env) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.APP_ORIGIN) return false;
@@ -177,7 +178,10 @@ export function mountGoogle(
         let user = await store.findByGoogle(profile.sub);
         if (!user) {
           const email = profile.email.toLowerCase();
-          if (isDisposableEmail(email)) return res.redirect('/sign-in#auth=signup_disposable');
+          if (isDisposableEmail(email)) {
+            await trackSignup(store, 'disposable', guardEnv);
+            return res.redirect('/sign-in#auth=signup_disposable');
+          }
           // Existing password accounts must authenticate separately before any linking.
           if (await store.findByEmail(email)) return res.redirect('/#auth=google_existing_account');
           const name =
@@ -231,7 +235,8 @@ export function mountGoogle(
           } catch {
             console.error('Google signup greeting delivery failed.');
           }
-          await reportSignup(notifyOwner, name);
+          await trackSignup(store, 'success', guardEnv);
+          if (!account.active || !store.createPublic) await reportSignup(notifyOwner, name);
         }
         if (user.email_verified === false || user.email_verified === 0)
           return res.redirect('/sign-in#auth=email_not_verified');

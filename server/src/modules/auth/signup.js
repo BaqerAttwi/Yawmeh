@@ -10,6 +10,7 @@ import { checkTurnstile, humanCheckPage } from './turnstile.js';
 import { signupMessage } from '../../../../shared/signup-messages.js';
 import { deviceHash, publicSignup, signupError, signupGuardSQL } from './signup-guard.js';
 import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
+import { signupActivitySQL, trackSignup } from './signup-activity.js';
 
 export const oauthStatesSQL =
   'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,device_hash CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
@@ -39,6 +40,7 @@ export async function migrateSignup(db) {
   if (!deviceColumns.length)
     await db.query('ALTER TABLE oauth_states ADD COLUMN device_hash CHAR(64) NULL');
   await db.query(signupGuardSQL);
+  await db.query(signupActivitySQL);
   await db.query(
     'CREATE TABLE IF NOT EXISTS signup_verifications (token_hash CHAR(64) PRIMARY KEY,user_id INT NOT NULL UNIQUE,expires_at DATETIME NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)'
   );
@@ -103,7 +105,10 @@ export function mountSignup(
     limit: 10,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    handler: (req, res) => signupError(res, 'signup_burst', req.body?.language, 429),
+    handler: async (req, res) => {
+      await trackSignup(store, 'ip', env);
+      return signupError(res, 'signup_burst', req.body?.language, 429);
+    },
   });
   const perAddress = (limit) =>
     emailLimiter({
@@ -113,6 +118,7 @@ export function mountSignup(
     });
   router.post('/signup', limiter, perAddress(3), async (req, res) => {
     if (typeof req.body?.website === 'string' && req.body.website.trim()) {
+      await trackSignup(store, 'honeypot', env);
       const open = (await store.launchSettings?.())?.signup_mode === 'open';
       return res
         .status(201)
@@ -128,14 +134,18 @@ export function mountSignup(
       })
       .strict()
       .parse(req.body);
-    if (!(await checkTurnstile(req, 'signup', env, fetchTurnstile)))
+    if (!(await checkTurnstile(req, 'signup', env, fetchTurnstile))) {
+      await trackSignup(store, 'bot', env);
       return res.status(400).json({
         code: 'human_check',
         error: signupMessage('human_check', input.language),
         contact: '/contact',
       });
-    if (isDisposableEmail(input.email))
+    }
+    if (isDisposableEmail(input.email)) {
+      await trackSignup(store, 'disposable', env);
       return signupError(res, 'signup_disposable', input.language, 400);
+    }
     if (await store.findByEmail(input.email))
       return signupError(res, 'signup_duplicate', input.language, 409);
     const open = !store.createPublic && (await store.launchSettings?.())?.signup_mode === 'open';
@@ -178,7 +188,8 @@ export function mountSignup(
     } catch {
       console.error('Signup greeting delivery failed.');
     }
-    await reportSignup(notifyOwner, input.name);
+    await trackSignup(store, 'success', env);
+    if (!account.active || !store.createPublic) await reportSignup(notifyOwner, input.name);
     res
       .status(201)
       .json({ ...inactiveAccount, created: true, greeting, approvalRequired: !account.active });
@@ -212,12 +223,14 @@ export function mountSignup(
       .object({ email, ...challengeFields })
       .strict()
       .parse(req.body);
-    if (!(await checkTurnstile(req, 'resend_verification', env, fetchTurnstile)))
+    if (!(await checkTurnstile(req, 'resend_verification', env, fetchTurnstile))) {
+      await trackSignup(store, 'bot', env);
       return res.status(400).json({
         code: 'human_check',
         error: signupMessage('human_check', input.language),
         contact: '/contact',
       });
+    }
     const user = await store.findByEmail(input.email);
     if (user && (user.email_verified === false || user.email_verified === 0)) {
       const token = randomBytes(32).toString('hex');

@@ -116,6 +116,7 @@ export async function migrate() {
     ['launch_settings', 'ai_user_daily', 'SMALLINT UNSIGNED NULL'],
     ['launch_settings', 'signup_device_limit', 'SMALLINT UNSIGNED NULL'],
     ['launch_settings', 'signup_ip_limit', 'SMALLINT UNSIGNED NULL'],
+    ['launch_settings', 'signup_blocked_alert', 'SMALLINT UNSIGNED NULL'],
     ['entries', 'rate_snapshot', 'JSON NULL'],
     ['users', 'custom_currencies', 'JSON NULL'],
     ['users', 'home_currency', "VARCHAR(40) NOT NULL DEFAULT 'USD'"],

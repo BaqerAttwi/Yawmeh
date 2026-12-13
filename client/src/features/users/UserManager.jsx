@@ -25,6 +25,7 @@ function readDemoUsers() {
 
 export function UserManager({ mode, api, onPreview, language }) {
   const t = workspaceText(language);
+  const copy = (en, ar) => (language === 'ar' ? ar : en);
   const [users, setUsers] = useState([]),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -33,6 +34,46 @@ export function UserManager({ mode, api, onPreview, language }) {
     [editing, setEditing] = useState(null),
     [permissions, setPermissions] = useState(['tasks']),
     [accessMode, setAccessMode] = useState('forever');
+  const [selected, setSelected] = useState([]);
+  async function bulk(action) {
+    if (busy || !selected.length) return;
+    const count = selected.length;
+    const prompt =
+      action === 'delete'
+        ? copy(
+            `Delete ${count} selected accounts and their records? This cannot be undone.`,
+            `بدّك تحذف ${count} حساب مع سجلاتن؟ ما فيك ترجع عن هالخطوة.`
+          )
+        : copy(
+            `Disable ${count} selected accounts and end their sessions?`,
+            `بدّك توقّف ${count} حساب وتنهِي جلساتن؟`
+          );
+    if (!window.confirm(prompt)) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api('/admin/users/bulk', 'POST', { action, ids: selected });
+      setSelected(result.failed);
+      if (result.changed.includes(editing?.id)) setEditing(null);
+      await load();
+      setNotice(
+        copy(
+          `Changed ${result.changed.length} accounts. ${result.failed.length} could not be changed.`,
+          `تغيّر ${result.changed.length} حساب. ما قدرنا نغيّر ${result.failed.length}.`
+        )
+      );
+    } catch {
+      setError(
+        copy(
+          'Could not update these accounts. Try again.',
+          'ما قدرنا نعدّل هالحسابات. جرّب مرّة تانية.'
+        )
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function load() {
     if (mode === 'demo') {
       setUsers(readDemoUsers());
@@ -187,6 +228,35 @@ export function UserManager({ mode, api, onPreview, language }) {
               Demo accounts are previews, not real login accounts.
             </div>
           )}
+          {mode === 'live' && selected.length > 0 && (
+            <div className="button-row">
+              <span>{copy(`${selected.length} selected`, `اخترت ${selected.length}`)}</span>
+              <button
+                className="secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => bulk('disable')}
+              >
+                {copy('Disable', 'وقّف الحسابات')}
+              </button>
+              <button
+                className="secondary delete-user"
+                type="button"
+                disabled={busy}
+                onClick={() => bulk('delete')}
+              >
+                {copy('Delete', 'احذف الحسابات')}
+              </button>
+              <button
+                className="text-button"
+                type="button"
+                disabled={busy}
+                onClick={() => setSelected([])}
+              >
+                {copy('Clear selection', 'شيل التحديد')}
+              </button>
+            </div>
+          )}
           {loading ? (
             <p className="empty">Loading accounts…</p>
           ) : (
@@ -194,6 +264,21 @@ export function UserManager({ mode, api, onPreview, language }) {
               {users.map((user) => (
                 <article key={user.id} className="user-row">
                   <div className="user-row-top">
+                    {mode === 'live' && user.role !== 'admin' && (
+                      <input
+                        type="checkbox"
+                        aria-label={copy(`Select ${user.name}`, `اختار ${user.name}`)}
+                        checked={selected.includes(user.id)}
+                        disabled={busy || (selected.length >= 50 && !selected.includes(user.id))}
+                        onChange={(event) =>
+                          setSelected(
+                            event.target.checked
+                              ? [...selected, user.id]
+                              : selected.filter((id) => id !== user.id)
+                          )
+                        }
+                      />
+                    )}
                     <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
                     <div className="grow">
                       <strong>{user.name}</strong>

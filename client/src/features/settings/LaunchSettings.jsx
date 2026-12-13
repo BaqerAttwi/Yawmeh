@@ -34,6 +34,7 @@ export function LaunchSettings({ api, language }) {
           signup_mode: values.signup_mode,
           signup_device_limit: Number(values.signup_device_limit),
           signup_ip_limit: Number(values.signup_ip_limit),
+          signup_blocked_alert: Number(values.signup_blocked_alert),
           ai_user_daily: values.ai_user_daily === '' ? null : Number(values.ai_user_daily),
           chat_daily: values.chat_daily === '' ? null : Number(values.chat_daily),
           receipt_daily: values.receipt_daily === '' ? null : Number(values.receipt_daily),
@@ -100,6 +101,14 @@ export function LaunchSettings({ api, language }) {
             </select>
           </label>
           {[
+            [
+              'signup_blocked_alert',
+              t(
+                'Blocked signups per hour before an alert',
+                'محاولات التسجيل المرفوضة بالساعة قبل التنبيه'
+              ),
+              50000,
+            ],
             ['chat_daily', t('AI chat per user per day', 'طلبات دردشة لكلّ حساب بالنهار'), 100],
             [
               'receipt_daily',
@@ -117,11 +126,11 @@ export function LaunchSettings({ api, language }) {
               <input
                 type="number"
                 name={name}
-                min="0"
+                min={name === 'signup_blocked_alert' ? '1' : '0'}
                 max={max}
                 step="1"
-                defaultValue={settings[name] ?? ''}
-                required={name === 'global_daily'}
+                defaultValue={settings[name] ?? (name === 'signup_blocked_alert' ? 200 : '')}
+                required={name === 'global_daily' || name === 'signup_blocked_alert'}
               />
             </label>
           ))}

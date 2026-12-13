@@ -5,6 +5,68 @@ import { launchHealth } from '../../server/src/modules/system/launch-health.js';
 import { once } from 'node:events';
 import { cleanupSignups } from '../../server/src/modules/auth/signup-cleanup.js';
 import { tokenHash } from '../../server/src/modules/auth/passwords.js';
+import {
+  recordSignupActivity,
+  signupOverview,
+} from '../../server/src/modules/auth/signup-activity.js';
+
+test('signup milestones and attack thresholds alert once without changing signup mode', async () => {
+  const counts = new Map(),
+    claimed = new Set(),
+    messages = [];
+  const db = {
+    async query(sql, args = []) {
+      if (sql.startsWith('INSERT INTO signup_activity')) {
+        for (const reason of args.length === 3 ? [args[1], 'blocked'] : [args[1]])
+          counts.set(reason, (counts.get(reason) || 0) + 1);
+        return [{}];
+      }
+      if (sql.startsWith('UPDATE signup_activity')) {
+        const [, reason, limit] = args;
+        if ((counts.get(reason) || 0) <= limit || claimed.has(reason)) return [{ affectedRows: 0 }];
+        claimed.add(reason);
+        return [{ affectedRows: 1 }];
+      }
+      if (sql.includes('FROM launch_settings'))
+        return [[{ signup_mode: 'open', signup_blocked_alert: 200 }]];
+      if (sql.startsWith('SELECT email FROM users')) return [[{ email: 'owner@test.local' }]];
+      if (sql.startsWith('SELECT reason,SUM'))
+        return [
+          [...counts.entries()].map(([reason, value]) => ({
+            reason,
+            today: value,
+            week: value,
+            hour: value,
+          })),
+        ];
+      if (sql.startsWith('SELECT DISTINCT')) return [[{ id: 3, kind: 'ip' }]];
+      assert.fail('Unexpected query, including any attempt to change signup mode');
+    },
+  };
+  const now = new Date('2026-12-13T18:30:00.000Z');
+  const options = {
+    now,
+    env: { SMTP_FROM: 'sender@test.local', SMTP_HOST: 'smtp.test' },
+    send: async (to, message) => {
+      messages.push({ to, message });
+      return true;
+    },
+  };
+  for (let i = 0; i < 500; i++) await recordSignupActivity(db, 'success', options);
+  assert.equal(messages.length, 1);
+  assert.equal((await signupOverview(db, now)).attack, false);
+  for (let i = 0; i < 200; i++) await recordSignupActivity(db, 'bot', options);
+  assert.equal(messages.length, 1);
+  await recordSignupActivity(db, 'ip', options);
+  await recordSignupActivity(db, 'honeypot', options);
+  assert.equal(messages.length, 2);
+  const result = await signupOverview(db, now);
+  assert.equal(result.signupMode, 'open');
+  assert.equal(result.attack, true);
+  assert.equal(result.today, 500);
+  assert.deepEqual(result.blockedToday, { bot: 200, device: 0, ip: 1, disposable: 0, honeypot: 1 });
+  assert.deepEqual(result.suspicious, [{ id: 3, kind: 'ip' }]);
+});
 
 test('signup and resend validate Turnstile before writing; a honeypot receives the normal response', async (t) => {
   let created = 0,
@@ -313,6 +375,12 @@ test('owner settings and verified-member approval are restricted to the owner wi
       hash === tokenHash(ownerToken) ? owner : hash === tokenHash(memberToken) ? member : null,
     findById: async (id) => (id === pending.id ? pending : null),
     launchSettings: async () => settings,
+    signupOverview: async () => ({ signupMode: settings.signup_mode }),
+    setSignupMode: async (mode) => {
+      settings.signup_mode = mode;
+    },
+    disable: async (id) => id === pending.id,
+    remove: async (id, email) => id === pending.id && email === pending.email,
     saveLaunchSettings: async (value) => {
       settings = value;
     },
@@ -348,6 +416,23 @@ test('owner settings and verified-member approval are restricted to the owner wi
     });
   }
   assert.equal((await call('/launch-settings', 'GET', null, memberToken)).status, 403);
+  assert.equal((await call('/signup-mode', 'PUT', { mode: 'open' }, memberToken)).status, 403);
+  for (const mode of ['open', 'approval']) {
+    assert.deepEqual(await (await call('/signup-mode', 'PUT', { mode })).json(), {
+      signupMode: mode,
+    });
+    assert.equal((await (await call('/signup-overview')).json()).signupMode, mode);
+  }
+  assert.equal((await call('/users/bulk', 'POST', { action: 'delete', ids: [1, 3] })).status, 400);
+  assert.equal(
+    (await call('/users/bulk', 'POST', { action: 'delete', ids: [3] }, memberToken)).status,
+    403
+  );
+  for (const action of ['disable', 'delete'])
+    assert.deepEqual(await (await call('/users/bulk', 'POST', { action, ids: [3] })).json(), {
+      changed: [3],
+      failed: [],
+    });
   assert.deepEqual(await (await call('/launch-settings')).json(), {
     settings,
     ai: { total: 5, chat: 3, receipt: 2 },

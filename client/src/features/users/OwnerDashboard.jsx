@@ -2,6 +2,128 @@ import { friendlyTimestamp } from '../../lib/friendly-date.js';
 import React, { useEffect, useState } from 'react';
 import './owner.css';
 
+function OwnerSignup({ api, language, users }) {
+  const t = (en, ar) => (language === 'ar' ? ar : en);
+  const [overview, setOverview] = useState(null),
+    [error, setError] = useState(false),
+    [busy, setBusy] = useState(false);
+  async function refresh() {
+    try {
+      setOverview(await api('/admin/signup-overview'));
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }
+  useEffect(() => {
+    void refresh();
+  }, [users]);
+  async function toggle() {
+    setBusy(true);
+    try {
+      const next = await api('/admin/signup-mode', 'PUT', {
+        mode: overview.signupMode === 'open' ? 'approval' : 'open',
+      });
+      setOverview({ ...overview, signupMode: next.signupMode });
+      setError(false);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="owner-signup" aria-label={t('Signup activity', 'حركة التسجيل')}>
+      <div className="button-row">
+        <h3>{t('Signup activity', 'حركة التسجيل')}</h3>
+        {overview && (
+          <button className="secondary" type="button" disabled={busy} onClick={toggle}>
+            {overview.signupMode === 'open'
+              ? t('Pause new sign-ups', 'وقّف التسجيل التلقائي')
+              : t('Resume automatic sign-ups', 'رجّع التسجيل التلقائي')}
+          </button>
+        )}
+        <button className="secondary" type="button" onClick={refresh}>
+          {t('Refresh sign-ups', 'حدّث التسجيلات')}
+        </button>
+      </div>
+      {error && (
+        <p role="alert">
+          {t(
+            'Could not load or change signup settings. Try again.',
+            'ما قدرنا نحمّل أو نغيّر إعدادات التسجيل. جرّب مرّة تانية.'
+          )}
+        </p>
+      )}
+      {overview && (
+        <>
+          <p role="status">
+            {overview.signupMode === 'open'
+              ? t(
+                  'New accounts open once their email is verified.',
+                  'الحساب الجديد بيفتح بس يتأكّد الإيميل.'
+                )
+              : t('New accounts need your approval.', 'الحسابات الجديدة بدّها موافقتك.')}
+          </p>
+          {overview.attack && (
+            <p className="owner-signup-alert" role="alert">
+              {t(
+                `${overview.blockedHour} signup attempts blocked this hour. Review the activity below.`,
+                `توقّفت ${overview.blockedHour} محاولة تسجيل بهالساعة. راجع التفاصيل تحت.`
+              )}
+            </p>
+          )}
+          <div className="owner-metrics">
+            <div>
+              <strong>{overview.today}</strong>
+              <span>{t('Sign-ups today', 'التسجيلات اليوم')}</span>
+            </div>
+            <div>
+              <strong>{overview.week}</strong>
+              <span>{t('Sign-ups this week', 'التسجيلات هالأسبوع')}</span>
+            </div>
+            {[
+              ['bot', t('Bot checks', 'فحص الروبوتات')],
+              ['device', t('Device limit', 'حدّ الجهاز')],
+              ['ip', t('Network limit', 'حدّ الشبكة')],
+              ['disposable', t('Temporary emails', 'إيميلات مؤقّتة')],
+              ['honeypot', t('Spam trap', 'فخّ السبام')],
+            ].map(([key, label]) => (
+              <div key={key}>
+                <strong>{overview.blockedToday[key]}</strong>
+                <span>{t(`Blocked today · ${label}`, `توقّفت اليوم · ${label}`)}</span>
+              </div>
+            ))}
+          </div>
+          <details className="owner-activity">
+            <summary>{t('Suspicious sign-ups', 'تسجيلات بدّها مراجعة')}</summary>
+            <p>
+              {t(
+                'These accounts share a device or network with at least two others in the past seven days. Shared mobile networks can be legitimate.',
+                'هالحسابات شاركت جهاز أو شبكة مع حسابين تانيين عالأقل بآخر سبعة أيام. مشاركة شبكة الموبايل ممكن تكون عاديّة.'
+              )}
+            </p>
+            {overview.suspicious.length > 0 ? (
+              <ul>
+                {overview.suspicious.map((member) => (
+                  <li key={`${member.id}-${member.kind}`}>
+                    <bdi>{member.name}</bdi> · <bdi>{member.email}</bdi> ·{' '}
+                    {member.kind === 'device'
+                      ? t('Same device', 'نفس الجهاز')
+                      : t('Same network', 'نفس الشبكة')}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t('No matches this week.', 'ما في حسابات مشتركة هالأسبوع.')}</p>
+            )}
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function OwnerDashboard({ mode, api, users, language }) {
   const dateLabel = (value) =>
     friendlyTimestamp(value, language) || (language === 'ar' ? 'بعد ما تسجّل' : 'Not recorded yet');
@@ -77,6 +199,7 @@ export function OwnerDashboard({ mode, api, users, language }) {
       </p>
       {mode === 'live' && (
         <>
+          <OwnerSignup api={api} language={language} users={users} />
           <div className="button-row">
             <button className="secondary" disabled={busy} onClick={refresh}>
               {busy ? 'Refreshing…' : 'Refresh usage'}

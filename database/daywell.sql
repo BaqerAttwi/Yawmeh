@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `launch_settings` (
  `signup_mode` ENUM('approval','open') NOT NULL DEFAULT 'approval',
  `signup_device_limit` SMALLINT UNSIGNED NULL,
  `signup_ip_limit` SMALLINT UNSIGNED NULL,
+ `signup_blocked_alert` SMALLINT UNSIGNED NULL,
  `ai_user_daily` SMALLINT UNSIGNED NULL,
  `chat_daily` SMALLINT UNSIGNED NULL,
  `receipt_daily` SMALLINT UNSIGNED NULL,
@@ -262,6 +263,14 @@ CREATE TABLE IF NOT EXISTS `signup_guard` (
  INDEX `signup_guard_key` (`kind`,`key_hash`,`created_at`),
  INDEX `signup_guard_age` (`created_at`),
  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `signup_activity` (
+ `bucket` DATETIME NOT NULL,
+ `reason` ENUM('success','blocked','bot','device','ip','disposable','honeypot') NOT NULL,
+ `attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+ `alerted` BOOLEAN NOT NULL DEFAULT FALSE,
+ PRIMARY KEY (`bucket`,`reason`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `contact_messages` (
