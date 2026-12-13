@@ -2,6 +2,15 @@
 
 See [Release Yawmeh](../deploy/RELEASING.md) for the staged build, health check, and rollback commands.
 
+## How to turn on automatic sign-up
+
+1. Create a Cloudflare Turnstile widget and restrict it to the Yawmeh hostname. Put its site key in `TURNSTILE_SITE_KEY` and its private key in `TURNSTILE_SECRET_KEY` in the server environment. [Cloudflare Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/)
+2. Set `SIGNUP_GUARD_SECRET` to a stable random secret, for example the output of `openssl rand -hex 32`. Share the secret across server instances, and keep it out of Git. Configure SMTP, then back up the database and run `npm run db:init` during deployment.
+3. With Launch settings still on **Needs approval**, verify email delivery, signup challenge completion, and both signup methods with test accounts. Choose **Open** in Launch settings or **Resume automatic sign-ups** in the owner dashboard when ready.
+4. The owner’s **Pause new sign-ups** button restores manual approval for future registrations. The hourly alerts never change the mode. Removing the Turnstile keys skips that challenge, while production with no `SIGNUP_GUARD_SECRET` refuses new registrations and keeps existing sign-in available.
+
+Email sign-ups and Google sign-ups with third-party mailbox addresses need a verification link. For Gmail and verified Google Workspace addresses, Yawmeh uses Google’s verification. Unverified accounts receive a fresh link after 24 hours when SMTP is configured and are eligible for deletion after 48 hours. [Google email ownership guidance](https://developers.google.com/identity/sign-in/web/backend-auth)
+
 Feature freeze starts after this release. Keep subsequent changes to launch fixes.
 
 ## Deploy and start the daily backup

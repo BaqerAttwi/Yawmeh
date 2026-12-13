@@ -84,6 +84,12 @@ const privacy = [
     'لما تسجّل دخول مع Google، مناخد معرّف حسابك واسمك وإيميلك. منبعت إيميلات للحساب والأمان، وتقارير إذا فعّلتها.',
   ],
   [
+    'Signup protection',
+    'حماية التسجيل',
+    'To prevent spam sign-ups, we keep scrambled versions of your network address and a random device ID for up to 30 days. A signed cookie remembers that device ID. Cloudflare Turnstile may check that you’re human during signup or when you request another verification email.',
+    'لنمنع التسجيلات المزعجة، منحفظ بصمة مموّهة لعنوان شبكتك ولمعرّف عشوائي لجهازك لمدّة أقصاها ٣٠ يوم. كوكي موقّع بيتذكّر معرّف الجهاز. ممكن Cloudflare Turnstile يتأكّد إنّك مش روبوت وقت التسجيل أو إذا طلبت إيميل تأكيد جديد.',
+  ],
+  [
     'Cookies and offline storage',
     'الكوكيز والحفظ بلا إنترنت',
     'A session cookie keeps you signed in. Browser storage remembers preferences, guide progress and records queued for offline sync. Browser storage belongs to that device.',

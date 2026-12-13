@@ -98,6 +98,7 @@ const authStore = {
   },
   session: async (hash) => (sessions.has(hash) ? account : null),
   listSessions: async () => [],
+  launchSettings: async () => ({ signup_mode: 'open' }),
 };
 process.env.COOKIE_SECURE = 'false';
 const createSmokeServer = () =>
@@ -105,6 +106,9 @@ const createSmokeServer = () =>
     db: memoryDatabase(records, [account]),
     authStore,
     recoveryOptions: null,
+    signupOptions: {
+      env: { TURNSTILE_SITE_KEY: 'browser-fixture', TURNSTILE_SECRET_KEY: 'browser-fixture' },
+    },
     companionOptions: {
       env: { COMPANION_AI_ENABLED: 'true', GEMINI_API_KEY: 'test-only' },
       usage: {
@@ -223,6 +227,34 @@ try {
 
         try {
           await page.goto(url + '/sign-in?lang=' + language);
+          if ([360, 1280].includes(width)) {
+            let challengeLoads = 0;
+            await context.route(
+              'https://challenges.cloudflare.com/turnstile/v0/api.js?*',
+              (route) => {
+                challengeLoads++;
+                return route.fulfill({
+                  contentType: 'application/javascript',
+                  body: "window.turnstile={render:(selector,options)=>{document.querySelector(selector).textContent='Verified fixture';options.callback('browser-token')}};window.renderCheck();",
+                });
+              }
+            );
+            assert.equal(await page.locator('.auth-human-check').count(), 0);
+            await page.locator('#auth-signup-tab').click();
+            const signup = page.locator('.signup-panel');
+            await signup.locator('input[name=email]').waitFor();
+            const widget = signup.frameLocator('.auth-human-check');
+            await widget.getByText('Verified fixture').waitFor();
+            assert.equal(await widget.locator('html').getAttribute('lang'), language);
+            assert.equal(challengeLoads, 1);
+            assert.equal(await signup.locator('input[name=website]').isVisible(), false);
+            assert.equal(
+              await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+              true
+            );
+            await page.locator('#auth-signin-tab').click();
+            await page.locator('.auth-human-check').waitFor({ state: 'detached' });
+          }
           await page.locator('input[name=email]').fill(account.email);
           await page.locator('input[name=password]').fill(password);
           await page.locator('.auth-submit').click();

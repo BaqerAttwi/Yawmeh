@@ -17,6 +17,7 @@ export const signupGuardSQL = `CREATE TABLE IF NOT EXISTS signup_guard (
 export async function pruneSignupGuard(db) {
   await db.query('DELETE FROM signup_guard WHERE created_at<=UTC_TIMESTAMP()-INTERVAL 30 DAY');
   await db.query('DELETE FROM signup_activity WHERE bucket<=UTC_TIMESTAMP()-INTERVAL 30 DAY');
+  await db.query('DELETE FROM oauth_states WHERE expires_at<=UTC_TIMESTAMP()');
 }
 
 const developmentSecret = randomBytes(32).toString('hex');
@@ -87,7 +88,9 @@ export async function createGuardedSignup(db, user, proof, keys, insertMember, i
   try {
     await cx.beginTransaction();
     // Serialize account creation around one persistent row. Hold the lock only for database writes.
-    await cx.query('INSERT IGNORE INTO launch_settings (id) VALUES (1)');
+    await cx.query(
+      'INSERT INTO launch_settings (id) VALUES (1) ON DUPLICATE KEY UPDATE id=VALUES(id)'
+    );
     const settings = await readLaunchSettings(cx, true);
     for (const [kind, period, setting] of [
       ['device', '30 DAY', 'signup_device_limit'],

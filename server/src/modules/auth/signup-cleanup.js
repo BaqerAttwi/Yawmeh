@@ -5,8 +5,17 @@ import { bilingualMail, deliverLaunchMail } from '../reminders/launch-mail.js';
 export async function cleanupSignups(store, { env = process.env, send = deliverLaunchMail } = {}) {
   let removed = 0;
   let reminded = 0;
+  async function* accounts(forRemoval) {
+    let after = 0;
+    for (;;) {
+      const rows = await store.listUnverified(forRemoval, after);
+      yield* rows;
+      if (rows.length < 200) return;
+      after = rows.at(-1).id;
+    }
+  }
   if (env.SMTP_HOST && env.SMTP_FROM && env.APP_ORIGIN) {
-    for (const { id } of await store.listUnverified(false)) {
+    for await (const { id } of accounts(false)) {
       const token = randomBytes(32).toString('hex');
       const user = await store.claimSignupReminder(id, tokenHash(token));
       if (!user) continue;
@@ -32,7 +41,7 @@ export async function cleanupSignups(store, { env = process.env, send = deliverL
       }
     }
   }
-  for (const { id, email } of await store.listUnverified(true)) {
+  for await (const { id, email } of accounts(true)) {
     if (await store.remove(id, email, undefined, true)) removed++;
   }
   return { removed, reminded };

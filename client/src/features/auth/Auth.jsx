@@ -108,13 +108,15 @@ export function AuthGate({ children, prepareWorkspace }) {
     [loading, setLoading] = useState(restoreSession),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(
-      authResult === 'google_existing_account'
-        ? 'This email already has an account. Sign in with your password or use Forgot password.'
-        : authResult?.startsWith('google_')
-          ? 'Google sign-in could not be completed. Try again or use email.'
-          : ''
+      authResult?.startsWith('google_') && authResult !== 'google_existing_account'
+        ? 'Google sign-in could not be completed. Try again or use email.'
+        : ''
     );
   const language = usePublicLanguage(!session);
+  const signupFailure = signupMessage(
+    authResult === 'google_existing_account' ? 'signup_duplicate' : authResult,
+    language
+  );
   const t = authText(language);
   const text = workspaceText(language);
   const otherLanguage = '/sign-in?lang=' + (language === 'ar' ? 'en' : 'ar');
@@ -434,13 +436,13 @@ export function AuthGate({ children, prepareWorkspace }) {
                   placeholder={t('Enter your password', 'اكتب كلمة السرّ')}
                   required
                   maxLength={128}
-                  aria-describedby={error ? 'signin-error' : undefined}
+                  aria-describedby={error || signupFailure ? 'signin-error' : undefined}
                 />
-                {(error || signupMessage(authResult, language)) && (
+                {(error || signupFailure) && (
                   <AuthError id="signin-error">
-                    {error || signupMessage(authResult, language)}{' '}
-                    {signupMessage(authResult, language) && (
-                      <a href="/contact">{t('Contact us', 'تواصل معنا')}</a>
+                    {error || signupFailure}{' '}
+                    {signupFailure && (
+                      <a href={'/contact?lang=' + language}>{t('Contact us', 'تواصل معنا')}</a>
                     )}
                   </AuthError>
                 )}

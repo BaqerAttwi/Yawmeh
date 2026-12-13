@@ -9,6 +9,67 @@ import {
 } from '../../server/src/modules/auth/passwords.js';
 import { accountEnabled, OWNER_EMAIL } from '../../shared/account-access.js';
 import { migrateSignup, signupGreeting } from '../../server/src/modules/auth/signup.js';
+import { createGuardedSignup } from '../../server/src/modules/auth/signup-guard.js';
+
+test('the database signup guard serializes concurrent signups before inserting a member', async () => {
+  const guards = [],
+    users = [],
+    proofs = [];
+  let gate = Promise.resolve();
+  const db = {
+    async getConnection() {
+      let release;
+      return {
+        beginTransaction: async () => {},
+        commit: async () => {},
+        rollback: async () => {},
+        release() {
+          release();
+        },
+        async query(sql, args = []) {
+          if (sql.startsWith('INSERT INTO launch_settings')) {
+            assert.match(sql, /ON DUPLICATE KEY UPDATE/);
+            const next = gate;
+            gate = new Promise((resolve) => {
+              release = resolve;
+            });
+            await next;
+            return [{}];
+          }
+          if (sql.includes('FROM launch_settings')) {
+            assert.match(sql, /FOR UPDATE$/);
+            return [[{ signup_mode: 'open', signup_device_limit: 2, signup_ip_limit: 5 }]];
+          }
+          if (sql.startsWith('SELECT COUNT')) {
+            const [kind, key] = args;
+            assert.match(sql, kind === 'device' ? /INTERVAL 30 DAY/ : /INTERVAL 1 DAY/);
+            return [[{ total: guards.filter((row) => row[kind] === key).length }]];
+          }
+          assert.match(sql, /INSERT INTO signup_guard/);
+          guards.push({ device: args[0], ip: args[2] });
+          return [{}];
+        },
+      };
+    },
+  };
+  const signup = (device, ip) =>
+    createGuardedSignup(
+      db,
+      { active: false },
+      'proof',
+      { device, ip },
+      async (_cx, user) => users.push(user),
+      async (_cx, id) => proofs.push(id)
+    );
+  await signup('shared', 'net');
+  const parallel = await Promise.all([signup('shared', 'net'), signup('shared', 'net')]);
+  assert.equal(parallel.filter((result) => result.blocked === 'signup_device').length, 1);
+  for (const device of ['a', 'b', 'c']) assert.equal((await signup(device, 'net')).active, true);
+  assert.equal((await signup('d', 'net')).blocked, 'signup_ip');
+  assert.equal((await signup('d', 'elsewhere')).active, true);
+  assert.equal(users.length, 6);
+  assert.equal(proofs.length, 6);
+});
 
 async function fixture(t, guarded = false) {
   const users = [
