@@ -13,7 +13,13 @@ const engine = process.env.LAYOUT_BROWSER || 'chrome';
 const browser = await (engine === 'webkit'
   ? webkit.launch()
   : chromium.launch({ channel: engine }));
-const server = createApp({ db: {}, authStore: {}, recoveryOptions: null }).listen(0, '127.0.0.1');
+const signupEnv = {};
+const server = createApp({
+  db: {},
+  authStore: {},
+  recoveryOptions: null,
+  signupOptions: { env: signupEnv },
+}).listen(0, '127.0.0.1');
 await once(server, 'listening');
 const url = 'http://127.0.0.1:' + server.address().port;
 
@@ -154,6 +160,9 @@ try {
               name: 'Sample name',
               email: 'sample@example.test',
               password: 'OnlyForTests123!',
+              language,
+              turnstileToken: '',
+              website: '',
             });
             await route.fulfill({
               status: 409,
@@ -213,6 +222,53 @@ try {
         assert.deepEqual(errors, []);
         console.log(`${engine} ${width}×${height} ${language} ${colorScheme} passed`);
         await context.close();
+      }
+    }
+  }
+  Object.assign(signupEnv, { TURNSTILE_SITE_KEY: 'fixture', TURNSTILE_SECRET_KEY: 'fixture' });
+  for (const width of [280, 320, 360, 1280]) {
+    for (const language of ['en', 'ar']) {
+      for (const colorScheme of ['light', 'dark']) {
+        const context = await browser.newContext({
+          viewport: { width, height: 720 },
+          colorScheme,
+          serviceWorkers: 'block',
+        });
+        try {
+          await context.route('https://challenges.cloudflare.com/**', (route) =>
+            route.fulfill({
+              contentType: 'application/javascript',
+              body: "window.turnstile={render:(selector,opts)=>{const widget=document.querySelector(selector);widget.textContent=opts.size;return selector;},remove:selector=>{document.querySelector(selector).textContent='';}};window.renderCheck();",
+            })
+          );
+          const page = await context.newPage();
+          await page.goto(`${url}/sign-in?request=1&lang=${language}`);
+          const check = page.locator('.auth-human-check');
+          async function assertWidget(currentWidth) {
+            const compact = currentWidth < 360;
+            const frame = check.contentFrame();
+            await frame.getByText(compact ? 'compact' : 'flexible', { exact: true }).waitFor();
+            await page.locator(`.auth-human-check[height="${compact ? 140 : 65}"]`).waitFor();
+            const box = await check.boundingBox();
+            assert.ok(
+              box && box.width >= (compact ? 150 : 300) && box.height >= (compact ? 140 : 65)
+            );
+            assert.equal(
+              await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+              true
+            );
+          }
+          await assertWidget(width);
+          if (width === 280) {
+            await page.setViewportSize({ width: 360, height: 720 });
+            await assertWidget(360);
+            await page.setViewportSize({ width, height: 720 });
+            await assertWidget(width);
+          }
+          console.log(`${engine} Turnstile ${width}px ${language} ${colorScheme} passed`);
+        } finally {
+          await context.close();
+        }
       }
     }
   }
