@@ -1,3 +1,5 @@
+export const portfolioUrl = 'https://baqerattwi.github.io/Portfolio/';
+
 export const topicText = {
   help: ['Help with Yawmeh', 'مساعدة بيومِه'],
   project: ['I need my own website or app', 'بدّي موقع أو تطبيق لإلي'],

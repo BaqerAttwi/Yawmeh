@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Mail, MessageCircle, Search } from 'lucide-react';
+import { ArrowUpRight, Check, Code2, Mail, MessageCircle, Search } from 'lucide-react';
 import { helpTopics } from '../../../../shared/contact.js';
 import {
   canUseWorkspaceGuide,
@@ -13,6 +13,7 @@ import {
   contactMessageLimit,
   helpPrompts,
   pageText,
+  portfolioUrl,
   topicText,
   whatsAppContact,
 } from './contact-text.js';
@@ -45,7 +46,7 @@ function HelpGuides({ language, t, user, onGuide, onAsk }) {
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
         </span>
       </label>
-      <div className="help-actions">
+      <div className="help-actions help-guide-actions">
         {results.map((guide) => (
           <button
             className="secondary"
@@ -59,10 +60,10 @@ function HelpGuides({ language, t, user, onGuide, onAsk }) {
         {normalized && !results.length && (
           <span role="status">{t('No guides match your search.', 'ما في دليل مطابق للبحث.')}</span>
         )}
-        <button className="primary" type="button" onClick={onAsk}>
-          {t('Ask Yawmeh', 'اسأل يومِه')}
-        </button>
       </div>
+      <button className="primary help-ask" type="button" onClick={onAsk}>
+        {t('Ask Yawmeh', 'اسأل يومِه')}
+      </button>
     </section>
   );
 }
@@ -288,6 +289,11 @@ export function HelpContact({ api, language, user, current, previousPage, onAsk,
               <Mail size={20} aria-hidden="true" />
               <strong>{t('Email', 'إيميل')}</strong>
               <bdi dir="ltr">{contactEmail}</bdi>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <a className="card" href={portfolioUrl} target="_blank" rel="noopener noreferrer">
+              <Code2 size={20} aria-hidden="true" />
+              <strong>{t('See my portfolio', 'شوف أعمالي')}</strong>
               <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           </div>

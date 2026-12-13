@@ -539,6 +539,52 @@ try {
             await ratePrompt.locator('..').locator('input[name=rate]').isVisible(),
             true
           );
+          await context.route('https://baqerattwi.github.io/Portfolio/', (route) =>
+            route.fulfill({ body: 'Portfolio' })
+          );
+          await page.route('**/api/contact/mine', (route) =>
+            route.fulfill({ json: { messages: [] } })
+          );
+          await navigate('help');
+          await ready('.help-guides');
+          const search = page.locator('.help-search input');
+          await search.focus();
+          assert.deepEqual(
+            await search.evaluate((input) => {
+              const field = getComputedStyle(input);
+              const wrapper = input.parentElement;
+              return [
+                wrapper.offsetHeight >= 44,
+                wrapper.offsetHeight - input.offsetHeight <= 2,
+                getComputedStyle(wrapper).outlineWidth,
+                field.outlineStyle,
+                field.boxShadow,
+                field.borderTopWidth,
+                field.backgroundColor,
+              ];
+            }),
+            [true, true, '2px', 'none', 'none', '0px', 'rgba(0, 0, 0, 0)']
+          );
+          const accountGuide = page.getByRole('button', {
+            name: language === 'ar' ? /اعمل حساب وسجّل دخول/ : /Sign up, sign in and recover/,
+          });
+          await accountGuide.waitFor();
+          assert.equal(
+            await accountGuide.evaluate((guide) => getComputedStyle(guide).textAlign),
+            width < 600 ? 'start' : 'center'
+          );
+          const popup = page.waitForEvent('popup');
+          await page
+            .getByRole('link', {
+              name: language === 'ar' ? 'شوف أعمالي' : 'See my portfolio',
+            })
+            .click();
+          const portfolio = await popup;
+          await portfolio.waitForURL('https://baqerattwi.github.io/Portfolio/');
+          assert.equal(await portfolio.evaluate(() => window.opener), null);
+          await portfolio.close();
+          await navigate('settings');
+          await ready('[data-tour="profile-settings"]');
           await page.locator('.companion-launcher').click();
           await ready('.companion-chat-panel');
           assert.equal(
