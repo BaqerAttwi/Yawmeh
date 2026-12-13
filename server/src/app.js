@@ -36,6 +36,7 @@ import { launchHealth } from './modules/system/launch-health.js';
 import { contactMetadata } from '../../shared/contact.js';
 import { mountPublicContact, mountContactInbox } from './modules/system/contact.js';
 import { mountClientErrors } from './modules/system/client-errors.js';
+import { createAlerts, databaseCodes, requestAlertRoute } from './modules/system/alerts.js';
 
 export function createApp({
   db = pool,
@@ -46,9 +47,15 @@ export function createApp({
   companionOptions,
   contactOptions,
   trustProxy = trustedProxies(),
-  health = launchHealth(db),
+  alerts = createAlerts({ db }),
+  health = launchHealth(db, alerts),
 } = {}) {
   const app = express();
+  const backgroundAlert = (event) => {
+    void Promise.resolve()
+      .then(() => alerts.alertOwner(event))
+      .catch(() => console.warn('[alert] background alert failed'));
+  };
   const indexFile = new URL('../../dist/index.html', import.meta.url);
   const index = existsSync(indexFile) ? readFileSync(indexFile, 'utf8') : null;
   const notFound = readFileSync(new URL('../../client/public/404.html', import.meta.url), 'utf8');
@@ -98,8 +105,11 @@ export function createApp({
     })
   );
   app.use('/api', protectMutation);
-  mountClientErrors(app);
-  const auth = createAuth(authStore, recoveryOptions, signupOptions);
+  mountClientErrors(app, { alertOwner: backgroundAlert });
+  const auth = createAuth(authStore, recoveryOptions, {
+    ...signupOptions,
+    alertOwner: backgroundAlert,
+  });
   mountPublicContact(app, { auth, db, ...contactOptions });
   const parseJSON = express.json({ limit: '64kb' });
   app.use((req, res, next) =>
@@ -119,8 +129,8 @@ export function createApp({
       next();
     });
   mountContactInbox(app, db);
-  mountSpeech(app, speechOptions);
-  mountCompanionAI(app, db, companionOptions);
+  mountSpeech(app, { ...speechOptions, alertOwner: backgroundAlert });
+  mountCompanionAI(app, db, { ...companionOptions, alertOwner: backgroundAlert });
   app.get('/api/system/status', requireAdmin, async (req, res) => res.json(await setupStatus(db)));
   app.get('/api/data', async (req, res) =>
     res.json({
@@ -398,6 +408,16 @@ export function createApp({
   }
   app.use((req, res) => res.status(404).type('html').send(notFound));
   app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    function notify() {
+      const code = error.code || (error.message === 'Pool is closed.' ? 'POOL_CLOSED' : error.name);
+      const database = databaseCodes.has(code);
+      backgroundAlert({
+        kind: database ? 'database' : 'server_error',
+        code,
+        route: database ? '/health' : requestAlertRoute(req),
+      });
+    }
     if (error.type === 'entity.parse.failed' || error instanceof URIError)
       return res
         .status(400)
@@ -406,10 +426,12 @@ export function createApp({
       return res
         .status(413)
         .json({ error: 'This request is too large. Shorten the text and try again.' });
-    if (error instanceof PlannerError)
+    if (error instanceof PlannerError) {
+      if (error.status >= 500) notify();
       return res
         .status(error.status)
         .json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
+    }
     if (error instanceof z.ZodError)
       return res
         .status(400)
@@ -442,13 +464,22 @@ export function createApp({
       'Active subscription',
       'This renewal',
     ];
-    const safe = known.some((x) => error.message.startsWith(x));
+    const suppliedStatus = error.status ?? error.statusCode;
+    if (Number.isInteger(suppliedStatus) && suppliedStatus >= 400 && suppliedStatus < 500)
+      return res.status(suppliedStatus).json({ error: 'The request could not be completed.' });
+    const safe = known.some((x) => error.message?.startsWith(x));
     console.error('API error:', error.code || error.name);
-    if (!safe)
+    if (!safe) {
+      notify();
       console.error(
         'If the database is unavailable, check MySQL configuration and verify the schema is initialized with npm run db:init.'
       );
-    res.status(safe ? 400 : 503).json({
+    }
+    const status =
+      Number.isInteger(suppliedStatus) && suppliedStatus >= 500 && suppliedStatus < 600
+        ? suppliedStatus
+        : 503;
+    res.status(safe ? 400 : status).json({
       error: safe ? error.message : 'Something went wrong. Please try again in a minute.',
     });
   });

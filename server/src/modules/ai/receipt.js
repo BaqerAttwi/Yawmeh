@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAccess } from '../auth/auth.js';
 import { today } from '../../../../shared/domain.js';
 import { companionStatusMessage } from '../../../../shared/companion-status.js';
+import { reportAIAlert, reportDatabaseError } from '../system/alerts.js';
 import {
   maxReceiptLines,
   maxScanCategories,
@@ -133,6 +134,7 @@ export function mountReceiptScan(
     getModel,
     timeoutMs,
     emitDiagnostic = (message) => console.warn(message),
+    alertOwner = () => {},
   }
 ) {
   app.post(
@@ -181,7 +183,8 @@ export function mountReceiptScan(
       const cancel = () => controller.abort();
       res.on('close', cancel);
       const day = today(env.TIMEZONE || 'Asia/Beirut');
-      let reserved = false;
+      let reserved = false,
+        providerAttempted = false;
       try {
         model = getModel();
         const allowance =
@@ -234,6 +237,7 @@ export function mountReceiptScan(
               }),
             }
           );
+        providerAttempted = true;
         let response = await send();
         providerStatus = response.status;
         if (providerStatus === 400 && generationConfig.thinkingConfig) {
@@ -295,6 +299,9 @@ export function mountReceiptScan(
         if (reasonDetail) log('provider_request', 400, '-', ' retry=succeeded');
         if (!res.destroyed) res.json(receipt);
       } catch (error) {
+        if (providerAttempted && (!res.destroyed || [402, 403, 429].includes(providerStatus)))
+          reportAIAlert(alertOwner, '/api/companion/receipt', error.message, providerStatus);
+        if (!providerAttempted) reportDatabaseError(alertOwner, error);
         const code =
           error.message === 'invalid_response' ||
           error instanceof SyntaxError ||

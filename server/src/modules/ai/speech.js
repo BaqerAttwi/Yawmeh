@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { hasAccess } from '../../../../shared/access.js';
+import { reportAIAlert } from '../system/alerts.js';
 
 export const speechSchema = z
   .object({
@@ -34,7 +35,10 @@ export function speechRequest(value, env) {
   };
 }
 
-export function mountSpeech(app, { env = process.env, fetchSpeech = fetch } = {}) {
+export function mountSpeech(
+  app,
+  { env = process.env, fetchSpeech = fetch, alertOwner = () => {} } = {}
+) {
   const permitted = (req, res, next) =>
     hasAccess(req.user, 'tasks') || hasAccess(req.user, 'money')
       ? next()
@@ -67,6 +71,7 @@ export function mountSpeech(app, { env = process.env, fetchSpeech = fetch } = {}
     const cancel = () => controller.abort();
     req.on('aborted', cancel);
     res.on('close', cancel);
+    let providerStatus;
     try {
       const request = speechRequest(value, env);
       const upstream = await fetchSpeech(request.url, {
@@ -76,6 +81,7 @@ export function mountSpeech(app, { env = process.env, fetchSpeech = fetch } = {}
         signal: controller.signal,
         redirect: 'error',
       });
+      providerStatus = upstream.status;
       if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('audio/'))
         throw new Error('provider');
       const chunks = [];
@@ -91,6 +97,8 @@ export function mountSpeech(app, { env = process.env, fetchSpeech = fetch } = {}
       if (!size) throw new Error('empty');
       if (!res.destroyed) res.type('audio/mpeg').send(Buffer.concat(chunks));
     } catch {
+      if (!res.destroyed || [402, 403, 429].includes(providerStatus))
+        reportAIAlert(alertOwner, '/api/companion/speech', null, providerStatus);
       if (!res.destroyed)
         res.status(502).json({ error: 'Natural voice is unavailable. Try device voices.' });
     } finally {

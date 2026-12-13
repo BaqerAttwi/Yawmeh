@@ -11,6 +11,7 @@ import { signupMessage } from '../../../../shared/signup-messages.js';
 import { deviceHash, publicSignup, signupError, signupGuardSQL } from './signup-guard.js';
 import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
 import { signupActivitySQL, trackSignup } from './signup-activity.js';
+import { reportMailFailure } from '../system/alerts.js';
 
 export const oauthStatesSQL =
   'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,device_hash CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
@@ -93,6 +94,7 @@ export function mountSignup(
     notifyOwner = notifySignupOwner,
     env = process.env,
     fetchTurnstile,
+    alertOwner = () => {},
   }
 ) {
   router.get('/human-check', (req, res) => humanCheckPage(req, res, env));
@@ -185,8 +187,10 @@ export function mountSignup(
     let greeting = 'failed';
     try {
       greeting = (await sendGreeting(input.email, input.name, token)) ? 'sent' : 'not_configured';
+      if (greeting !== 'sent' && env.SMTP_HOST && env.SMTP_FROM) reportMailFailure(alertOwner);
     } catch {
       console.error('Signup greeting delivery failed.');
+      reportMailFailure(alertOwner);
     }
     await trackSignup(store, 'success', env);
     if (!account.active || !store.createPublic) await reportSignup(notifyOwner, input.name);
@@ -236,9 +240,11 @@ export function mountSignup(
       const token = randomBytes(32).toString('hex');
       await store.issueVerification(user.id, tokenHash(token));
       try {
-        await sendGreeting(user.email, user.name, token);
+        const sent = await sendGreeting(user.email, user.name, token);
+        if (!sent && env.SMTP_HOST && env.SMTP_FROM) reportMailFailure(alertOwner);
       } catch {
         console.error('Verification email delivery failed.');
+        reportMailFailure(alertOwner);
       }
     }
     res.json({

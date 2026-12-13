@@ -6,6 +6,11 @@ import { today, daysUntil } from '../../../../shared/domain.js';
 import { hasAccess } from '../../../../shared/access.js';
 import { addDays } from '../../../../shared/planner.js';
 import { buildReportEmail, pendingReportEmails, scheduledReportPeriods } from './report-email.js';
+import {
+  alertOwner as notifyOwner,
+  reportDatabaseError,
+  reportMailFailure,
+} from '../system/alerts.js';
 export function pendingReminders(data, current) {
   const jobs = [];
   for (const s of data.subscriptions.filter((subscription) => subscription.active)) {
@@ -52,7 +57,7 @@ export async function dueReminderRecords(db, users, current) {
 }
 
 let running = false;
-export async function sendReminders() {
+export async function sendReminders({ alertOwner = notifyOwner } = {}) {
   if (running || !process.env.SMTP_HOST || !process.env.SMTP_FROM) return;
   running = true;
   let db;
@@ -99,8 +104,10 @@ export async function sendReminders() {
           from: process.env.SMTP_FROM,
           to: user.reminder_email,
           jobs: pendingReminders(records.get(user.id), current),
-          onFailure: (error) =>
-            console.error('Reminder delivery failed:', error.code || error.name),
+          onFailure: (error) => {
+            console.error('Reminder delivery failed:', error.code || error.name);
+            reportMailFailure(alertOwner);
+          },
         });
       } catch (error) {
         console.error('User reminders unavailable:', error.code || error.name);
@@ -148,7 +155,10 @@ export async function sendReminders() {
           transport,
           to: user.reminder_email,
           jobs: [job],
-          onFailure: (error) => console.error('Report delivery failed:', error.code || error.name),
+          onFailure: (error) => {
+            console.error('Report delivery failed:', error.code || error.name);
+            reportMailFailure(alertOwner);
+          },
         });
       } catch (error) {
         console.error('User report unavailable:', error.code || error.name);
@@ -156,6 +166,7 @@ export async function sendReminders() {
     }
   } catch (error) {
     console.error('Reminder delivery failed:', error.code || error.name);
+    reportDatabaseError(alertOwner, error);
   } finally {
     if (db) {
       await db.query("SELECT RELEASE_LOCK('daywell_reminders')").catch(() => {});

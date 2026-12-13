@@ -11,6 +11,7 @@ import { snapshot } from '../../database/connection.js';
 import { mysqlCompanionUsage } from './companion-usage.js';
 import { companionStatusMessage } from '../../../../shared/companion-status.js';
 import { mountReceiptScan } from './receipt.js';
+import { reportAIAlert, reportDatabaseError } from '../system/alerts.js';
 
 import { collectReportFacts } from './report-facts.js';
 import {
@@ -71,6 +72,7 @@ export function mountCompanionAI(
     fetchAI = fetch,
     usage = mysqlCompanionUsage(db, env),
     loadData = (user) => snapshot(user, db),
+    alertOwner = () => {},
   } = {}
 ) {
   const permitted = (req, res, next) =>
@@ -140,6 +142,7 @@ export function mountCompanionAI(
     },
   });
   mountReceiptScan(app, {
+    alertOwner,
     env,
     fetchAI,
     usage,
@@ -197,7 +200,8 @@ export function mountCompanionAI(
       providerStatus,
       model,
       reserved = false,
-      deliveredAI = false;
+      deliveredAI = false,
+      urgentAlert = false;
     async function refund() {
       if (!reserved || deliveredAI) return;
       reserved = false;
@@ -258,8 +262,19 @@ export function mountCompanionAI(
             onResponse: (actualModel, status) => {
               model = actualModel;
               providerStatus = status;
+              if (!urgentAlert && [402, 403, 429].includes(status)) {
+                urgentAlert = true;
+                reportAIAlert(alertOwner, '/api/companion/chat', null, status);
+              }
             },
             onFallback: () => {
+              if (!urgentAlert && !res.destroyed)
+                reportAIAlert(
+                  alertOwner,
+                  '/api/companion/chat',
+                  'invalid_response',
+                  providerStatus
+                );
               console.warn(
                 '[companion-ai]',
                 JSON.stringify({
@@ -304,6 +319,9 @@ export function mountCompanionAI(
       }
     } catch (error) {
       await refund();
+      if (phase === 'provider' && !urgentAlert && !res.destroyed)
+        reportAIAlert(alertOwner, '/api/companion/chat', error.message, providerStatus);
+      if (phase === 'records' || phase === 'allowance') reportDatabaseError(alertOwner, error);
       const code = controller.signal.aborted
         ? 'timeout'
         : phase === 'allowance'

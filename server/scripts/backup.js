@@ -7,10 +7,15 @@ import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { createGzip } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import {
+  backupDirectory,
+  backupPattern,
+  markBackupSuccess,
+} from '../src/modules/system/backup-status.js';
+import { alertOwner } from '../src/modules/system/alerts.js';
+import { pool } from '../src/database/connection.js';
 
 const exec = promisify(execFile);
-const dumpName = (database) =>
-  database + '-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z\\.sql\\.gz';
 
 export async function uploadBackup(target, database, env = process.env, run = exec) {
   const remote = env.BACKUP_REMOTE?.trim();
@@ -47,7 +52,7 @@ export async function uploadBackup(target, database, env = process.env, run = ex
       ['lsf', '--files-only', '--', remote],
       'Could not list remote backups. Check the rclone remote and its list access.'
     );
-    const pattern = new RegExp('^' + dumpName(database) + '\\.age$');
+    const pattern = new RegExp('^' + backupPattern(database) + '\\.age$');
     const expired = [...new Set(stdout.split(/\r?\n/).filter((file) => pattern.test(file)))]
       .sort()
       .reverse()
@@ -67,8 +72,7 @@ export async function uploadBackup(target, database, env = process.env, run = ex
 }
 
 export async function backup({ daily = false } = {}) {
-  const root = fileURLToPath(new URL('../../', import.meta.url));
-  const dir = resolve(root, 'backups');
+  const dir = backupDirectory;
   await mkdir(dir, { recursive: true });
   const database = process.env.MYSQL_DATABASE || 'daywell';
   if (!/^[a-zA-Z0-9_]+$/.test(database)) throw new Error('Unsupported database name.');
@@ -133,11 +137,12 @@ export async function backup({ daily = false } = {}) {
   }
   if (daily) await pruneLocal(target, database);
   await uploadBackup(target, database);
+  await markBackupSuccess(dir);
   return target;
 }
 async function pruneLocal(target, database) {
   const dir = dirname(target);
-  const pattern = new RegExp('^' + dumpName(database) + '$');
+  const pattern = new RegExp('^' + backupPattern(database) + '$');
   const cutoff = Date.now() - 14 * 86400000;
   for (const file of await readdir(dir, { withFileTypes: true })) {
     if (!file.isFile() || file.name === basename(target) || !pattern.test(file.name)) continue;
@@ -146,8 +151,16 @@ async function pruneLocal(target, database) {
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  backup({ daily: process.argv.includes('--daily') }).catch((error) => {
-    console.error(error.message);
+  try {
+    await backup({ daily: process.argv.includes('--daily') });
+  } catch {
+    console.error('Database backup failed. Check the backup service and database configuration.');
     process.exitCode = 1;
-  });
+    await alertOwner(
+      { kind: 'backup', code: 'BACKUP_FAILED', route: 'backup' },
+      { standalone: true }
+    );
+  } finally {
+    await pool.end();
+  }
 }

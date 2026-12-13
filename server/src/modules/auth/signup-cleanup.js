@@ -1,8 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from './passwords.js';
 import { bilingualMail, deliverLaunchMail } from '../reminders/launch-mail.js';
+import { reportMailFailure } from '../system/alerts.js';
 
-export async function cleanupSignups(store, { env = process.env, send = deliverLaunchMail } = {}) {
+export async function cleanupSignups(
+  store,
+  { env = process.env, send = deliverLaunchMail, alertOwner = () => {} } = {}
+) {
   let removed = 0;
   let reminded = 0;
   async function* accounts(forRemoval) {
@@ -36,8 +40,10 @@ export async function cleanupSignups(store, { env = process.env, send = deliverL
           )
         )
           reminded++;
+        else reportMailFailure(alertOwner);
       } catch {
         // The reminder is claimed once. The user can still request another link from sign-in.
+        reportMailFailure(alertOwner);
       }
     }
   }

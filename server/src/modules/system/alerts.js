@@ -205,13 +205,22 @@ export function createAlerts({
           : 1;
     let record;
     try {
-      if (!standalone) {
-        try {
-          record = await store.record(event, time, threshold, mailReady);
-        } catch {
-          report(event.kind, 'ALERT_STORE_UNAVAILABLE', event.route);
-          if (!eligibleWithoutDB.has(event.kind)) return { status: 'store_unavailable' };
-        }
+      let deadline;
+      try {
+        const save = store.record(event, time, threshold, mailReady);
+        record = standalone
+          ? await Promise.race([
+              save,
+              new Promise((resolve) => {
+                deadline = setTimeout(resolve, 500, null);
+              }),
+            ])
+          : await save;
+      } catch {
+        report(event.kind, 'ALERT_STORE_UNAVAILABLE', event.route);
+        if (!eligibleWithoutDB.has(event.kind)) return { status: 'store_unavailable' };
+      } finally {
+        clearTimeout(deadline);
       }
       if (!record)
         record = { email: mailReady, log: !mailReady, count: 1, first: time, last: time };
@@ -254,7 +263,7 @@ export function reportAIAlert(notify, route, code, status) {
       ? 'PROVIDER_QUOTA'
       : status === 403
         ? 'PROVIDER_FORBIDDEN'
-        : code === 'provider_billing'
+        : code === 'provider_billing' || status === 402
           ? 'PROVIDER_BILLING'
           : 'PROVIDER_FAILURE';
   void notify({
@@ -262,4 +271,13 @@ export function reportAIAlert(notify, route, code, status) {
     code: provider,
     route: provider === 'PROVIDER_FAILURE' ? '/api/companion' : route,
   });
+}
+
+export function reportMailFailure(notify) {
+  void notify({ kind: 'email_delivery', code: 'MAIL_DELIVERY_FAILED', route: 'SMTP' });
+}
+
+export function reportDatabaseError(notify, error) {
+  const code = error?.code || (error?.message === 'Pool is closed.' ? 'POOL_CLOSED' : null);
+  if (databaseCodes.has(code)) void notify({ kind: 'database', code, route: '/health' });
 }

@@ -9,6 +9,7 @@ import { emailLimiter } from './email-limit.js';
 import { deviceHash, publicSignup } from './signup-guard.js';
 import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
 import { trackSignup } from './signup-activity.js';
+import { reportMailFailure } from '../system/alerts.js';
 
 export function googleConfigured(env = process.env) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.APP_ORIGIN) return false;
@@ -36,6 +37,7 @@ export function mountGoogle(
     sendGreeting = sendSignupGreeting,
     notifyOwner = notifySignupOwner,
     guardEnv = env,
+    alertOwner = () => {},
     makeClient = (options) => new OAuth2Client(options),
   }
 ) {
@@ -231,9 +233,12 @@ export function mountGoogle(
             email_verified: authoritativeEmail,
           };
           try {
-            await sendGreeting(email, name, verificationToken);
+            const sent = await sendGreeting(email, name, verificationToken);
+            if (!sent && verificationToken && guardEnv.SMTP_HOST && guardEnv.SMTP_FROM)
+              reportMailFailure(alertOwner);
           } catch {
             console.error('Google signup greeting delivery failed.');
+            if (verificationToken) reportMailFailure(alertOwner);
           }
           await trackSignup(store, 'success', guardEnv);
           if (!account.active || !store.createPublic) await reportSignup(notifyOwner, name);

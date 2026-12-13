@@ -297,9 +297,9 @@ test('open signup requires verification and password confirmation deletes all se
   assert.equal((await call('/me', 'GET', null, second)).status, 401);
 });
 
-test('health exposes reachability and throttles database and repeated server alerts separately', async (t) => {
+test('health reports database outages without duplicating them as server exceptions', async (t) => {
   let failed = false;
-  const mail = [],
+  const alerts = [],
     db = {
       query: async () => {
         if (failed) throw new Error('private details');
@@ -307,15 +307,7 @@ test('health exposes reachability and throttles database and repeated server ale
       },
     };
   const health = launchHealth(db, {
-    env: {
-      SMTP_HOST: 'smtp.test',
-      SMTP_FROM: 'sender@test.local',
-      OWNER_EMAIL: 'owner@test.local',
-    },
-    send: async (to, message) => {
-      mail.push({ to, message });
-      return true;
-    },
+    alertOwner: async (event) => alerts.push(event),
   });
   const store = { session: async () => ({ id: 1, role: 'admin', active: true }) };
   const server = createApp({ db, authStore: store, recoveryOptions: null, health }).listen(
@@ -335,9 +327,9 @@ test('health exposes reachability and throttles database and repeated server ale
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { database: false });
   }
-  assert.equal(mail.length, 2);
-  assert.ok(mail.every((entry) => entry.to === 'owner@test.local'));
-  assert.doesNotMatch(JSON.stringify(mail), /private details/);
+  assert.equal(alerts.length, 7);
+  assert.ok(alerts.every((entry) => entry.kind === 'database' && entry.route === '/health'));
+  assert.doesNotMatch(JSON.stringify(alerts), /private details/);
 });
 test('owner settings and verified-member approval are restricted to the owner with one approval email', async (t) => {
   const owner = {

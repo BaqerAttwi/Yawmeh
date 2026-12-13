@@ -568,6 +568,7 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
     sessionHash: (req) => tokenHash(readToken(req)),
     sendGreeting: signupOptions.sendGreeting,
     guardEnv: signupOptions.env || process.env,
+    alertOwner: signupOptions.alertOwner,
     notifyOwner,
     ...signupOptions.google,
   });

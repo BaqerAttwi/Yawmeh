@@ -17,7 +17,7 @@ const report = z.strictObject({
   version: z.string().regex(clientErrorVersion),
 });
 
-export function mountClientErrors(app) {
+export function mountClientErrors(app, { alertOwner = () => {} } = {}) {
   app.post(
     '/api/client-errors',
     rateLimit({ windowMs: 60000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false }),
@@ -26,6 +26,8 @@ export function mountClientErrors(app) {
       const parsed = report.safeParse(req.body);
       if (!parsed.success) return res.status(400).end();
       console.warn('[client-error] ' + JSON.stringify(parsed.data));
+      const { message, component, route, version } = parsed.data;
+      void alertOwner({ kind: 'client_error', code: `${message} / ${component}`, route, version });
       res.status(204).end();
     }
   );

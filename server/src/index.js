@@ -8,6 +8,10 @@ import { turnstileConfigured } from './modules/auth/turnstile.js';
 import { pruneSignupGuard } from './modules/auth/signup-guard.js';
 import { cleanupSignups } from './modules/auth/signup-cleanup.js';
 import { mysqlAuthStore } from './modules/auth/auth.js';
+import { ownerAlerts } from './modules/system/alerts.js';
+import { installFatalAlerts } from './modules/system/fatal-alerts.js';
+
+installFatalAlerts({ notify: ownerAlerts.alertOwner });
 
 try {
   validateProductionSecurity();
@@ -38,8 +42,8 @@ if (process.env.NODE_ENV === 'production' && !process.env.SIGNUP_GUARD_SECRET?.t
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('PORT must be between 1 and 65535.');
-const health = launchHealth(pool);
-const server = createApp({ health }).listen(port, host, () =>
+const health = launchHealth(pool, ownerAlerts);
+const server = createApp({ alerts: ownerAlerts, health }).listen(port, host, () =>
   console.log(`Daywell: http://${host}:${port}`)
 );
 let reminderJob = Promise.resolve(),
@@ -61,7 +65,10 @@ let signupCleanup = Promise.resolve(),
 function runSignupCleanup() {
   if (stopping || signupCleanupActive) return;
   signupCleanupActive = true;
-  signupCleanup = Promise.all([pruneSignupGuard(pool), cleanupSignups(mysqlAuthStore(pool))])
+  signupCleanup = Promise.all([
+    pruneSignupGuard(pool),
+    cleanupSignups(mysqlAuthStore(pool), ownerAlerts),
+  ])
     .then(([, { removed, reminded }]) =>
       console.info(`[signup-cleanup] removed=${removed} reminded=${reminded}`)
     )
