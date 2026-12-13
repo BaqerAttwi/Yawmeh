@@ -317,7 +317,8 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 
 - **Author:** Claude
 - **Date:** 2026-12-13
-- **Status:** Approved (by Al-Baqer, 13 Dec 2026)
+- **Status:** Done
+- **Approval:** Approved (by Al-Baqer, 13 Dec 2026)
 - **What:** Keep the workspace and local Companion free. Put AI reports, receipt scanning and Companion voice in Pro, with a separate owner permission.
 - **Why it helps:** People keep access to their records while the owner can manage AI access and manual payments.
 - **What changes on screen:** AI entry points show Pro when required. Settings shows the current plan. An upgrade sheet accepts manual payment references, and Users shows owner controls.

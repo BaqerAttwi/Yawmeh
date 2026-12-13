@@ -180,8 +180,9 @@ export function CompanionVoice({
     }
   }
   function speak(value, previewLanguage) {
+    if (denied) return;
     stopSpeech();
-    if (!value || denied) return;
+    if (!value) return;
     if (source !== 'natural' || !naturalAvailable) {
       deviceSpeak(value, previewLanguage);
       return;
@@ -193,7 +194,11 @@ export function CompanionVoice({
           setPreparing(state === 'preparing');
           setSpeaking(state === 'speaking');
         },
-        onError: ({ played, blocked }) => {
+        onError: ({ played, blocked, code }) => {
+          if (code === 'assistant_disabled') {
+            setStatus(companionStatusMessage(code, language));
+            return;
+          }
           if (blocked) {
             setStatus('Playback was blocked. Tap a preview or Read last reply to play.');
             return;
@@ -244,9 +249,6 @@ export function CompanionVoice({
       player.current?.stop();
     };
   }, []);
-  useEffect(() => {
-    if (denied) stopSpeech();
-  }, [denied]);
   if (denied) {
     const control = proRequired ? (
       <button type="button" className="secondary" onClick={guardAI}>

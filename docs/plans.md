@@ -32,3 +32,5 @@ npm run plans:grant -- --until 2027-02-01
 ```
 
 `PRO_TRIAL_DAYS` defaults to `0`. With plans enabled and a positive value, a new public signup gets one trial when its account is both approved and email-verified. With open signup, verification is the last step. Existing accounts and accounts created by the owner can use a manual Pro grant.
+
+For the live migration rerun test, point `YAWMEH_SCHEMA_TEST_URL` at an isolated MySQL schema named `yawmeh_plan_test` or `yawmeh_plan_test_<suffix>` with an existing `users` table. Then run `node --test tests/unit/plans.test.js`.

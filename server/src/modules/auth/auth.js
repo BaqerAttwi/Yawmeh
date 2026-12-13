@@ -70,7 +70,7 @@ const publicUser = (u) => ({
   active: accountEnabled(u),
   has_google: !!u.google_sub,
   payment_status: u.payment_status || 'unpaid',
-  plan_expires_at: accessExpiry(u.plan_expires_at),
+  plan_expires_at: accessExpiry(u.plan_expires_at) || u.plan_expires_at || null,
   plans_enabled: plansEnabled(),
   access_expires_at: accessExpiry(u.access_expires_at),
   email_verified: u.email_verified !== false && u.email_verified !== 0,
