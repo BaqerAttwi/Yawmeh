@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS `users` (
  `active` BOOLEAN NOT NULL DEFAULT FALSE,
  `payment_status` ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid',
  `plan_expires_at` DATETIME NULL,
+ `plan_trial_eligible` BOOLEAN NOT NULL DEFAULT FALSE,
  `access_expires_at` DATETIME NULL,
  `google_sub` VARCHAR(255) NULL UNIQUE,
  `email_verified` BOOLEAN NOT NULL DEFAULT TRUE,

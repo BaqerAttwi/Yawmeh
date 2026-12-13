@@ -14,7 +14,8 @@ export function PlanProvider({ user, mode, children }) {
   const [capability, setCapability] = useState(null);
   const [upgrade, setUpgrade] = useState(false);
   const [revision, refresh] = useState(0);
-  const live = mode === 'live' && (hasAccess(user, 'money') || hasAccess(user, 'tasks'));
+  const live =
+    mode === 'live' && (user.plans_enabled || hasAccess(user, 'money') || hasAccess(user, 'tasks'));
   useEffect(() => {
     const open = () => {
       setUpgrade(true);

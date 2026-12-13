@@ -1,6 +1,7 @@
 import { OAuth2Client } from 'google-auth-library';
 import { randomBytes, createHash } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
+import { signupPlan } from './plan-trials.js';
 import { hashPassword, tokenHash } from './passwords.js';
 import { accountEnabled } from '../../../../shared/account-access.js';
 import { reportSignup, sendSignupGreeting } from './signup.js';
@@ -191,10 +192,9 @@ export function mountGoogle(
             email,
             password_hash,
             google_sub: profile.sub,
-            permissions: ['money', 'tasks'],
+            ...signupPlan({ active: open, verified: authoritativeEmail }),
             reminder_email: email,
             active: open,
-            payment_status: 'unpaid',
             access_expires_at: null,
             email_verified: authoritativeEmail,
           });

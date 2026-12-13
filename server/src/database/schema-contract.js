@@ -51,6 +51,7 @@ export const REQUIRED_SCHEMA = {
     'active',
     'payment_status',
     'plan_expires_at',
+    'plan_trial_eligible',
     'access_expires_at',
     'google_sub',
     'email_verified',

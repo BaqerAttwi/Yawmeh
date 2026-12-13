@@ -18,7 +18,7 @@ import {
   generateReportNarrative,
   plainReportNarrative,
 } from './report-narrative.js';
-import { aiPlanFor, requireAIPlan } from './plan-access.js';
+import { aiPlanFor, plansEnabled, requireAIPlan } from './plan-access.js';
 
 export function companionAIReason(env) {
   if (env.COMPANION_AI_ENABLED !== 'true') return 'disabled';
@@ -78,21 +78,27 @@ export function mountCompanionAI(
     hasAccess(req.user, 'money') || hasAccess(req.user, 'tasks')
       ? next()
       : res.status(403).json({ error: 'Companion access is required.' });
-  app.get('/api/companion/ai', permitted, (req, res) => {
-    const plan = aiPlanFor(req.user, env);
-    const details = { ...plan, limits: limits(env) };
-    if (!plan.aiAllowed) return res.json({ ...details, available: false, model: null });
-    try {
-      res.json({
-        ...details,
-        available: companionAIAvailable(env),
-        reason: companionAIReason(env),
-        model: companionAIModel(env),
-      });
-    } catch {
-      res.json({ ...details, available: false, reason: 'model_unavailable' });
+  app.get(
+    '/api/companion/ai',
+    (req, res, next) => (plansEnabled(env) ? next() : permitted(req, res, next)),
+    (req, res) => {
+      const plan = aiPlanFor(req.user, env);
+      const details = { ...plan, limits: limits(env) };
+      if (!plan.aiAllowed) return res.json({ ...details, available: false, model: null });
+      try {
+        res.json({
+          ...details,
+          available:
+            (hasAccess(req.user, 'money') || hasAccess(req.user, 'tasks')) &&
+            companionAIAvailable(env),
+          reason: companionAIReason(env),
+          model: companionAIModel(env),
+        });
+      } catch {
+        res.json({ ...details, available: false, reason: 'model_unavailable' });
+      }
     }
-  });
+  );
   const feedbackLimiter = rateLimit({
     windowMs: 60000,
     limit: 30,

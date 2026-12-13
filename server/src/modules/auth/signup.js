@@ -6,6 +6,7 @@ import { hashPassword, tokenHash } from './passwords.js';
 import { randomBytes } from 'node:crypto';
 import { bilingualMail, deliverLaunchMail, notifySignupOwner } from '../reminders/launch-mail.js';
 import { emailLimiter } from './email-limit.js';
+import { signupPlan } from './plan-trials.js';
 
 export const oauthStatesSQL =
   'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
@@ -100,10 +101,9 @@ export function mountSignup(
         name: input.name,
         email: input.email,
         password_hash: await hashPassword(input.password),
-        permissions: ['money', 'tasks'],
+        ...signupPlan({ active: open, verified: false }),
         reminder_email: input.email,
         active: open,
-        payment_status: 'unpaid',
         access_expires_at: null,
         email_verified: false,
       });
