@@ -1,5 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
+import { requireAIPlan } from './plan-access.js';
 import { requireAccess } from '../auth/auth.js';
 import { today } from '../../../../shared/domain.js';
 import {
@@ -36,6 +37,7 @@ const imageSchema = z
       .max(Math.ceil(maxImage / 3) * 4)
       .regex(/^[A-Za-z0-9+/]+={0,2}$/),
     categories: z.array(z.string().trim().min(1).max(80)).max(maxScanCategories).default([]),
+    language: z.enum(['en', 'ar']).optional(),
   })
   .strict();
 const adjustment = z.number().min(0).max(999999999).nullable().optional();
@@ -136,8 +138,9 @@ export function mountReceiptScan(
   app.post(
     '/api/companion/receipt',
     requireAccess('money'),
-    limiter,
     express.json({ limit: '1mb', inflate: false }),
+    requireAIPlan(env),
+    limiter,
     async (req, res) => {
       const started = Date.now();
       let model = '-',
