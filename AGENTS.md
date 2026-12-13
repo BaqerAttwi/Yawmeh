@@ -2,6 +2,10 @@
 
 Whenever you edit this repository, append an entry to the root `ai INTEGRATION` file before finishing the task. Include the date, the model name available to you, and what changed. Create the file if it is missing. Keep it local and gitignored.
 
+# Commit messages and confirmations
+
+Use a descriptive text title for each commit. In messages to Al-Baqer, refer to commits by their exact text titles. Include a Git hash only if Al-Baqer asks for it or a command he requests requires one.
+
 # Shared ideas board (Claude + Codex)
 
 Claude and Codex both suggest ideas for this app in `docs/ideas/IDEAS.md`. Follow these rules:
