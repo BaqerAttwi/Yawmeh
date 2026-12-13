@@ -6,6 +6,7 @@ import { accountEnabled } from '../../../../shared/account-access.js';
 import { reportSignup, sendSignupGreeting } from './signup.js';
 import { notifySignupOwner } from '../reminders/launch-mail.js';
 import { emailLimiter } from './email-limit.js';
+import { deviceHash, publicSignup } from './signup-guard.js';
 
 export function googleConfigured(env = process.env) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.APP_ORIGIN) return false;
@@ -32,6 +33,7 @@ export function mountGoogle(
     env = process.env,
     sendGreeting = sendSignupGreeting,
     notifyOwner = notifySignupOwner,
+    guardEnv = env,
     makeClient = (options) => new OAuth2Client(options),
   }
 ) {
@@ -74,7 +76,8 @@ export function mountGoogle(
       tokenHash(state),
       verifier,
       nonce,
-      deleting ? sessionHash(req) : null
+      deleting ? sessionHash(req) : null,
+      deleting ? null : deviceHash(req, res, guardEnv)
     );
     res.cookie(cookie, state, cookieOptions());
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -184,34 +187,43 @@ export function mountGoogle(
             (typeof profile.hd === 'string' &&
               !!profile.hd &&
               email.endsWith('@' + profile.hd.toLowerCase()));
-          const open = (await store.launchSettings?.())?.signup_mode === 'open';
+          const open =
+            !store.createPublic && (await store.launchSettings?.())?.signup_mode === 'open';
           const password_hash = await hashPassword(randomBytes(48).toString('hex'));
-          const id = await store.create({
-            name,
-            email,
-            password_hash,
-            google_sub: profile.sub,
-            permissions: ['money', 'tasks'],
-            reminder_email: email,
-            active: open,
-            payment_status: 'unpaid',
-            access_expires_at: null,
-            email_verified: authoritativeEmail,
-          });
+          const verificationToken = authoritativeEmail
+            ? undefined
+            : randomBytes(32).toString('hex');
+          const account = await publicSignup(
+            store,
+            req,
+            res,
+            {
+              name,
+              email,
+              password_hash,
+              google_sub: profile.sub,
+              permissions: ['money', 'tasks'],
+              reminder_email: email,
+              active: open,
+              payment_status: 'unpaid',
+              access_expires_at: null,
+              email_verified: authoritativeEmail,
+            },
+            verificationToken ? tokenHash(verificationToken) : null,
+            guardEnv,
+            saved.device_hash
+          );
+          if (account.blocked) return res.redirect('/sign-in#auth=' + account.blocked);
           user = {
-            id,
+            id: account.id,
             name,
             email,
             password_hash,
             role: 'user',
-            active: open,
+            active: account.active,
             payment_status: 'unpaid',
             email_verified: authoritativeEmail,
           };
-          const verificationToken = authoritativeEmail
-            ? undefined
-            : randomBytes(32).toString('hex');
-          if (verificationToken) await store.issueVerification(id, tokenHash(verificationToken));
           try {
             await sendGreeting(email, name, verificationToken);
           } catch {

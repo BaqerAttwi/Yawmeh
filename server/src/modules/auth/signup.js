@@ -8,9 +8,10 @@ import { bilingualMail, deliverLaunchMail, notifySignupOwner } from '../reminder
 import { emailLimiter } from './email-limit.js';
 import { checkTurnstile, humanCheckPage } from './turnstile.js';
 import { signupMessage } from '../../../../shared/signup-messages.js';
+import { deviceHash, publicSignup, signupError, signupGuardSQL } from './signup-guard.js';
 
 export const oauthStatesSQL =
-  'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
+  'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,device_hash CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
 export async function migrateSignup(db) {
   for (const [column, definition] of [
     ['payment_status', "ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid'"],
@@ -32,6 +33,10 @@ export async function migrateSignup(db) {
   const [oauthColumns] = await db.query("SHOW COLUMNS FROM oauth_states LIKE 'delete_session'");
   if (!oauthColumns.length)
     await db.query('ALTER TABLE oauth_states ADD COLUMN delete_session CHAR(64) NULL');
+  const [deviceColumns] = await db.query("SHOW COLUMNS FROM oauth_states LIKE 'device_hash'");
+  if (!deviceColumns.length)
+    await db.query('ALTER TABLE oauth_states ADD COLUMN device_hash CHAR(64) NULL');
+  await db.query(signupGuardSQL);
   await db.query(
     'CREATE TABLE IF NOT EXISTS signup_verifications (token_hash CHAR(64) PRIMARY KEY,user_id INT NOT NULL UNIQUE,expires_at DATETIME NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)'
   );
@@ -87,9 +92,13 @@ export function mountSignup(
   }
 ) {
   router.get('/human-check', (req, res) => humanCheckPage(req, res, env));
+  router.get('/signup-device', (req, res) => {
+    deviceHash(req, res, env);
+    res.sendStatus(204);
+  });
   const limiter = rateLimit({
-    windowMs: 60 * 60000,
-    limit: 5,
+    windowMs: 60000,
+    limit: 10,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'Too many signup attempts. Please try again later.' },
@@ -117,31 +126,42 @@ export function mountSignup(
         .strict()
         .parse(req.body);
       if (!(await checkTurnstile(req, 'signup', env, fetchTurnstile)))
-        return res
-          .status(400)
-          .json({
-            code: 'human_check',
-            error: signupMessage('human_check', input.language),
-            contact: '/contact',
-          });
+        return res.status(400).json({
+          code: 'human_check',
+          error: signupMessage('human_check', input.language),
+          contact: '/contact',
+        });
       if (await store.findByEmail(input.email))
         return res.status(409).json({
           error: 'An account with this email already exists. Sign in or use Forgot password.',
         });
-      const open = (await store.launchSettings?.())?.signup_mode === 'open';
-      const id = await store.create({
-        name: input.name,
-        email: input.email,
-        password_hash: await hashPassword(input.password),
-        permissions: ['money', 'tasks'],
-        reminder_email: input.email,
-        active: open,
-        payment_status: 'unpaid',
-        access_expires_at: null,
-        email_verified: false,
-      });
+      const open = !store.createPublic && (await store.launchSettings?.())?.signup_mode === 'open';
       const token = randomBytes(32).toString('hex');
-      await store.issueVerification(id, tokenHash(token));
+      const account = await publicSignup(
+        store,
+        req,
+        res,
+        {
+          name: input.name,
+          email: input.email,
+          password_hash: await hashPassword(input.password),
+          permissions: ['money', 'tasks'],
+          reminder_email: input.email,
+          active: open,
+          payment_status: 'unpaid',
+          access_expires_at: null,
+          email_verified: false,
+        },
+        tokenHash(token),
+        env
+      );
+      if (account.blocked)
+        return signupError(
+          res,
+          account.blocked,
+          input.language,
+          account.blocked === 'signup_unavailable' ? 503 : 429
+        );
       let greeting = 'failed';
       try {
         greeting = (await sendGreeting(input.email, input.name, token)) ? 'sent' : 'not_configured';
@@ -151,7 +171,7 @@ export function mountSignup(
       await reportSignup(notifyOwner, input.name);
       res
         .status(201)
-        .json({ ...inactiveAccount, created: true, greeting, approvalRequired: !open });
+        .json({ ...inactiveAccount, created: true, greeting, approvalRequired: !account.active });
     }
   );
   router.get('/verify-email', async (req, res) => {
@@ -188,13 +208,11 @@ export function mountSignup(
         .strict()
         .parse(req.body);
       if (!(await checkTurnstile(req, 'resend_verification', env, fetchTurnstile)))
-        return res
-          .status(400)
-          .json({
-            code: 'human_check',
-            error: signupMessage('human_check', input.language),
-            contact: '/contact',
-          });
+        return res.status(400).json({
+          code: 'human_check',
+          error: signupMessage('human_check', input.language),
+          contact: '/contact',
+        });
       const user = await store.findByEmail(input.email);
       if (user && (user.email_verified === false || user.email_verified === 0)) {
         const token = randomBytes(32).toString('hex');

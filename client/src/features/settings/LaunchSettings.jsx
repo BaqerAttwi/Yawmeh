@@ -32,6 +32,8 @@ export function LaunchSettings({ api, language }) {
       update(
         await api('/admin/launch-settings', 'PUT', {
           signup_mode: values.signup_mode,
+          signup_device_limit: Number(values.signup_device_limit),
+          signup_ip_limit: Number(values.signup_ip_limit),
           ai_user_daily: values.ai_user_daily === '' ? null : Number(values.ai_user_daily),
           chat_daily: values.chat_daily === '' ? null : Number(values.chat_daily),
           receipt_daily: values.receipt_daily === '' ? null : Number(values.receipt_daily),
@@ -64,6 +66,30 @@ export function LaunchSettings({ api, language }) {
               step="1"
               defaultValue={settings.ai_user_daily}
               placeholder="5"
+            />
+          </label>
+          <label className="field">
+            <span>
+              {t('New accounts per device in 30 days', 'حسابات جديدة لكلّ جهاز خلال ٣٠ يوم')}
+            </span>
+            <input
+              type="number"
+              name="signup_device_limit"
+              min="1"
+              max="100"
+              defaultValue={settings.signup_device_limit ?? 2}
+              required
+            />
+          </label>
+          <label className="field">
+            <span>{t('New accounts per network per day', 'حسابات جديدة لكلّ شبكة بالنهار')}</span>
+            <input
+              type="number"
+              name="signup_ip_limit"
+              min="1"
+              max="1000"
+              defaultValue={settings.signup_ip_limit ?? 5}
+              required
             />
           </label>
           <label className="field">

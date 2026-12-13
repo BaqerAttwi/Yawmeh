@@ -5,6 +5,7 @@ import { pool } from './database/connection.js';
 import { existsSync } from 'node:fs';
 import { launchHealth } from './modules/system/launch-health.js';
 import { turnstileConfigured } from './modules/auth/turnstile.js';
+import { pruneSignupGuard } from './modules/auth/signup-guard.js';
 
 try {
   validateProductionSecurity();
@@ -30,6 +31,8 @@ if (process.env.NODE_ENV === 'production' && !turnstileConfigured())
   console.warn(
     'Yawmeh startup: Turnstile keys are incomplete. Signup and verification resend skip the bot check.'
   );
+if (process.env.NODE_ENV === 'production' && !process.env.SIGNUP_GUARD_SECRET?.trim())
+  console.warn('Yawmeh startup: SIGNUP_GUARD_SECRET is missing. New accounts cannot be created.');
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('PORT must be between 1 and 65535.');
@@ -51,6 +54,13 @@ runReminders();
 const timer = setInterval(runReminders, 60000);
 timer.unref();
 const healthTimer = setInterval(() => void health.check(), 60000);
+const runSignupCleanup = () =>
+  pruneSignupGuard(pool).catch(() => console.error('Signup cleanup failed.'));
+let signupCleanup = runSignupCleanup();
+const signupTimer = setInterval(() => {
+  signupCleanup = runSignupCleanup();
+}, 3600000);
+signupTimer.unref();
 healthTimer.unref();
 void health.check();
 async function shutdown() {
@@ -58,13 +68,18 @@ async function shutdown() {
   stopping = true;
   clearInterval(timer);
   clearInterval(healthTimer);
+  clearInterval(signupTimer);
   const deadline = setTimeout(() => {
     server.closeAllConnections();
     process.exit(1);
   }, 30000);
   deadline.unref();
   try {
-    await Promise.all([new Promise((resolve) => server.close(resolve)), reminderJob]);
+    await Promise.all([
+      new Promise((resolve) => server.close(resolve)),
+      reminderJob,
+      signupCleanup,
+    ]);
     await pool.end();
     clearTimeout(deadline);
   } catch {

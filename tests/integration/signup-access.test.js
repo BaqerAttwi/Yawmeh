@@ -10,7 +10,7 @@ import {
 import { accountEnabled, OWNER_EMAIL } from '../../shared/account-access.js';
 import { migrateSignup, signupGreeting } from '../../server/src/modules/auth/signup.js';
 
-async function fixture(t) {
+async function fixture(t, guarded = false) {
   const users = [
       {
         id: 1,
@@ -79,14 +79,25 @@ async function fixture(t) {
       for (const [key, userId] of sessions) if (userId === id) sessions.delete(key);
       return true;
     },
-    issueOAuthState: async (hash, code_verifier, nonce, delete_session) =>
-      states.set(hash, { code_verifier, nonce, delete_session }),
+    issueOAuthState: async (hash, code_verifier, nonce, delete_session, device_hash) =>
+      states.set(hash, { code_verifier, nonce, delete_session, device_hash }),
     consumeOAuthState: async (hash) => {
       const state = states.get(hash);
       states.delete(hash);
       return state;
     },
   };
+  const guards = [];
+  if (guarded)
+    store.createPublic = async (value, proof, keys) => {
+      if (guards.filter((row) => row.device === keys.device).length >= 2)
+        return { blocked: 'signup_device' };
+      if (guards.filter((row) => row.ip === keys.ip).length >= 5) return { blocked: 'signup_ip' };
+      guards.push(keys);
+      const id = await store.create({ ...value, active: true });
+      if (proof) await store.issueVerification(id, proof);
+      return { id, active: true };
+    };
   const env = {
     APP_ORIGIN: 'https://yawmeh.me',
     GOOGLE_CLIENT_ID: 'client-id',
@@ -95,6 +106,7 @@ async function fixture(t) {
   };
   const server = createApp({
     db: {},
+    trustProxy: 'loopback',
     authStore: store,
     recoveryOptions: null,
     signupOptions: {
@@ -124,19 +136,30 @@ async function fixture(t) {
     server.close();
   });
   const base = `http://127.0.0.1:${server.address().port}`;
-  const call = (path, method = 'GET', body, cookie) =>
+  const call = (path, method = 'GET', body, cookie, ip) =>
     fetch(base + '/api' + path, {
       method,
       redirect: 'manual',
-      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        ...(cookie ? { cookie } : {}),
+        ...(ip ? { 'x-forwarded-for': ip } : {}),
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-  const start = async () => {
-    const response = await call('/auth/google');
+  const start = async (device, ip) => {
+    const response = await call('/auth/google', 'GET', null, device, ip);
     const url = new URL(response.headers.get('location'));
     const state = url.searchParams.get('state');
     profile.nonce = url.searchParams.get('nonce');
-    return { state, url, cookie: response.headers.get('set-cookie').split(';')[0] };
+    return {
+      state,
+      url,
+      cookie: response.headers
+        .getSetCookie()
+        .find((value) => value.startsWith('daywell_google_state='))
+        .split(';')[0],
+    };
   };
   return {
     users,
@@ -150,8 +173,67 @@ async function fixture(t) {
     setProfile: (value) => {
       profile = { ...profile, ...value };
     },
+    guards,
   };
 }
+
+test('email and Google share signed-device and network limits and never store raw addresses', async (t) => {
+  const f = await fixture(t, true);
+  const ip = '203.0.113.42';
+  async function device() {
+    const response = await f.call('/auth/signup-device');
+    const header = response.headers.get('set-cookie');
+    assert.match(header, /HttpOnly; Secure; SameSite=Strict/);
+    return header.split(';')[0];
+  }
+  const same = await device();
+  const signup = (email, cookie, network = ip) =>
+    f.call(
+      '/auth/signup',
+      'POST',
+      { name: 'Fixture', email, password: 'Fixture123!', language: 'ar' },
+      cookie,
+      network
+    );
+  assert.equal((await signup('ali.hassan@gmail.com', same)).status, 201);
+  await f.start(same, ip).then(async ({ state, cookie }) => {
+    assert.equal(
+      (
+        await f.call(`/auth/google/callback?code=ok&state=${state}`, 'GET', null, cookie, ip)
+      ).headers.get('location'),
+      '/'
+    );
+  });
+  assert.equal((await (await signup('third@test.local', same)).json()).code, 'signup_device');
+  const blockedGoogle = await f.start(same, ip);
+  f.setProfile({ sub: 'different-google-user', email: 'different@gmail.com' });
+  assert.equal(
+    (
+      await f.call(
+        `/auth/google/callback?code=ok&state=${blockedGoogle.state}`,
+        'GET',
+        null,
+        blockedGoogle.cookie,
+        ip
+      )
+    ).headers.get('location'),
+    '/sign-in#auth=signup_device'
+  );
+  assert.equal((await signup('alihassan@gmail.com', await device())).status, 201);
+  for (let i = 0; i < 2; i++)
+    assert.equal((await signup(`valid${i}@test.local`, await device())).status, 201);
+  const network = await signup('sixth@test.local', await device());
+  assert.equal(network.status, 429);
+  assert.equal((await network.json()).code, 'signup_ip');
+  assert.equal(
+    (await signup('different-ip@test.local', await device(), '203.0.113.43')).status,
+    201
+  );
+  assert.ok(
+    f.guards.every(({ device, ip }) => /^[a-f0-9]{64}$/.test(device) && /^[a-f0-9]{64}$/.test(ip))
+  );
+  assert.doesNotMatch(JSON.stringify(f.guards), /203\.0\.113|yw_device/);
+});
 
 test('public signup accepts only name/email/password, stores a hash, greets once, and remains inactive', async (t) => {
   const f = await fixture(t),

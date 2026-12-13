@@ -25,6 +25,7 @@ import {
 } from '../system/launch-settings.js';
 import { launchAIStatus } from '../ai/companion-usage.js';
 import { turnstileConfigured } from './turnstile.js';
+import { createGuardedSignup } from './signup-guard.js';
 
 const email = z
   .string()
@@ -88,7 +89,26 @@ function readToken(req) {
 }
 
 export function mysqlAuthStore(db = pool) {
+  async function insertMember(connection, value) {
+    const [result] = await connection.query('INSERT INTO users SET ?', {
+      active: false,
+      payment_status: 'unpaid',
+      access_expires_at: null,
+      ...value,
+      permissions: JSON.stringify(value.permissions),
+      role: 'user',
+    });
+    return result.insertId;
+  }
+  async function issueVerification(connection, userId, hash) {
+    await connection.query(
+      'INSERT INTO signup_verifications(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 24 HOUR)) ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at)',
+      [hash, userId]
+    );
+  }
   return {
+    createPublic: (user, proof, keys) =>
+      createGuardedSignup(db, user, proof, keys, insertMember, issueVerification),
     launchSettings: async () => {
       const settings = await readLaunchSettings(db);
       return {
@@ -114,10 +134,7 @@ export function mysqlAuthStore(db = pool) {
       return owner?.email;
     },
     async issueVerification(userId, hash) {
-      await db.query(
-        'INSERT INTO signup_verifications(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 24 HOUR)) ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at)',
-        [hash, userId]
-      );
+      await issueVerification(db, userId, hash);
     },
     async verifyEmail(hash) {
       const cx = await db.getConnection();
@@ -157,11 +174,11 @@ export function mysqlAuthStore(db = pool) {
       const [[user]] = await db.query('SELECT * FROM users WHERE google_sub=?', [sub]);
       return user;
     },
-    async issueOAuthState(hash, verifier, nonce, sessionHash = null) {
+    async issueOAuthState(hash, verifier, nonce, sessionHash = null, device = null) {
       await db.query('DELETE FROM oauth_states WHERE expires_at<=UTC_TIMESTAMP()');
       await db.query(
-        'INSERT INTO oauth_states(state_hash,code_verifier,nonce,delete_session,expires_at) VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 10 MINUTE))',
-        [hash, verifier, nonce, sessionHash]
+        'INSERT INTO oauth_states(state_hash,code_verifier,nonce,delete_session,device_hash,expires_at) VALUES(?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 10 MINUTE))',
+        [hash, verifier, nonce, sessionHash, device]
       );
     },
     async consumeOAuthState(hash) {
@@ -169,7 +186,7 @@ export function mysqlAuthStore(db = pool) {
       try {
         await cx.beginTransaction();
         const [[row]] = await cx.query(
-          'SELECT code_verifier,nonce,delete_session FROM oauth_states WHERE state_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',
+          'SELECT code_verifier,nonce,delete_session,device_hash FROM oauth_states WHERE state_hash=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',
           [hash]
         );
         await cx.query('DELETE FROM oauth_states WHERE state_hash=?', [hash]);
@@ -247,15 +264,7 @@ export function mysqlAuthStore(db = pool) {
       return rows;
     },
     async create(value) {
-      const [result] = await db.query('INSERT INTO users SET ?', {
-        active: false,
-        payment_status: 'unpaid',
-        access_expires_at: null,
-        ...value,
-        permissions: JSON.stringify(value.permissions),
-        role: 'user',
-      });
-      return result.insertId;
+      return insertMember(db, value);
     },
     async remove(id, accountEmail, verification) {
       const cx = await db.getConnection();
@@ -473,6 +482,7 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
     clearSession,
     sessionHash: (req) => tokenHash(readToken(req)),
     sendGreeting: signupOptions.sendGreeting,
+    guardEnv: signupOptions.env || process.env,
     notifyOwner,
     ...signupOptions.google,
   });

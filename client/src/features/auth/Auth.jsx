@@ -11,6 +11,7 @@ import { request } from '../../lib/request.js';
 import { rememberOfflineAccount } from '../../lib/offline-entries.js';
 import { clearAccountDevice } from '../../lib/account-device.js';
 import { APP_ACCESS } from '../../../../shared/access.js';
+import { signupMessage } from '../../../../shared/signup-messages.js';
 
 export const demoAdmin = {
   id: 'demo-admin',
@@ -425,7 +426,14 @@ export function AuthGate({ children, prepareWorkspace }) {
                   maxLength={128}
                   aria-describedby={error ? 'signin-error' : undefined}
                 />
-                {error && <AuthError id="signin-error">{error}</AuthError>}
+                {(error || signupMessage(authResult, language)) && (
+                  <AuthError id="signin-error">
+                    {error || signupMessage(authResult, language)}{' '}
+                    {signupMessage(authResult, language) && (
+                      <a href="/contact">{t('Contact us', 'تواصل معنا')}</a>
+                    )}
+                  </AuthError>
+                )}
               </div>
               <div className="auth-remember">
                 <label>

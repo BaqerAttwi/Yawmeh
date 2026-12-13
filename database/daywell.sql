@@ -9,6 +9,8 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS `launch_settings` (
  `id` TINYINT UNSIGNED PRIMARY KEY,
  `signup_mode` ENUM('approval','open') NOT NULL DEFAULT 'approval',
+ `signup_device_limit` SMALLINT UNSIGNED NULL,
+ `signup_ip_limit` SMALLINT UNSIGNED NULL,
  `ai_user_daily` SMALLINT UNSIGNED NULL,
  `chat_daily` SMALLINT UNSIGNED NULL,
  `receipt_daily` SMALLINT UNSIGNED NULL,
@@ -238,6 +240,7 @@ CREATE TABLE IF NOT EXISTS `oauth_states` (
  `code_verifier` VARCHAR(128) NOT NULL,
  `nonce` VARCHAR(128) NOT NULL,
  `delete_session` CHAR(64) NULL,
+ `device_hash` CHAR(64) NULL,
  `expires_at` DATETIME NOT NULL,
  INDEX (`expires_at`)
 ) ENGINE=InnoDB;
@@ -247,6 +250,17 @@ CREATE TABLE IF NOT EXISTS `signup_verifications` (
  `user_id` INT NOT NULL UNIQUE,
  `expires_at` DATETIME NOT NULL,
  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `signup_guard` (
+ `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ `kind` ENUM('ip','device') NOT NULL,
+ `key_hash` CHAR(64) NOT NULL,
+ `user_id` INT NULL,
+ `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX `signup_guard_key` (`kind`,`key_hash`,`created_at`),
+ INDEX `signup_guard_age` (`created_at`),
+ FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `contact_messages` (

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const signupLimitDefaults = { signup_device_limit: 2, signup_ip_limit: 5 };
+
 export function aiUserDailyLimit(env) {
   const value = String(env.COMPANION_AI_USER_DAILY ?? '').trim();
   return /^\d+$/.test(value) ? Math.min(Number(value), 100) : 5;
@@ -8,6 +10,8 @@ export function aiUserDailyLimit(env) {
 export const launchSettingsSQL = `CREATE TABLE IF NOT EXISTS launch_settings (
  id TINYINT UNSIGNED PRIMARY KEY,
  signup_mode ENUM('approval','open') NOT NULL DEFAULT 'approval',
+ signup_device_limit SMALLINT UNSIGNED NULL,
+ signup_ip_limit SMALLINT UNSIGNED NULL,
  ai_user_daily SMALLINT UNSIGNED NULL,
  chat_daily SMALLINT UNSIGNED NULL,
  receipt_daily SMALLINT UNSIGNED NULL,
@@ -17,6 +21,8 @@ export const launchSettingsSQL = `CREATE TABLE IF NOT EXISTS launch_settings (
 export const launchSettingsSchema = z
   .object({
     signup_mode: z.enum(['approval', 'open']),
+    signup_device_limit: z.number().int().min(1).max(100).optional(),
+    signup_ip_limit: z.number().int().min(1).max(1000).optional(),
     ai_user_daily: z.number().int().min(0).max(100).nullable().optional(),
     chat_daily: z.number().int().min(0).max(100).nullable(),
     receipt_daily: z.number().int().min(0).max(100).nullable(),
@@ -24,31 +30,34 @@ export const launchSettingsSchema = z
   })
   .strict();
 
-export async function readLaunchSettings(db) {
+export async function readLaunchSettings(db, locked = false) {
   const [[row]] = await db.query(
-    'SELECT signup_mode,ai_user_daily,chat_daily,receipt_daily,global_daily FROM launch_settings WHERE id=1'
+    'SELECT signup_mode,signup_device_limit,signup_ip_limit,ai_user_daily,chat_daily,receipt_daily,global_daily FROM launch_settings WHERE id=1' +
+      (locked ? ' FOR UPDATE' : '')
   );
-  return (
-    row || {
-      signup_mode: 'approval',
-      ai_user_daily: null,
-      chat_daily: null,
-      receipt_daily: null,
-      global_daily: null,
-    }
-  );
+  return {
+    signup_mode: row?.signup_mode ?? 'approval',
+    signup_device_limit: row?.signup_device_limit ?? signupLimitDefaults.signup_device_limit,
+    signup_ip_limit: row?.signup_ip_limit ?? signupLimitDefaults.signup_ip_limit,
+    ai_user_daily: row?.ai_user_daily ?? null,
+    chat_daily: row?.chat_daily ?? null,
+    receipt_daily: row?.receipt_daily ?? null,
+    global_daily: row?.global_daily ?? null,
+  };
 }
 
 export async function writeLaunchSettings(db, value) {
   await db.query(
-    `INSERT INTO launch_settings (id,signup_mode,chat_daily,receipt_daily,global_daily,ai_user_daily) VALUES (1,?,?,?,?,?)
-  ON DUPLICATE KEY UPDATE signup_mode=VALUES(signup_mode),chat_daily=VALUES(chat_daily),receipt_daily=VALUES(receipt_daily),global_daily=VALUES(global_daily),ai_user_daily=IF(?,VALUES(ai_user_daily),ai_user_daily)`,
+    `INSERT INTO launch_settings (id,signup_mode,chat_daily,receipt_daily,global_daily,ai_user_daily,signup_device_limit,signup_ip_limit) VALUES (1,?,?,?,?,?,?,?)
+  ON DUPLICATE KEY UPDATE signup_mode=VALUES(signup_mode),chat_daily=VALUES(chat_daily),receipt_daily=VALUES(receipt_daily),global_daily=VALUES(global_daily),ai_user_daily=IF(?,VALUES(ai_user_daily),ai_user_daily),signup_device_limit=COALESCE(VALUES(signup_device_limit),signup_device_limit),signup_ip_limit=COALESCE(VALUES(signup_ip_limit),signup_ip_limit)`,
     [
       value.signup_mode,
       value.chat_daily,
       value.receipt_daily,
       value.global_daily,
       value.ai_user_daily ?? null,
+      value.signup_device_limit ?? null,
+      value.signup_ip_limit ?? null,
       value.ai_user_daily !== undefined,
     ]
   );

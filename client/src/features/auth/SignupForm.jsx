@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PasswordInput } from './PasswordInput.jsx';
 import { AuthError, AuthSubmit } from './AuthPresentation.jsx';
 import { workspaceText } from '../../lib/workspace-text.js';
@@ -150,6 +150,9 @@ export function SignupForm({
   signupMode = 'approval',
   humanCheck,
 }) {
+  useEffect(() => {
+    void fetch('/api/auth/signup-device', { credentials: 'same-origin' }).catch(() => {});
+  }, []);
   const t = authText(language);
   const text = workspaceText(language);
   const [busy, setBusy] = useState(false),
