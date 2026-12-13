@@ -145,8 +145,10 @@ export function AuthGate({ children, prepareWorkspace }) {
         if (active) setSession({ user: data.user, mode: 'live', data });
       })
       .catch((failure) => {
-        if (active && failure.code === 'ACCOUNT_INACTIVE') setInactive(true);
-        else if (active && failure.status !== 401) setError(failure.message);
+        if (active && ['ACCOUNT_INACTIVE', 'email_not_verified'].includes(failure.code)) {
+          setNeedsVerification(failure.code === 'email_not_verified');
+          setInactive(true);
+        } else if (active && failure.status !== 401) setError(failure.message);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -180,8 +182,9 @@ export function AuthGate({ children, prepareWorkspace }) {
           if (active) setSession((s) => (s ? { ...s, user } : s));
         })
         .catch((e) => {
-          if (active && e.code === 'ACCOUNT_INACTIVE') {
+          if (active && ['ACCOUNT_INACTIVE', 'email_not_verified'].includes(e.code)) {
             setSession(null);
+            setNeedsVerification(e.code === 'email_not_verified');
             setInactive(true);
           } else if (active && e.status === 401) {
             setSession(null);

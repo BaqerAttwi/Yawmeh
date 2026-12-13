@@ -480,6 +480,15 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
       res.clearCookie(cookieName, cookieOptions());
       return res.status(401).json({ error: 'Your session has ended. Please sign in again.' });
     }
+    if (user.email_verified === false || user.email_verified === 0) {
+      res.clearCookie(cookieName, cookieOptions());
+      return signupError(
+        res,
+        'email_not_verified',
+        req.body?.language || req.acceptsLanguages('en', 'ar'),
+        403
+      );
+    }
     if (!accountEnabled(user)) {
       res.clearCookie(cookieName, cookieOptions());
       return res.status(403).json(inactiveAccount);

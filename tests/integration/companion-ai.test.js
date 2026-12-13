@@ -58,6 +58,7 @@ async function fixture(
     usageError = false,
     usageStore,
     permissions,
+    emailVerified = true,
     loadError = false,
     records = data,
     db = {},
@@ -75,6 +76,7 @@ async function fixture(
         email: 'private-email@example.local',
         role: 'user',
         active: true,
+        email_verified: emailVerified,
         permissions: permissions || (index === 0 ? ['tasks'] : index === 1 ? ['money'] : []),
       },
     ])
@@ -155,6 +157,22 @@ test('Gemini requires authentication, app permissions, explicit enablement and s
   assert.equal((await f.call()).status, 503);
   assert.equal((await (await f.call(input, { path: 'ai' })).json()).available, false);
   assert.equal(f.requests.length, 0);
+});
+
+test('unverified sessions cannot check AI capability, request reports or scan receipts', async (t) => {
+  const f = await fixture(t, { emailVerified: false, permissions: ['money', 'tasks'] });
+  const image = Buffer.from([255, 216, 255, 255, 217]).toString('base64');
+  for (const [path, body] of [
+    ['ai', undefined],
+    ['chat', input],
+    ['receipt', { image }],
+  ]) {
+    const response = await f.call(body, { path });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, 'email_not_verified');
+  }
+  assert.deepEqual(f.reservations, []);
+  assert.deepEqual(f.requests, []);
 });
 
 function usageDatabase() {
