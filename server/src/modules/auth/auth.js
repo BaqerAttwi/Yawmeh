@@ -24,6 +24,7 @@ import {
   launchSettingsSchema,
 } from '../system/launch-settings.js';
 import { launchAIStatus } from '../ai/companion-usage.js';
+import { turnstileConfigured } from './turnstile.js';
 
 const email = z
   .string()
@@ -450,6 +451,7 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
   }
   const publicOptions = () => ({
     signup: true,
+    humanCheck: turnstileConfigured(signupOptions.env),
     google: googleConfigured(signupOptions.google?.env),
     ownerEmail: inactiveAccount.ownerEmail,
   });

@@ -585,3 +585,10 @@
     translate: 6px;
   }
 }
+.auth-human-check {
+  display: block;
+  inline-size: 100%;
+  block-size: 70px;
+  border: 0;
+  color-scheme: light dark;
+}

@@ -4,6 +4,7 @@ import { validateProductionSecurity } from './config/security.js';
 import { pool } from './database/connection.js';
 import { existsSync } from 'node:fs';
 import { launchHealth } from './modules/system/launch-health.js';
+import { turnstileConfigured } from './modules/auth/turnstile.js';
 
 try {
   validateProductionSecurity();
@@ -25,6 +26,10 @@ if (
   );
 }
 const host = process.env.HOST || '127.0.0.1';
+if (process.env.NODE_ENV === 'production' && !turnstileConfigured())
+  console.warn(
+    'Yawmeh startup: Turnstile keys are incomplete. Signup and verification resend skip the bot check.'
+  );
 const port = Number(process.env.PORT || 3001);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('PORT must be between 1 and 65535.');

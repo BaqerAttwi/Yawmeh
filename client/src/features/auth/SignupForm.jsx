@@ -3,6 +3,8 @@ import { PasswordInput } from './PasswordInput.jsx';
 import { AuthError, AuthSubmit } from './AuthPresentation.jsx';
 import { workspaceText } from '../../lib/workspace-text.js';
 import googleMark from './google-g.png';
+import { signupMessage } from '../../../../shared/signup-messages.js';
+import { HumanCheck } from './HumanCheck.jsx';
 
 export const authText = (language) => (en, ar) => (language === 'ar' ? ar : en);
 export function InactiveAccount({
@@ -12,6 +14,7 @@ export function InactiveAccount({
   failed = false,
   approval = true,
   greeting,
+  humanCheck,
   request,
   email = '',
   language = 'en',
@@ -19,15 +22,18 @@ export function InactiveAccount({
   const t = authText(language);
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
+  const [expanded, setExpanded] = useState(created || failed);
+  const [token, setToken] = useState(''),
+    [challenge, setChallenge] = useState(0);
   async function resend(event) {
     event.preventDefault();
     setBusy(true);
     try {
-      await request(
-        '/auth/resend-verification',
-        'POST',
-        Object.fromEntries(new FormData(event.currentTarget))
-      );
+      await request('/auth/resend-verification', 'POST', {
+        ...Object.fromEntries(new FormData(event.currentTarget)),
+        language,
+        turnstileToken: token,
+      });
       setMessage(
         t(
           'If this account needs verification, check your inbox and spam folder.',
@@ -36,12 +42,15 @@ export function InactiveAccount({
       );
     } catch (error) {
       setMessage(
-        error.status === 429
-          ? t('Too many requests. Try again later.', 'في طلبات كتير. جرّب بعدين.')
-          : t('We couldn’t send the email. Try again.', 'ما قدرنا نبعت الإيميل. جرّب مرّة تانية.')
+        signupMessage(error.code, language) ||
+          (error.status === 429
+            ? t('Too many requests. Try again later.', 'في طلبات كتير. جرّب بعدين.')
+            : t('We couldn’t send the email. Try again.', 'ما قدرنا نبعت الإيميل. جرّب مرّة تانية.'))
       );
     } finally {
       setBusy(false);
+      setToken('');
+      setChallenge((value) => value + 1);
     }
   }
   return (
@@ -78,13 +87,22 @@ export function InactiveAccount({
         <p>{t('We’ll email you when your account is ready.', 'منبعتلك إيميل بس يجهز حسابك.')}</p>
       )}
       {!verified && request && (
-        <details open={created || failed}>
+        <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
           <summary>{t('Need a verification email?', 'بدّك إيميل تأكيد؟')}</summary>
           <form onSubmit={resend}>
             <label className="field">
               <span>{t('Email address', 'الإيميل')}</span>
               <input name="email" type="email" defaultValue={email} required maxLength={254} />
             </label>
+            {humanCheck && expanded && (
+              <HumanCheck
+                key={challenge}
+                action="resend_verification"
+                language={language}
+                onToken={setToken}
+                onFailure={() => setMessage(signupMessage('human_check', language))}
+              />
+            )}
             <button className="secondary" disabled={busy}>
               {busy
                 ? t('Sending…', 'عم نبعته…')
@@ -130,6 +148,7 @@ export function SignupForm({
   google,
   language = 'en',
   signupMode = 'approval',
+  humanCheck,
 }) {
   const t = authText(language);
   const text = workspaceText(language);
@@ -137,6 +156,8 @@ export function SignupForm({
     [error, setError] = useState('');
   const [errorField, setErrorField] = useState(null);
   const [strength, setStrength] = useState(0);
+  const [token, setToken] = useState(''),
+    [challenge, setChallenge] = useState(0);
   async function submit(event) {
     event.preventDefault();
     const input = Object.fromEntries(new FormData(event.currentTarget));
@@ -150,23 +171,30 @@ export function SignupForm({
     delete input.confirm;
     setBusy(true);
     try {
-      const result = await request('/auth/signup', 'POST', input);
+      const result = await request('/auth/signup', 'POST', {
+        ...input,
+        language,
+        turnstileToken: token,
+      });
       onCreated(input.email, result);
     } catch (failure) {
       if (failure.status === 409) setErrorField('email');
       setError(
-        language === 'ar'
-          ? failure.status === 409
-            ? 'هالإيميل عنده حساب. سجّل دخول أو غيّر كلمة السرّ.'
-            : failure.status === 429
-              ? 'في طلبات كتير. جرّب بعدين.'
-              : failure.status === 503
-                ? failure.message
-                : 'ما قدرنا نعمل الحساب. تأكّد من المعلومات وجرّب من جديد.'
-          : failure.message
+        signupMessage(failure.code, language) ||
+          (language === 'ar'
+            ? failure.status === 409
+              ? 'هالإيميل عنده حساب. سجّل دخول أو غيّر كلمة السرّ.'
+              : failure.status === 429
+                ? 'في طلبات كتير. جرّب بعدين.'
+                : failure.status === 503
+                  ? failure.message
+                  : 'ما قدرنا نعمل الحساب. تأكّد من المعلومات وجرّب من جديد.'
+            : failure.message)
       );
     } finally {
       setBusy(false);
+      setToken('');
+      setChallenge((value) => value + 1);
     }
   }
   return (
@@ -177,6 +205,7 @@ export function SignupForm({
       </header>
       <GoogleSignup available={google} language={language} signup />
       <form className="auth-form" onSubmit={submit}>
+        <input name="website" type="text" tabIndex={-1} autoComplete="off" hidden />
         <label className="auth-field">
           <span>{t('Full name', 'الاسم الكامل')}</span>
           <input name="name" autoComplete="name" required maxLength={100} />
@@ -243,6 +272,15 @@ export function SignupForm({
                 'يومِه بعده بمرحلة الدخول المبكر. بس تأكّد إيميلك، منراجع طلبك ومنبعتلك إيميل بس يجهز حسابك.'
               )}
         </p>
+        {humanCheck && (
+          <HumanCheck
+            key={challenge}
+            action="signup"
+            language={language}
+            onToken={setToken}
+            onFailure={() => setError(signupMessage('human_check', language))}
+          />
+        )}
         <AuthSubmit busy={busy}>
           {busy ? t('Creating account…', 'عم نعمل الحساب…') : t('Create account', 'اعمل حساب')}
         </AuthSubmit>

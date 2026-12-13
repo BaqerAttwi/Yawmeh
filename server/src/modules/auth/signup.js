@@ -6,6 +6,8 @@ import { hashPassword, tokenHash } from './passwords.js';
 import { randomBytes } from 'node:crypto';
 import { bilingualMail, deliverLaunchMail, notifySignupOwner } from '../reminders/launch-mail.js';
 import { emailLimiter } from './email-limit.js';
+import { checkTurnstile, humanCheckPage } from './turnstile.js';
+import { signupMessage } from '../../../../shared/signup-messages.js';
 
 export const oauthStatesSQL =
   'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
@@ -70,10 +72,21 @@ const email = z
   .email()
   .max(254)
   .transform((value) => value.toLowerCase());
+const challengeFields = {
+  language: z.enum(['en', 'ar']).default('en'),
+  turnstileToken: z.string().optional(),
+};
 export function mountSignup(
   router,
-  { store, sendGreeting = sendSignupGreeting, notifyOwner = notifySignupOwner }
+  {
+    store,
+    sendGreeting = sendSignupGreeting,
+    notifyOwner = notifySignupOwner,
+    env = process.env,
+    fetchTurnstile,
+  }
 ) {
+  router.get('/human-check', (req, res) => humanCheckPage(req, res, env));
   const limiter = rateLimit({
     windowMs: 60 * 60000,
     limit: 5,
@@ -87,10 +100,30 @@ export function mountSignup(
     limiter,
     perAddress(3, 'Too many signup attempts for this email. Try again later.'),
     async (req, res) => {
+      if (typeof req.body?.website === 'string' && req.body.website.trim()) {
+        const open = (await store.launchSettings?.())?.signup_mode === 'open';
+        return res
+          .status(201)
+          .json({ ...inactiveAccount, created: true, greeting: 'sent', approvalRequired: !open });
+      }
       const input = z
-        .object({ name: z.string().trim().min(1).max(100), email, password: newPasswordSchema })
+        .object({
+          name: z.string().trim().min(1).max(100),
+          email,
+          password: newPasswordSchema,
+          website: z.literal('').optional(),
+          ...challengeFields,
+        })
         .strict()
         .parse(req.body);
+      if (!(await checkTurnstile(req, 'signup', env, fetchTurnstile)))
+        return res
+          .status(400)
+          .json({
+            code: 'human_check',
+            error: signupMessage('human_check', input.language),
+            contact: '/contact',
+          });
       if (await store.findByEmail(input.email))
         return res.status(409).json({
           error: 'An account with this email already exists. Sign in or use Forgot password.',
@@ -150,7 +183,18 @@ export function mountSignup(
     limiter,
     perAddress(2, 'Too many verification requests. Try again later.'),
     async (req, res) => {
-      const input = z.object({ email }).strict().parse(req.body);
+      const input = z
+        .object({ email, ...challengeFields })
+        .strict()
+        .parse(req.body);
+      if (!(await checkTurnstile(req, 'resend_verification', env, fetchTurnstile)))
+        return res
+          .status(400)
+          .json({
+            code: 'human_check',
+            error: signupMessage('human_check', input.language),
+            contact: '/contact',
+          });
       const user = await store.findByEmail(input.email);
       if (user && (user.email_verified === false || user.email_verified === 0)) {
         const token = randomBytes(32).toString('hex');

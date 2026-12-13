@@ -77,6 +77,7 @@ export function AuthGate({ children, prepareWorkspace }) {
   const [approval, setApproval] = useState(true),
     [greeting, setGreeting] = useState(null);
   const [signupMode, setSignupMode] = useState('approval');
+  const [humanCheck, setHumanCheck] = useState(false);
   const [resetToken] = useState(() => {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('reset');
     if (token)
@@ -153,13 +154,14 @@ export function AuthGate({ children, prepareWorkspace }) {
     };
   }, [restoreSession, hasSessionCookie, prepareWorkspace]);
   useEffect(() => {
-    if (loading || session || inactive || recovery || legal) return;
+    if (loading || session || recovery || legal) return;
     let active = true;
     request('/auth/options')
       .then((value) => {
         if (active) {
           setGoogle(value.google);
           setSignupMode(value.signupMode || 'approval');
+          setHumanCheck(value.humanCheck === true);
         }
       })
       .catch(() => {});
@@ -287,6 +289,7 @@ export function AuthGate({ children, prepareWorkspace }) {
         created={created}
         approval={approval}
         greeting={greeting}
+        humanCheck={humanCheck}
         language={language}
         onBack={() => {
           setInactive(false);
@@ -370,6 +373,7 @@ export function AuthGate({ children, prepareWorkspace }) {
             google={google}
             language={language}
             signupMode={signupMode}
+            humanCheck={humanCheck}
             onCreated={(email, result) => {
               setPendingEmail(email);
               setApproval(result.approvalRequired !== false);

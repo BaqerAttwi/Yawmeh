@@ -4,6 +4,90 @@ import { createApp } from '../../server/src/app.js';
 import { launchHealth } from '../../server/src/modules/system/launch-health.js';
 import { once } from 'node:events';
 
+test('signup and resend validate Turnstile before writing; a honeypot receives the normal response', async (t) => {
+  let created = 0,
+    verified = 0,
+    calls = 0;
+  const store = {
+    findByEmail: async () => null,
+    create: async () => ++created,
+    issueVerification: async () => {
+      verified++;
+    },
+  };
+  const server = createApp({
+    db: {},
+    authStore: store,
+    recoveryOptions: null,
+    signupOptions: {
+      env: {
+        TURNSTILE_SITE_KEY: 'site-fixture',
+        TURNSTILE_SECRET_KEY: 'secret-fixture',
+        APP_ORIGIN: 'https://yawmeh.test',
+      },
+      fetchTurnstile: async (url, options) => {
+        calls++;
+        assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+        const body = JSON.parse(options.body);
+        assert.equal(body.secret, 'secret-fixture');
+        if (body.response === 'unreachable') throw new Error('network');
+        return Response.json({
+          success: body.response === 'valid',
+          action: 'signup',
+          hostname: 'yawmeh.test',
+        });
+      },
+      sendGreeting: async () => true,
+      notifyOwner: async () => {},
+    },
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = 'http://127.0.0.1:' + server.address().port;
+  const send = (path, input) =>
+    fetch(url + '/api/auth/' + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+  const input = { name: 'Example', email: 'sample@test.local', password: 'LocalExample123!' };
+  assert.equal((await send('signup', { ...input, website: 'bot' })).status, 201);
+  assert.equal(calls, 0);
+  assert.equal(created, 0);
+  for (const [i, token] of [undefined, 'bad'].entries()) {
+    const response = await send('signup', {
+      ...input,
+      email: `example${i}@test.local`,
+      turnstileToken: token,
+      language: 'ar',
+    });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /روبوت/);
+  }
+  assert.equal(created, 0);
+  assert.equal(
+    (await send('resend-verification', { email: input.email, turnstileToken: 'valid' })).status,
+    400,
+    'signup tokens cannot be used to resend'
+  );
+  const frame = await fetch(url + '/api/auth/human-check?action=signup');
+  assert.match(
+    frame.headers.get('content-security-policy'),
+    /frame-src https:\/\/challenges\.cloudflare\.com/
+  );
+  assert.doesNotMatch(await frame.text(), /secret-fixture/);
+  assert.doesNotMatch(
+    (await fetch(url + '/sign-in')).headers.get('content-security-policy'),
+    /cloudflare/
+  );
+  assert.equal((await send('signup', { ...input, turnstileToken: 'valid' })).status, 201);
+  assert.equal(created, 1);
+  assert.equal(verified, 1);
+});
+
 test('open signup requires verification and password confirmation deletes all sessions', async (t) => {
   const users = [],
     sessions = new Map(),
