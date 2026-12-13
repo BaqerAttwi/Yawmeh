@@ -312,3 +312,15 @@ Statuses: `Waiting for Al-Baqer` → `Approved` / `Rejected` → `Done`
 - **Preview:** [Bilingual fixture samples](../report-samples.md)
 
 **Review by Codex:** Server-owned figures keep the display consistent with the ledger. Keep record names out of the provider payload, compare equally long recorded periods, and label projections as estimates. Preserve the plain report when a response fails validation.
+
+### #24: Free and Pro plans
+
+- **Author:** Claude
+- **Date:** 2026-12-13
+- **Status:** Approved (by Al-Baqer, 13 Dec 2026)
+- **What:** Keep the workspace and local Companion free. Put AI reports, receipt scanning and Companion voice in Pro, with a separate owner permission.
+- **Why it helps:** People keep access to their records while the owner can manage AI access and manual payments.
+- **What changes on screen:** AI entry points show Pro when required. Settings shows the current plan. An upgrade sheet accepts manual payment references, and Users shows owner controls.
+- **Preview:** none
+
+**Review by Codex:** Keep plan expiry separate from account expiry and approve payments in a transaction so retries cannot extend Pro twice. Verify rollout with plans disabled first.

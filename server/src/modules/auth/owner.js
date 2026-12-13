@@ -4,6 +4,7 @@ export const ownerColumns = {
   last_seen_at: 'DATETIME NULL',
   last_login_at: 'DATETIME NULL',
   login_count: 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
+  plan_expires_at: 'DATETIME NULL',
 };
 export async function migrateOwner(db) {
   for (const [column, definition] of Object.entries(ownerColumns)) {

@@ -37,6 +37,7 @@ export const REQUIRED_SCHEMA = {
     'permissions',
     'active',
     'payment_status',
+    'plan_expires_at',
     'access_expires_at',
     'google_sub',
     'email_verified',

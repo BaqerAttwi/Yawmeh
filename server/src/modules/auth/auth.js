@@ -68,6 +68,7 @@ const publicUser = (u) => ({
   active: accountEnabled(u),
   has_google: !!u.google_sub,
   payment_status: u.payment_status || 'unpaid',
+  plan_expires_at: accessExpiry(u.plan_expires_at),
   access_expires_at: accessExpiry(u.access_expires_at),
   email_verified: u.email_verified !== false && u.email_verified !== 0,
   permissions:
@@ -243,7 +244,7 @@ export function mysqlAuthStore(db = pool) {
     },
     async list() {
       const [rows] = await db.query(
-        'SELECT id,name,email,role,permissions,active,payment_status,access_expires_at,email_verified FROM users ORDER BY id'
+        'SELECT id,name,email,role,permissions,active,payment_status,plan_expires_at,access_expires_at,email_verified FROM users ORDER BY id'
       );
       return rows;
     },
