@@ -32,6 +32,8 @@ async function brandColors() {
   };
 }
 
+const version = appVersion();
+
 async function manifestColors() {
   const { themeColor, lightBackground } = await brandColors();
   return { theme_color: themeColor, background_color: lightBackground };
@@ -51,6 +53,7 @@ const brandMetadata = {
   async transformIndexHtml(html) {
     const { themeColor, lightBackground, darkBackground } = await brandColors();
     return html
+      .replace('__APP_VERSION__', version)
       .replace('__BRAND_THEME_COLOR__', themeColor)
       .replace('__BRAND_LIGHT_BG__', lightBackground)
       .replace('__BRAND_DARK_BG__', darkBackground);
@@ -103,7 +106,7 @@ const offlineBuild = {
 // Vite's string shorthand enables changeOrigin, which breaks that comparison.
 export default defineConfig({
   define: {
-    'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion()),
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
     'import.meta.env.VITE_APP_BUILD_DATE': JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   publicDir: 'client/public',

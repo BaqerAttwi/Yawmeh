@@ -1,5 +1,18 @@
 // Required columns for the current Daywell application.
 export const REQUIRED_SCHEMA = {
+  alert_log: [
+    'fingerprint',
+    'kind',
+    'code',
+    'route',
+    'first_seen',
+    'last_seen',
+    'count',
+    'last_emailed_at',
+    'last_logged_at',
+    'recent',
+  ],
+  alert_activity: ['bucket', 'kind', 'count', 'last_seen'],
   contact_messages: [
     'id',
     'created_at',
