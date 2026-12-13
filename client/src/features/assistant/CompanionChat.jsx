@@ -62,6 +62,8 @@ import { companionHelp } from '../../../../shared/companion-help.js';
 import { workspaceMoneyCategories } from '../../../../shared/expense-splits.js';
 import { addDays } from '../../../../shared/planner.js';
 import { ReportNarrative, reportAvatar } from '../../components/ReportNarrative.jsx';
+import { ProBadge, usePlan } from '../plans/Plans.jsx';
+import { request } from '../../lib/request.js';
 
 const avatar = { id: 'sage', color: 'var(--primary)' };
 const read = (key, fallback) => {
@@ -410,32 +412,14 @@ function CompanionSession({
   useEffect(() => {
     if (open && tools === 'learn') learnHeading.current?.focus({ preventScroll: true });
   }, [open, tools]);
-  const [useAI, setUseAI] = useState(() => read(key + ':ai', 'on') === 'on'),
-    [aiAvailable, setAIAvailable] = useState(false),
-    [aiReason, setAIReason] = useState(null),
-    [aiNotice, setAINotice] = useState('');
+  const [useAI, setUseAI] = useState(() => read(key + ':ai', 'on') === 'on');
+  const [aiNotice, setAINotice] = useState('');
+  const { capability, proRequired, openUpgrade } = usePlan();
+  const aiAvailable = capability?.available && !proRequired;
+  const aiReason = proRequired ? 'plan_required' : capability?.reason;
   const remote = useRef(),
     requestGeneration = useRef(0),
     inFlight = useRef(false);
-  useEffect(() => {
-    if (mode !== 'live') return;
-    const controller = new AbortController();
-    fetch('/api/companion/ai', { credentials: 'same-origin', signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((r) => {
-        if (!controller.signal.aborted) {
-          setAIAvailable(!!r?.available);
-          setAIReason(r?.reason || (!r ? 'unavailable' : null));
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setAIAvailable(false);
-          setAIReason('unavailable');
-        }
-      });
-    return () => controller.abort();
-  }, [mode, open]);
   const [text, setText] = useState(''),
     [start, setStart] = useState(date),
     [end, setEnd] = useState(date),
@@ -641,29 +625,18 @@ function CompanionSession({
           remote.current = controller;
           const timeout = setTimeout(() => controller.abort(), companionRequestTimeoutMs);
           try {
-            const response = await fetch('/api/companion/chat', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify({
+            const received = await request(
+              '/companion/chat',
+              'POST',
+              {
                 question,
                 language: nextLanguage,
                 avatar: reportAvatar(look),
                 start,
                 end,
-              }),
-            });
-            if (!response.ok) {
-              const failure = await response.json().catch(() => ({}));
-              throw Object.assign(
-                new Error(
-                  failure.code || (response.status === 429 ? 'rate_limited' : 'unavailable')
-                ),
-                { allowance: failure.allowance }
-              );
-            }
-            const received = await response.json();
+              },
+              { timeoutMs: companionRequestTimeoutMs, signal: controller.signal }
+            );
             if (generation !== requestGeneration.current) return;
             result = received;
             reply = result;
@@ -671,12 +644,16 @@ function CompanionSession({
               setLastLanguage(received.language);
               save(key + ':last-language', received.language);
             }
-            setAINotice('');
+            setAINotice(
+              received.reason ? companionStatusMessage(received.reason, nextLanguage) : ''
+            );
           } catch (error) {
             if (generation !== requestGeneration.current) return;
             setAINotice(
               companionStatusMessage(
-                controller.signal.aborted ? 'timeout' : error.message,
+                controller.signal.aborted
+                  ? 'timeout'
+                  : error.code || (error.status === 429 ? 'rate_limited' : 'unavailable'),
                 nextLanguage,
                 error.allowance
               )
@@ -867,20 +844,26 @@ function CompanionSession({
           ))}
         </select>
       </label>
-      <label className="companion-motion-option">
-        <input
-          type="checkbox"
-          disabled={!aiAvailable || mode !== 'live'}
-          checked={useAI && aiAvailable && mode === 'live'}
-          onChange={(e) => {
-            cancelPending();
-            setUseAI(e.target.checked);
-            save(key + ':ai', e.target.checked ? 'on' : 'off');
-            setAINotice('');
-          }}
-        />
-        {t('Gemini recommendations for reports', 'اقتراحات Gemini للتقارير')}
-      </label>
+      {proRequired ? (
+        <button type="button" className="secondary" onClick={openUpgrade}>
+          {t('Gemini recommendations for reports', 'اقتراحات Gemini للتقارير')} <ProBadge />
+        </button>
+      ) : (
+        <label className="companion-motion-option">
+          <input
+            type="checkbox"
+            disabled={!aiAvailable || mode !== 'live'}
+            checked={useAI && aiAvailable && mode === 'live'}
+            onChange={(e) => {
+              cancelPending();
+              setUseAI(e.target.checked);
+              save(key + ':ai', e.target.checked ? 'on' : 'off');
+              setAINotice('');
+            }}
+          />
+          {t('Gemini recommendations for reports', 'اقتراحات Gemini للتقارير')}
+        </label>
+      )}
       <small>
         {aiAvailable
           ? t(

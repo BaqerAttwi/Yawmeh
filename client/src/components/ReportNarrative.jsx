@@ -6,6 +6,7 @@ import {
 } from '../../../shared/companion-status.js';
 import { useCompanionLook } from '../features/assistant/CompanionLook.jsx';
 import './report-narrative.css';
+import { ProBadge, usePlan } from '../features/plans/Plans.jsx';
 
 export function reportAvatar(look) {
   return ['sage', 'nova', 'pip'].includes(look) ? look : 'sage';
@@ -156,6 +157,7 @@ export function RequestReportNarrative({
   evidence,
   onOpenRecords,
 }) {
+  const { guardAI, openUpgrade } = usePlan();
   const t = (en, ar) => (language === 'ar' ? ar : en);
   const [look] = useCompanionLook();
   const [answer, setAnswer] = useState(null);
@@ -165,7 +167,7 @@ export function RequestReportNarrative({
   useEffect(() => () => active.current?.abort(), []);
 
   async function explain() {
-    if (active.current) return;
+    if (active.current || !guardAI()) return;
     const controller = new AbortController();
     active.current = controller;
     setPending(true);
@@ -188,7 +190,7 @@ export function RequestReportNarrative({
         );
       if (!controller.signal.aborted) setAnswer(result);
     } catch (failure) {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted && failure.code !== 'plan_required')
         setError(
           failure.code
             ? companionStatusMessage(failure.code, language, failure.allowance)
@@ -217,9 +219,15 @@ export function RequestReportNarrative({
         {answer
           ? t('Explain again', 'اشرح مرّة تانية')
           : t('Explain with AI', 'اشرح بالذكاء الاصطناعي')}
+        <ProBadge />
       </button>
       {pending && <p role="status">{t('Reviewing your records…', 'عم نراجع سجلاتك…')}</p>}
       {error && <p role="alert">{error}</p>}
+      {answer?.reason === 'plan_required' && (
+        <button type="button" className="secondary" onClick={openUpgrade}>
+          {companionStatusMessage(answer.reason, language)}
+        </button>
+      )}
       {answer && (
         <div aria-live="polite">
           <ReportNarrative

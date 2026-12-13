@@ -39,6 +39,7 @@ import { WorkspaceControls } from '../features/settings/WorkspaceControls.jsx';
 
 import { WorkspaceSkeleton } from '../features/auth/WorkspaceLoading.jsx';
 import { CompanionDock } from '../features/assistant/CompanionDock.jsx';
+import { PlanProvider, UpgradeSheet } from '../features/plans/Plans.jsx';
 import { CompanionLookProvider } from '../features/assistant/CompanionLook.jsx';
 
 import { SavedItems } from '../features/money/SavedItems.jsx';
@@ -267,7 +268,9 @@ export default function App({ session }) {
   const account = `daywell-companion:${session.mode}:${session.user.id}`;
   return (
     <CompanionLookProvider key={account} account={account}>
-      <Workspace session={session} />
+      <PlanProvider user={session.user} mode={session.mode}>
+        <Workspace session={session} />
+      </PlanProvider>
     </CompanionLookProvider>
   );
 }
@@ -1847,6 +1850,7 @@ function Workspace({ session }) {
       dir={language === 'ar' ? 'rtl' : language === 'en' ? 'ltr' : undefined}
       lang={language || undefined}
     >
+      <UpgradeSheet language={language} />
       <aside
         id="workspace-sidebar"
         className="sidebar"

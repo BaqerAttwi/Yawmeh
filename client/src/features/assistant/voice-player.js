@@ -1,3 +1,5 @@
+import { signalPlanRequired } from '../../lib/request.js';
+
 // Each player owns its requests, audio elements, and temporary object URLs.
 export function speechChunks(text, limit = 2800) {
   const chunks = [];
@@ -70,6 +72,13 @@ export function createVoicePlayer({
           body: JSON.stringify({ ...options, text: chunk }),
           signal: controller.signal,
         });
+        if (response.status === 402) {
+          const error = await response.json().catch(() => ({}));
+          if (signalPlanRequired(response.status, error.code)) {
+            stop();
+            return;
+          }
+        }
         if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/'))
           throw new Error('service');
         const blob = await response.blob();

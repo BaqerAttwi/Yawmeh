@@ -8,6 +8,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { workspaceText } from '../lib/workspace-text.js';
+import { ProBadge, usePlan } from '../features/plans/Plans.jsx';
 import './phone-quick-actions.css';
 
 export function PhoneQuickActions({
@@ -25,7 +26,8 @@ export function PhoneQuickActions({
     trigger = useRef(null),
     layer = useRef(null);
   const [state, setState] = useState('closed');
-  const [scanAvailable, setScanAvailable] = useState(false);
+  const { capability, proRequired, guardAI } = usePlan();
+  const scanAvailable = capability?.available || proRequired;
   const open = state === 'open';
   const actions = [
     ...(money && canCheckScan && scanAvailable ? [['scan', 'Scan receipt', Camera]] : []),
@@ -39,19 +41,6 @@ export function PhoneQuickActions({
     ...(money ? [['more', 'More', MoreHorizontal]] : []),
   ];
   const rtl = language === 'ar';
-
-  useEffect(() => {
-    if (!canCheckScan) return;
-    const controller = new AbortController();
-    setScanAvailable(false);
-    fetch('/api/companion/ai', { credentials: 'same-origin', signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((result) => {
-        if (!controller.signal.aborted) setScanAvailable(Boolean(result?.available));
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [canCheckScan]);
 
   function close(restoreFocus) {
     setState(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'closed' : 'closing');
@@ -93,6 +82,7 @@ export function PhoneQuickActions({
 
   function choose(action) {
     close(true);
+    if (action === 'scan' && !guardAI()) return;
     onChoose(action);
   }
 
@@ -151,7 +141,9 @@ export function PhoneQuickActions({
                   </span>
                 )}
               </span>
-              <span className="phone-quick-label">{t(label)}</span>
+              <span className="phone-quick-label">
+                {t(label)} {action === 'scan' && <ProBadge />}
+              </span>
             </button>
           );
         })}

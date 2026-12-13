@@ -1,0 +1,39 @@
+.plan-badge {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  background: var(--surface-2);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.app-shell .plan-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+.plan-card :is(p, h3) {
+  margin: 0;
+}
+
+.upgrade-sheet {
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: var(--space-5);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.upgrade-sheet ul {
+  padding-inline-start: var(--space-5);
+}
+.upgrade-sheet button {
+  min-block-size: 44px;
+}

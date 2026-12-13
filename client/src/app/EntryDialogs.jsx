@@ -1,4 +1,5 @@
 import { workspaceText } from '../lib/workspace-text.js';
+import { ProBadge, usePlan } from '../features/plans/Plans.jsx';
 import { friendlyDate } from '../lib/friendly-date.js';
 import { CreationGuide } from '../features/demo/CreationGuide.jsx';
 import { GuideAvatar } from '../features/demo/GuideAvatar.jsx';
@@ -46,6 +47,7 @@ export function TransactionChoice({
   onChoose,
   onClose,
 }) {
+  const { guardAI } = usePlan();
   const t = workspaceText(language);
   const dialog = useRef(null),
     scanToggle = useRef(null),
@@ -143,11 +145,13 @@ export function TransactionChoice({
               ref={scanToggle}
               type="button"
               className="secondary"
-              onClick={(event) => switchPanel('scan', event.currentTarget)}
+              onClick={(event) => guardAI() && switchPanel('scan', event.currentTarget)}
             >
               <Camera size={20} aria-hidden="true" />
               <span>
-                <strong>{t('Scan receipt')}</strong>
+                <strong>
+                  {t('Scan receipt')} <ProBadge />
+                </strong>
               </span>
             </button>
           )}
@@ -197,6 +201,7 @@ export function EntryModal({
   recategorize,
   onIncome,
 }) {
+  const { guardAI } = usePlan();
   const [look] = useCompanionLook();
   const [showDrafts, setShowDrafts] = useState(false);
   const draftBack = useRef(null),
@@ -408,10 +413,11 @@ export function EntryModal({
             type="button"
             className="secondary"
             aria-expanded={showScan}
-            onClick={() => setShowScan((value) => !value)}
+            onClick={() => guardAI() && setShowScan((value) => !value)}
           >
             <Camera size={16} aria-hidden="true" />
             {workspaceText(language)('Scan receipt')}
+            <ProBadge />
           </button>
           {showScan && scan(language)}
         </div>
