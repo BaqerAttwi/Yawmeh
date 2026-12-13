@@ -176,7 +176,8 @@ try {
     engine === 'webkit'
       ? await webkit.launch()
       : await chromium.launch(engine ? { channel: engine } : {});
-  for (const width of [360, 390, 768, 1280]) {
+  const widths = process.env.SMOKE_WIDTHS?.split(',').map(Number) || [360, 390, 768, 1280];
+  for (const width of widths) {
     for (const language of ['en', 'ar']) {
       for (const colorScheme of ['light', 'dark']) {
         // Each profile gets fresh in-memory limits while exercising the real middleware.
@@ -717,6 +718,9 @@ try {
           if (width === 1280 && language === 'en' && colorScheme === 'light') {
             account.role = 'admin';
             try {
+              await page.route('**/api/admin/contact-messages/count', (route) =>
+                route.fulfill({ json: { count: 0 } })
+              );
               await page.route('**/api/system/status', (route) =>
                 route.fulfill({
                   json: {

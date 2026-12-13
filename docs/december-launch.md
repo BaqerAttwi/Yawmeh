@@ -96,7 +96,7 @@ The public DNS check on 30 Nov 2026 Beirut time returned `v=DMARC1; p=none;` at 
 | DKIM at `<selector>._domainkey.<sending domain>` | Use the exact TXT or CNAME target provided by the SMTP dashboard after domain verification.                       |
 | DMARC TXT at `_dmarc.yawmeh.me`                  | Existing value is `v=DMARC1; p=none;`. Verify alignment with the configured `From` domain before changing policy. |
 
-For a test registration, send verification, password reset and report emails to a mailbox you control. Use **Show original** or the equivalent header view and check SPF, DKIM and DMARC all pass and that the signed or envelope sender domain aligns with the visible From domain. Confirm the owner receives one signup notification and the member receives an approval notice. Check the owner alerts with an isolated test instance and a test mailbox. The app reports sustained 5xx responses and database reachability with an hourly throttle per alert type.
+For a test registration, send verification, password reset and report emails to a mailbox you control. Use **Show original** or the equivalent header view and check SPF, DKIM and DMARC all pass and that the signed or envelope sender domain aligns with the visible From domain. Confirm the owner receives one signup notification in approval mode and the member receives an approval notice. Set up the outside monitor and use the owner test button to confirm alert delivery. [Owner alert setup](owner-alerts.md)
 
 Privacy policy and terms are **Draft, to be reviewed**. Fill `[COMPANY NAME]` and `[CONTACT EMAIL]`, confirm third-party processing and retention terms, and review both languages before launch. The `[PRICING]` section stays hidden.
 
