@@ -5,6 +5,7 @@ import { hasAccess } from '../../../../shared/access.js';
 import { planRequiredEvent, request } from '../../lib/request.js';
 import { friendlyDate } from '../../lib/friendly-date.js';
 import './plans.css';
+import { PaymentForm } from './PaymentForm.jsx';
 
 const PlanContext = createContext({ guardAI: () => true });
 export const usePlan = () => useContext(PlanContext);
@@ -161,6 +162,7 @@ export function UpgradeSheet({ language }) {
           'ادفع بـ Whish أو OMT أو كاش وابعت مرجع الدفعة لصاحب التطبيق.'
         )}
       </p>
+      <PaymentForm language={language} />
     </dialog>
   );
 }

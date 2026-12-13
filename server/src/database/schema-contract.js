@@ -1,5 +1,18 @@
 // Required columns for the current Daywell application.
 export const REQUIRED_SCHEMA = {
+  payment_requests: [
+    'id',
+    'user_id',
+    'plan_length',
+    'method',
+    'amount_usd',
+    'reference',
+    'note',
+    'status',
+    'created_at',
+    'handled_at',
+    'handled_by',
+  ],
   contact_messages: [
     'id',
     'created_at',
