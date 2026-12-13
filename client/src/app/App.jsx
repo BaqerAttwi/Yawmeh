@@ -1166,11 +1166,12 @@ function Workspace({ session }) {
       notify(t('This browser could not save the receipt draft. You can still review it now.'));
     }
   }
-  function receiptScanner(entryLanguage) {
+  function receiptScanner(entryLanguage, onManual) {
     return (
       <LazySection component="Workspace" language={entryLanguage} fallback={null}>
         <WorkspaceReceiptScan
           language={entryLanguage}
+          onManual={onManual}
           busy={busy}
           categories={workspaceMoneyCategories(data)}
           onReview={(result) =>

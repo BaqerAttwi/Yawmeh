@@ -32,8 +32,9 @@ export function LaunchSettings({ api, language }) {
       update(
         await api('/admin/launch-settings', 'PUT', {
           signup_mode: values.signup_mode,
-          chat_daily: Number(values.chat_daily),
-          receipt_daily: Number(values.receipt_daily),
+          ai_user_daily: values.ai_user_daily === '' ? null : Number(values.ai_user_daily),
+          chat_daily: values.chat_daily === '' ? null : Number(values.chat_daily),
+          receipt_daily: values.receipt_daily === '' ? null : Number(values.receipt_daily),
           global_daily: Number(values.global_daily),
         })
       );
@@ -51,6 +52,20 @@ export function LaunchSettings({ api, language }) {
       </header>
       {settings && (
         <form className="settings-form" onSubmit={save}>
+          <label className="field">
+            <span>
+              {t('AI uses per person per day', 'استعمالات الذكاء الاصطناعي لكلّ شخص بالنهار')}
+            </span>
+            <input
+              type="number"
+              name="ai_user_daily"
+              min="0"
+              max="100"
+              step="1"
+              defaultValue={settings.ai_user_daily}
+              placeholder="5"
+            />
+          </label>
           <label className="field">
             <span>{t('New accounts', 'الحسابات الجديدة')}</span>
             <select name="signup_mode" defaultValue={settings.signup_mode}>
@@ -79,15 +94,15 @@ export function LaunchSettings({ api, language }) {
                 min="0"
                 max={max}
                 step="1"
-                defaultValue={settings[name]}
-                required
+                defaultValue={settings[name] ?? ''}
+                required={name === 'global_daily'}
               />
             </label>
           ))}
           <p>
             {t(
-              'Set a limit to 0 to pause it. Deployment-wide AI settings still apply.',
-              'حطّ الحدّ صفر لتوقّف هالميزة. إعدادات السيرفر بعدها بتطبّق.'
+              'Set a limit to 0 to pause it. Leave the chat or scan limit blank to use the server setting, if there is one.',
+              'حطّ الحدّ صفر لتوقّف هالميزة. خلّي حدّ الدردشة أو المسح فاضي ليستعمل التطبيق حدّ السيرفر، إذا في واحد.'
             )}
           </p>
           <button className="secondary" disabled={busy}>

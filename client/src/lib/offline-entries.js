@@ -68,7 +68,7 @@ export function removeOfflineEntry(record) {
 }
 
 export const retryableEntryError = (error) =>
-  !error.status || error.status === 429 || error.status >= 500;
+  error.code !== 'daily_ai_limit' && (!error.status || error.status === 429 || error.status >= 500);
 
 export async function syncOfflineEntries(account, send, onSaved, allowed = () => true) {
   for (const record of pendingEntries(account)) {

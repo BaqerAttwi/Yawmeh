@@ -56,6 +56,8 @@ async function fixture(
     env = {},
     fetchOverride,
     usageError = false,
+    usageStore,
+    permissions,
     loadError = false,
     records = data,
     db = {},
@@ -73,7 +75,7 @@ async function fixture(
         email: 'private-email@example.local',
         role: 'user',
         active: true,
-        permissions: index === 0 ? ['tasks'] : index === 1 ? ['money'] : [],
+        permissions: permissions || (index === 0 ? ['tasks'] : index === 1 ? ['money'] : []),
       },
     ])
   );
@@ -84,7 +86,7 @@ async function fixture(
       TIMEZONE: 'Asia/Beirut',
       ...env,
     },
-    usage: {
+    usage: usageStore || {
       async reserve(id, day, limits) {
         if (usageError) throw new Error('PRIVATE DATABASE FAILURE');
         reservations.push({ id, day, limits });
@@ -153,6 +155,127 @@ test('Gemini requires authentication, app permissions, explicit enablement and s
   assert.equal((await f.call()).status, 503);
   assert.equal((await (await f.call(input, { path: 'ai' })).json()).available, false);
   assert.equal(f.requests.length, 0);
+});
+
+function usageDatabase() {
+  const rows = new Map();
+  const settings = { ai_user_daily: null };
+  let queue = Promise.resolve();
+  return {
+    rows,
+    settings,
+    async query(_sql, [scope]) {
+      return [[{ used: rows.get(scope) ?? 0, ai_user_daily: settings.ai_user_daily }]];
+    },
+    async getConnection() {
+      let unlock;
+      let previous;
+      return {
+        async beginTransaction() {
+          const ready = queue;
+          queue = new Promise((resolve) => {
+            unlock = resolve;
+          });
+          await ready;
+          previous = new Map(rows);
+        },
+        async query(sql, [scope] = []) {
+          if (sql.includes('FROM launch_settings')) return [[settings]];
+          if (sql.startsWith('INSERT')) {
+            if (!rows.has(scope)) rows.set(scope, 0);
+          } else if (sql.startsWith('SELECT')) {
+            assert.match(sql, /FOR UPDATE$/);
+            return [[{ requests: rows.get(scope) }]];
+          } else {
+            const change = sql.includes('requests-1') ? -1 : 1;
+            rows.set(scope, Math.max(0, (rows.get(scope) || 0) + change));
+          }
+          return [{}];
+        },
+        async commit() {},
+        async rollback() {
+          rows.clear();
+          for (const [scope, count] of previous) rows.set(scope, count);
+        },
+        release() {
+          unlock();
+        },
+      };
+    },
+  };
+}
+
+test('the shared daily AI allowance spans chat and receipts, locks concurrent use, and resets at Beirut midnight', async () => {
+  const db = usageDatabase();
+  const usage = mysqlCompanionUsage(db, {});
+  const limits = { daily: 10, monthly: 1000 };
+  const day = '2026-12-13';
+  for (const kind of ['chat', 'receipt', 'chat', 'receipt'])
+    assert.equal(await usage.reserve(1, day, limits, kind), true);
+  const parallel = await Promise.all([
+    usage.reserve(1, day, limits, 'receipt'),
+    usage.reserve(1, day, limits, 'chat'),
+  ]);
+  assert.equal(parallel.filter((value) => value === true).length, 1);
+  assert.deepEqual(
+    parallel.find((value) => value !== true),
+    { scope: 'person', limit: 5 }
+  );
+  const before = new Date('2026-12-13T21:59:59Z');
+  const after = new Date('2026-12-13T22:00:00Z');
+  assert.deepEqual(await usage.status({ id: 1 }, 'Asia/Beirut', before), {
+    used: 5,
+    remaining: 0,
+    limit: 5,
+    resetsAt: after.toISOString(),
+  });
+  assert.equal((await usage.status({ id: 1 }, 'Asia/Beirut', after)).remaining, 5);
+  assert.equal(await usage.reserve(1, '2026-12-14', limits, 'chat'), true);
+  assert.equal(await usage.reserve(1, day, limits, 'chat', true), true);
+  assert.equal((await usage.status({ id: 1, role: 'admin' }, 'Asia/Beirut', before)).limit, null);
+  db.settings.ai_user_daily = 8;
+  assert.equal((await usage.status({ id: 1 }, 'Asia/Beirut', before)).remaining, 2);
+  assert.equal(await usage.reserve(1, day, limits, 'receipt'), true);
+  db.settings.global_daily = 7;
+  assert.deepEqual(await usage.reserve(1, day, limits, 'chat', true), {
+    scope: 'workspace',
+    limit: 7,
+  });
+});
+
+test('chat refunds provider failures and plain fallbacks, and chat and receipt share the HTTP limit', async (t) => {
+  const db = usageDatabase();
+  db.settings.ai_user_daily = 2;
+  const usage = mysqlCompanionUsage(db, {});
+  const status = () => usage.status({ id: 1 }, 'Asia/Beirut');
+  const failure = await fixture(t, { usageStore: usage, providerStatus: 429 });
+  assert.equal((await failure.call()).status, 503);
+  assert.equal((await status()).used, 0);
+  const invalid = await fixture(t, { usageStore: usage, intent: {} });
+  assert.equal((await (await invalid.call()).json()).engine, 'local');
+  assert.equal((await status()).used, 0);
+  const f = await fixture(t, { usageStore: usage, permissions: ['money', 'tasks'] });
+  for (let i = 0; i < 2; i++) assert.equal((await (await f.call()).json()).engine, 'gemini');
+  assert.deepEqual((await (await f.call(input, { path: 'ai' })).json()).usage, await status());
+  const response = await f.call({ ...input, language: 'ar' });
+  assert.equal(response.status, 200);
+  const plain = await response.json();
+  assert.equal(plain.engine, 'local');
+  assert.equal(plain.code, 'daily_ai_limit');
+  assert.match(plain.note, /خلّصت.*2.*نص الليل/);
+  const image = Buffer.from([255, 216, 255, 255, 217]).toString('base64');
+  const scan = await f.call({ image, language: 'en' }, { path: 'receipt' });
+  assert.equal(scan.status, 429);
+  const denied = await scan.json();
+  assert.deepEqual(denied.allowance, { scope: 'person', limit: 2 });
+  assert.match(denied.error, /2 AI uses for today.*midnight/);
+  for (let i = 0; i < 3; i++) {
+    const repeated = await f.call();
+    assert.equal(repeated.status, 200);
+    assert.equal((await repeated.json()).code, 'daily_ai_limit');
+  }
+  assert.equal(f.requests.length, 2);
+  assert.equal((await status()).used, 2);
 });
 
 test('AI adds advice to deterministic reports while private records stay on the server', async (t) => {

@@ -107,7 +107,10 @@ const createSmokeServer = () =>
     recoveryOptions: null,
     companionOptions: {
       env: { COMPANION_AI_ENABLED: 'true', GEMINI_API_KEY: 'test-only' },
-      usage: { reserve: async () => true },
+      usage: {
+        reserve: async () => true,
+        status: async () => ({ used: 2, limit: 5, remaining: 3, resetsAt: null }),
+      },
       fetchAI: async (_url, options) => {
         const body = JSON.parse(options.body);
         const { language, facts } = JSON.parse(body.contents[0].parts[0].text);
@@ -418,6 +421,8 @@ try {
             assert.deepEqual(out, [], 'Reports must fit inside the phone viewport');
           }
           await assertReportFits();
+          const usesLeft = language === 'ar' ? 'باقي 3 من 5 اليوم' : '3 of 5 AI uses left today';
+          await reportMain.getByText(usesLeft, { exact: true }).first().waitFor();
           const reportCard = await explainReport();
           await reportCard.locator('summary').click();
           await reportCard.locator('.report-review-chart').waitFor();
@@ -443,27 +448,24 @@ try {
           await emptyNotice.waitFor();
           assert.equal(downloads.length, 0);
           await overviewPeriod.selectOption('month');
-          const statementDownload = page.waitForEvent('download');
-          await statement.click();
-          const csv = await statementDownload;
-          assert.equal(
-            csv.suggestedFilename(),
-            'yawmeh-statement-' + current.slice(0, 7) + '-01_to_' + current + '.csv'
+          const filename = 'yawmeh-statement-' + current.slice(0, 7) + '-01_to_' + current + '.csv';
+          const statementToast = page.locator('.toast').getByText(
+            t('Statement saved · {records} · {filename}', {
+              records: t('{count} records', { count: 3 }),
+              filename,
+            }),
+            { exact: true }
           );
+          const [csv] = await Promise.all([
+            page.waitForEvent('download'),
+            statementToast.waitFor(),
+            statement.click(),
+          ]);
+          assert.equal(csv.suggestedFilename(), filename);
           const content = await readFile(await csv.path(), 'utf8');
           assert.equal(content.charCodeAt(0), 0xfeff);
           assert.ok(content.includes(t('Statement totals')));
           for (const entry of records.entries) assert.ok(content.includes(entry.title));
-          await page
-            .locator('.toast')
-            .getByText(
-              t('Statement saved · {records} · {filename}', {
-                records: t('{count} records', { count: 3 }),
-                filename: csv.suggestedFilename(),
-              }),
-              { exact: true }
-            )
-            .waitFor();
           await page.locator('.report-details summary').click();
           const detailed = page.getByLabel(t('Detailed report'));
           await detailed.selectOption('comparison');
@@ -587,6 +589,7 @@ try {
           await ready('[data-tour="profile-settings"]');
           await page.locator('.companion-launcher').click();
           await ready('.companion-chat-panel');
+          await page.locator('.companion-composer').getByText(usesLeft, { exact: true }).waitFor();
           assert.equal(
             await page.locator('.companion-guide-actions button.secondary:visible').count(),
             2
@@ -639,6 +642,28 @@ try {
             records.tasks = tasksBefore;
             records.subtasks = subtasksBefore;
           }
+          await page.route('**/api/companion/ai', (route) =>
+            route.fulfill({ json: { available: true, usage: { used: 5, limit: 5, remaining: 0 } } })
+          );
+          await navigate('overview');
+          await selectTab('Today');
+          await page.locator('[data-tour="today-add"]:visible').first().click();
+          await page.getByRole('button', { name: t('Scan receipt'), exact: true }).click();
+          const manual = page.getByRole('button', {
+            name: language === 'ar' ? 'سجّله بإيدك' : 'Add it by hand',
+          });
+          await manual.waitFor();
+          assert.equal(
+            await page
+              .getByRole('button', {
+                name: language === 'ar' ? 'اختار صورة' : 'Choose photo',
+                exact: true,
+              })
+              .isDisabled(),
+            true
+          );
+          await manual.click();
+          await ready('dialog input[name=amount]');
           console.log(`Workspace smoke passed at ${width}px in ${language} (${colorScheme})`);
         } catch (error) {
           throw new Error(

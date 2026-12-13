@@ -9,6 +9,7 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS `launch_settings` (
  `id` TINYINT UNSIGNED PRIMARY KEY,
  `signup_mode` ENUM('approval','open') NOT NULL DEFAULT 'approval',
+ `ai_user_daily` SMALLINT UNSIGNED NULL,
  `chat_daily` SMALLINT UNSIGNED NULL,
  `receipt_daily` SMALLINT UNSIGNED NULL,
  `global_daily` SMALLINT UNSIGNED NULL

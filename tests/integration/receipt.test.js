@@ -181,7 +181,7 @@ test('a thinking-related 400 retries once under the same scan and redacts bounde
           reserves++;
           return true;
         },
-        async refundReceipt() {
+        async refund() {
           refunds++;
         },
       },
@@ -258,7 +258,7 @@ test('truncated or rate-limited receipts release allowances and large responses 
         },
         release() {},
         async query(sql, [scope] = []) {
-          if (sql.startsWith('SELECT chat_daily'))
+          if (sql.startsWith('SELECT ai_user_daily'))
             return [[{ receipt_daily: 1, global_daily: 10 }]];
           if (sql.startsWith('INSERT IGNORE')) {
             if (!counts.has(scope)) counts.set(scope, 0);
@@ -345,12 +345,12 @@ test('truncated or rate-limited receipts release allowances and large responses 
     const response = await send();
     assert.equal(response.status, 503);
     assert.equal((await response.json()).code, code);
-    assert.deepEqual([...counts.values()], [0, 0, 0, 0]);
+    assert.deepEqual([...counts.values()], [0, 0, 0, 0, 0]);
   }
   const success = await send();
   assert.equal(success.status, 200);
   assert.deepEqual(await success.json(), receipt);
-  assert.deepEqual([...counts.values()], [1, 1, 1, 1]);
+  assert.deepEqual([...counts.values()], [1, 1, 1, 1, 1]);
   const limit = await send();
   assert.equal(limit.status, 429);
   assert.equal((await limit.json()).code, 'allowance_reached');

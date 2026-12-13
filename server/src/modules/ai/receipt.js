@@ -2,6 +2,7 @@ import express from 'express';
 import { z } from 'zod';
 import { requireAccess } from '../auth/auth.js';
 import { today } from '../../../../shared/domain.js';
+import { companionStatusMessage } from '../../../../shared/companion-status.js';
 import {
   maxReceiptLines,
   maxScanCategories,
@@ -36,6 +37,7 @@ const imageSchema = z
       .max(Math.ceil(maxImage / 3) * 4)
       .regex(/^[A-Za-z0-9+/]+={0,2}$/),
     categories: z.array(z.string().trim().min(1).max(80)).max(maxScanCategories).default([]),
+    language: z.enum(['en', 'ar']).default('en'),
   })
   .strict();
 const adjustment = z.number().min(0).max(999999999).nullable().optional();
@@ -158,7 +160,7 @@ export function mountReceiptScan(
       if (reason) return fail(reason, 503, 'Receipt scanning is unavailable.');
       const input = imageSchema.safeParse(req.body);
       if (!input.success) return fail('invalid_image', 400, 'Choose a valid receipt photo.');
-      const { image, categories } = input.data;
+      const { image, categories, language } = input.data;
       const categoryNames = [...moneyCategories, ...receiptScanCategories(categories)];
       const itemSchema = receiptItem(categoryNames);
       const bytes = Buffer.from(image, 'base64');
@@ -182,7 +184,16 @@ export function mountReceiptScan(
       let reserved = false;
       try {
         model = getModel();
-        const allowance = await usage.reserve(req.user.id, day, limits, 'receipt');
+        const allowance =
+          res.locals.sharedAllowance ??
+          (await usage.reserve(req.user.id, day, limits, 'receipt', req.user.role === 'admin'));
+        if (allowance?.scope === 'person')
+          return fail(
+            'daily_ai_limit',
+            429,
+            companionStatusMessage('daily_ai_limit', language, allowance),
+            allowance
+          );
         if (allowance !== true)
           return fail('allowance_reached', 429, 'The AI scan limit has been reached.', allowance);
         reserved = true;
@@ -296,7 +307,7 @@ export function mountReceiptScan(
                 : 'unavailable';
         if (reserved) {
           try {
-            await usage.refundReceipt(req.user.id, day);
+            await usage.refund?.(req.user.id, day, 'receipt');
           } catch {
             refundFailed = true;
           }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Image } from 'lucide-react';
 import { request } from '../../lib/request.js';
+import { AIUsesLeft, refreshAIUsage, useAIStatus } from './AIUsage.jsx';
 import {
   companionRequestTimeoutMs,
   companionStatusMessage,
@@ -35,14 +36,16 @@ async function jpegData(file) {
   throw new Error('photo');
 }
 
-export function ReceiptScan({ available, busy, language, categories, onReview }) {
+export function ReceiptScan({ available, usage, busy, language, categories, onReview, onManual }) {
   const ar = language === 'ar',
     t = (en, arabic) => (ar ? arabic : en);
   const camera = useRef(),
     gallery = useRef(),
     active = useRef(null);
   const [scanning, setScanning] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [denial, setDenial] = useState(null);
+  const limit = usage?.remaining === 0 ? usage : denial?.previousUsage === usage ? denial : null;
   useEffect(
     () => () => {
       active.current?.abort();
@@ -52,11 +55,12 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
   async function scan(event) {
     const file = event.currentTarget.files[0];
     event.currentTarget.value = '';
-    if (!file || active.current || !available || busy) return;
+    if (!file || active.current || !available || busy || limit) return;
     const controller = new AbortController();
     active.current = controller;
     setScanning(true);
     setError('');
+    setDenial(null);
     try {
       const image = await jpegData(file).catch(() => {
         throw new Error('photo');
@@ -65,12 +69,16 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
       const result = await request(
         '/companion/receipt',
         'POST',
-        { image, categories: receiptScanCategories(categories) },
+        { image, categories: receiptScanCategories(categories), language: ar ? 'ar' : 'en' },
         { timeoutMs: companionRequestTimeoutMs, signal: controller.signal }
       );
       if (!controller.signal.aborted) onReview(result);
     } catch (failure) {
       if (controller.signal.aborted) return;
+      if (failure.code === 'daily_ai_limit') {
+        setDenial({ limit: failure.allowance?.limit, previousUsage: usage });
+        return;
+      }
       setError(
         failure.message === 'photo' || failure.code === 'invalid_image'
           ? t('Choose a readable photo under 25 MB.', 'اختار صورة واضحة حجمها أقل من ٢٥ ميغابايت.')
@@ -104,6 +112,7 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
                       )
       );
     } finally {
+      refreshAIUsage();
       active.current = null;
       if (!controller.signal.aborted) setScanning(false);
     }
@@ -122,10 +131,11 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
               'مسح الإيصال بده اتصال بالذكاء الاصطناعي. فيك بعدك تضيف المصروف بإيدك.'
             )}
       </small>
+      {available && <AIUsesLeft usage={usage} language={language} />}
       <div className="button-row">
         <button
           type="button"
-          disabled={!available || busy || scanning}
+          disabled={!available || busy || scanning || !!limit}
           onClick={() => camera.current?.click()}
         >
           <Camera size={15} />
@@ -133,7 +143,7 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
         </button>
         <button
           type="button"
-          disabled={!available || busy || scanning}
+          disabled={!available || busy || scanning || !!limit}
           onClick={() => gallery.current?.click()}
         >
           <Image size={15} />
@@ -151,29 +161,25 @@ export function ReceiptScan({ available, busy, language, categories, onReview })
       <input type="file" accept="image/*" ref={gallery} hidden onChange={scan} />
       {scanning && <small role="status">{t('Reading receipt…', 'عم نقرا الإيصال…')}</small>}
       {error && <small role="alert">{error}</small>}
+      {limit && (
+        <>
+          <small role="status">{companionStatusMessage('daily_ai_limit', language, limit)}</small>
+          <button type="button" className="secondary" onClick={onManual}>
+            {t('Add it by hand', 'سجّله بإيدك')}
+          </button>
+        </>
+      )}
     </div>
   );
 }
 
 export function WorkspaceReceiptScan(props) {
-  const [available, setAvailable] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/companion/ai', { credentials: 'same-origin', signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((result) => {
-        if (!controller.signal.aborted) setAvailable(Boolean(result?.available));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setAvailable(false);
-      });
-    return () => controller.abort();
-  }, []);
-  if (available === null)
+  const status = useAIStatus();
+  if (!status)
     return (
       <p role="status">
         {props.language === 'ar' ? 'عم نتحقّق من اتصال المسح…' : 'Checking receipt scanning…'}
       </p>
     );
-  return <ReceiptScan {...props} available={available} />;
+  return <ReceiptScan {...props} available={status.available} usage={status.usage} />;
 }

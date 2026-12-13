@@ -21,7 +21,14 @@ export const REQUIRED_SCHEMA = {
   password_resets: ['token_hash', 'user_id', 'expires_at'],
   companion_usage: ['scope', 'requests'],
   companion_report_feedback: ['report_id', 'user_id', 'vote'],
-  launch_settings: ['id', 'signup_mode', 'chat_daily', 'receipt_daily', 'global_daily'],
+  launch_settings: [
+    'id',
+    'signup_mode',
+    'ai_user_daily',
+    'chat_daily',
+    'receipt_daily',
+    'global_daily',
+  ],
   settings: ['id', 'name', 'email'],
   users: [
     'id',

@@ -5,6 +5,7 @@ import {
   companionStatusMessage,
 } from '../../../shared/companion-status.js';
 import { useCompanionLook } from '../features/assistant/CompanionLook.jsx';
+import { AIUsesLeft, refreshAIUsage, useAIStatus } from '../features/assistant/AIUsage.jsx';
 import './report-narrative.css';
 
 export function reportAvatar(look) {
@@ -94,6 +95,7 @@ export function ReportNarrative({ answer, language, account, evidence, onOpenRec
     >
       <h3 dir="auto">{answer.headline}</h3>
       <p dir="auto">{answer.story}</p>
+      {answer.note && <p role="status">{answer.note}</p>}
       {Boolean(answer.insights?.length) && (
         <div className="ai-report-insights">
           {answer.insights.map((insight) => (
@@ -158,6 +160,7 @@ export function RequestReportNarrative({
 }) {
   const t = (en, ar) => (language === 'ar' ? ar : en);
   const [look] = useCompanionLook();
+  const ai = useAIStatus();
   const [answer, setAnswer] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -195,6 +198,7 @@ export function RequestReportNarrative({
             : failure.message
         );
     } finally {
+      refreshAIUsage();
       if (!controller.signal.aborted) {
         active.current = null;
         setPending(false);
@@ -218,6 +222,7 @@ export function RequestReportNarrative({
           ? t('Explain again', 'اشرح مرّة تانية')
           : t('Explain with AI', 'اشرح بالذكاء الاصطناعي')}
       </button>
+      {ai?.available && <AIUsesLeft usage={ai.usage} language={language} />}
       {pending && <p role="status">{t('Reviewing your records…', 'عم نراجع سجلاتك…')}</p>}
       {error && <p role="alert">{error}</p>}
       {answer && (

@@ -6,6 +6,46 @@ import { createApp } from '../../server/src/app.js';
 import { tokenHash } from '../../server/src/modules/auth/passwords.js';
 import { today } from '../../shared/domain.js';
 import { memoryDatabase } from '../helpers/memory-db.js';
+import {
+  pendingEntries,
+  storeOfflineEntry,
+  syncOfflineEntries,
+} from '../../client/src/lib/offline-entries.js';
+
+test('a daily AI denial leaves the offline record saved and stops automatic retries', async (t) => {
+  const storage = new Map();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      setItem: (key, value) => storage.set(key, value),
+      getItem: (key) => storage.get(key),
+      key: (index) => [...storage.keys()][index],
+      get length() {
+        return storage.size;
+      },
+    },
+  });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.localStorage;
+  });
+  const record = {
+    kind: 'entries',
+    createdAt: 1,
+    value: { title: 'Saved receipt', offline_sync: { account: '1', id: randomUUID() } },
+  };
+  storeOfflineEntry(record);
+  let attempts = 0;
+  const send = () => {
+    attempts++;
+    throw Object.assign(new Error('Daily limit reached.'), { status: 429, code: 'daily_ai_limit' });
+  };
+  await syncOfflineEntries(1, send, () => assert.fail('Denied entry should stay pending'));
+  await syncOfflineEntries(1, send, () => assert.fail('Denied entry should stay pending'));
+  assert.equal(attempts, 1);
+  assert.deepEqual(pendingEntries(1), [{ ...record, error: 'Daily limit reached.' }]);
+});
 
 test('offline transaction retries are idempotent and tied to the intended account', async (t) => {
   const users = ['a', 'b'].map((letter, index) => ({

@@ -4,6 +4,14 @@ export const companionRequestTimeoutMs = 45000;
 // Stable public reasons; provider response bodies and credentials stay server-side.
 export function companionStatusMessage(code, language = 'en', allowance) {
   const ar = language === 'ar';
+  if (code === 'daily_ai_limit') {
+    const count = allowance?.limit ?? 5;
+    if (count === 0)
+      return ar ? 'استعمالات الذكاء الاصطناعي موقوفة هلّق.' : 'Daily AI uses are paused right now.';
+    return ar
+      ? `خلّصت الـ${count} استعمالات تبع الذكاء الاصطناعي لليوم. بيرجعوا نص الليل.`
+      : `You've used your ${count} AI uses for today. They come back at midnight.`;
+  }
   if (code === 'allowance_reached' && Number.isInteger(allowance?.limit)) {
     const count = new Intl.NumberFormat(ar ? 'ar-LB' : 'en').format(allowance.limit);
     const limits = {

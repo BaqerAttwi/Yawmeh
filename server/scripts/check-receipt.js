@@ -50,7 +50,7 @@ export async function checkReceipt({ env = process.env, fetchAI = fetch } = {}) 
         providerStatus = response.status;
         return response;
       },
-      usage: { reserve: async () => true, refundReceipt: async () => {} },
+      usage: { reserve: async () => true, refund: async () => {} },
       limiter: (_req, _res, next) => next(),
       limits: companionAILimits(env),
       getModel: () => model,

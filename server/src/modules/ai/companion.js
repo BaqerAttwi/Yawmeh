@@ -13,7 +13,11 @@ import { companionStatusMessage } from '../../../../shared/companion-status.js';
 import { mountReceiptScan } from './receipt.js';
 
 import { collectReportFacts } from './report-facts.js';
-import { defaultReportModel, generateReportNarrative } from './report-narrative.js';
+import {
+  defaultReportModel,
+  generateReportNarrative,
+  plainReportNarrative,
+} from './report-narrative.js';
 
 export function companionAIReason(env) {
   if (env.COMPANION_AI_ENABLED !== 'true') return 'disabled';
@@ -65,7 +69,7 @@ export function mountCompanionAI(
   {
     env = process.env,
     fetchAI = fetch,
-    usage = mysqlCompanionUsage(db),
+    usage = mysqlCompanionUsage(db, env),
     loadData = (user) => snapshot(user, db),
   } = {}
 ) {
@@ -73,16 +77,23 @@ export function mountCompanionAI(
     hasAccess(req.user, 'money') || hasAccess(req.user, 'tasks')
       ? next()
       : res.status(403).json({ error: 'Companion access is required.' });
-  app.get('/api/companion/ai', permitted, (req, res) => {
+  app.get('/api/companion/ai', permitted, async (req, res) => {
+    const currentUsage = await usage.status?.(req.user, env.TIMEZONE || 'Asia/Beirut');
     try {
       res.json({
         available: companionAIAvailable(env),
         reason: companionAIReason(env),
         model: companionAIModel(env),
         limits: limits(env),
+        usage: currentUsage ?? null,
       });
     } catch {
-      res.json({ available: false, reason: 'model_unavailable', limits: limits(env) });
+      res.json({
+        available: false,
+        reason: 'model_unavailable',
+        limits: limits(env),
+        usage: currentUsage ?? null,
+      });
     }
   });
   const feedbackLimiter = rateLimit({
@@ -115,6 +126,17 @@ export function mountCompanionAI(
     message: {
       code: 'rate_limited',
       error: 'Please wait a minute. Local responses are still available.',
+    },
+    async handler(req, res, next, options) {
+      // Keep the AI burst limit while allowing a plain response after the daily quota is exhausted.
+      const status = await usage
+        .status?.(req.user, env.TIMEZONE || 'Asia/Beirut')
+        .catch(() => null);
+      if (status?.remaining === 0) {
+        res.locals.sharedAllowance = { scope: 'person', limit: status.limit };
+        return next();
+      }
+      res.status(options.statusCode).json(options.message);
     },
   });
   mountReceiptScan(app, {
@@ -173,17 +195,32 @@ export function mountCompanionAI(
     res.on('close', cancel);
     let phase = 'request',
       providerStatus,
-      model;
+      model,
+      reserved = false,
+      deliveredAI = false;
+    async function refund() {
+      if (!reserved || deliveredAI) return;
+      reserved = false;
+      try {
+        await usage.refund?.(req.user.id, current, 'chat');
+      } catch {
+        console.warn('[companion-ai] chat refund failed');
+      }
+    }
     try {
       model = companionAIModel(env);
       phase = 'allowance';
-      const allowance = await usage.reserve(req.user.id, current, limits(env), 'chat');
-      if (allowance !== true)
+      const allowance =
+        res.locals.sharedAllowance ??
+        (await usage.reserve(req.user.id, current, limits(env), 'chat', req.user.role === 'admin'));
+      const dailyLimitReached = allowance?.scope === 'person';
+      if (allowance !== true && !dailyLimitReached)
         return res.status(429).json({
           code: 'allowance_reached',
           allowance: allowance || undefined,
           error: companionStatusMessage('allowance_reached', input.language, allowance),
         });
+      reserved = allowance === true;
       if (res.destroyed) return;
       if (controller.signal.aborted) throw new Error('timeout');
       phase = 'records';
@@ -207,42 +244,54 @@ export function mountCompanionAI(
         input.reportCurrency
       );
       phase = 'provider';
-      const narrative = await generateReportNarrative({
-        input,
-        report,
-        facts,
-        records,
-        model,
-        key: env.GEMINI_API_KEY,
-        signal: controller.signal,
-        fetchAI,
-        onResponse: (actualModel, status) => {
-          model = actualModel;
-          providerStatus = status;
-        },
-        onFallback: () => {
-          console.warn(
-            '[companion-ai]',
-            JSON.stringify({
-              code: 'invalid_response',
-              phase: 'response',
-              providerStatus,
-              model,
-              elapsedMs: Date.now() - started,
-              timeoutMs,
-            })
-          );
-        },
-      });
-      if (!res.destroyed) {
-        const reportId = randomUUID();
+      const narrative = dailyLimitReached
+        ? { ...plainReportNarrative(input, report, facts, records), engine: 'local' }
+        : await generateReportNarrative({
+            input,
+            report,
+            facts,
+            records,
+            model,
+            key: env.GEMINI_API_KEY,
+            signal: controller.signal,
+            fetchAI,
+            onResponse: (actualModel, status) => {
+              model = actualModel;
+              providerStatus = status;
+            },
+            onFallback: () => {
+              console.warn(
+                '[companion-ai]',
+                JSON.stringify({
+                  code: 'invalid_response',
+                  phase: 'response',
+                  providerStatus,
+                  model,
+                  elapsedMs: Date.now() - started,
+                  timeoutMs,
+                })
+              );
+            },
+          });
+      if (narrative.engine !== 'gemini') await refund();
+      if (!res.destroyed && !controller.signal.aborted) {
+        const reportId = dailyLimitReached ? null : randomUUID();
         res.json({
           ...reply,
           ...narrative,
-          reportId,
-          feedbackToken: feedbackSignature(env.GEMINI_API_KEY, req.user.id, reportId).toString(
-            'hex'
-          ),
+          ...(reportId
+            ? {
+                reportId,
+                feedbackToken: feedbackSignature(
+                  env.GEMINI_API_KEY,
+                  req.user.id,
+                  reportId
+                ).toString('hex'),
+              }
+            : {
+                code: 'daily_ai_limit',
+                note: companionStatusMessage('daily_ai_limit', input.language, allowance),
+              }),
           summary: narrative.story,
           recommendation: narrative.move || narrative.story,
           steps: narrative.insights.map(({ title, text, factIds }) => ({
@@ -251,8 +300,10 @@ export function mountCompanionAI(
             evidenceId: factIds[0],
           })),
         });
+        deliveredAI = narrative.engine === 'gemini';
       }
     } catch (error) {
+      await refund();
       const code = controller.signal.aborted
         ? 'timeout'
         : phase === 'allowance'
@@ -286,6 +337,7 @@ export function mountCompanionAI(
       clearTimeout(timer);
       req.off('aborted', cancel);
       res.off('close', cancel);
+      await refund();
     }
   });
 }

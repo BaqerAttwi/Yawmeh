@@ -133,7 +133,7 @@ export function TransactionChoice({
           {panel === 'drafts' ? (
             <ReceiptDraftList {...draftOptions} language={language} />
           ) : (
-            scan(language)
+            scan(language, () => onChoose('expense', {}, language))
           )}
         </div>
       ) : (
@@ -413,7 +413,7 @@ export function EntryModal({
             <Camera size={16} aria-hidden="true" />
             {workspaceText(language)('Scan receipt')}
           </button>
-          {showScan && scan(language)}
+          {showScan && scan(language, () => setShowScan(false))}
         </div>
       )}
       <form

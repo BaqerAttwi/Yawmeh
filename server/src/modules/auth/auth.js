@@ -18,11 +18,11 @@ import { mountGoogle, googleConfigured } from './google.js';
 import { emailLimiter } from './email-limit.js';
 import { notifySignupOwner, sendApproval } from '../reminders/launch-mail.js';
 import {
+  aiUserDailyLimit,
   readLaunchSettings,
   writeLaunchSettings,
   launchSettingsSchema,
 } from '../system/launch-settings.js';
-import { companionAILimits } from '../ai/companion.js';
 import { launchAIStatus } from '../ai/companion-usage.js';
 
 const email = z
@@ -90,11 +90,9 @@ export function mysqlAuthStore(db = pool) {
   return {
     launchSettings: async () => {
       const settings = await readLaunchSettings(db);
-      const { daily } = companionAILimits(process.env);
       return {
         ...settings,
-        chat_daily: settings.chat_daily ?? daily,
-        receipt_daily: settings.receipt_daily ?? daily,
+        ai_user_daily: settings.ai_user_daily ?? aiUserDailyLimit(process.env),
         global_daily: settings.global_daily ?? 100,
       };
     },

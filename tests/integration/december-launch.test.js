@@ -208,7 +208,18 @@ test('owner settings and verified-member approval are restricted to the owner wi
     settings,
     ai: { total: 5, chat: 3, receipt: 2 },
   });
-  const open = { signup_mode: 'open', chat_daily: 1, receipt_daily: 2, global_daily: 3 };
+  const open = {
+    signup_mode: 'open',
+    ai_user_daily: 7,
+    chat_daily: 1,
+    receipt_daily: 2,
+    global_daily: 3,
+  };
+  assert.equal(
+    (await call('/launch-settings', 'PUT', { ...open, ai_user_daily: 101 })).status,
+    400
+  );
+  assert.equal((await call('/launch-settings', 'PUT', open, memberToken)).status, 403);
   assert.equal((await call('/launch-settings', 'PUT', { ...open, chat_daily: -1 })).status, 400);
   assert.deepEqual((await (await call('/launch-settings', 'PUT', open)).json()).settings, open);
   const grant = { permissions: ['money'], active: true };

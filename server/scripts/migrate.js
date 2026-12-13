@@ -113,6 +113,7 @@ export async function migrate() {
     `CREATE TABLE IF NOT EXISTS goal_moves (id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NOT NULL,goal_id INT NOT NULL,kind ENUM('fund','release') NOT NULL,amount DECIMAL(12,2) NOT NULL,note VARCHAR(500) NOT NULL DEFAULT '',date DATE NOT NULL,INDEX(user_id),INDEX(goal_id),FOREIGN KEY(goal_id) REFERENCES goals(id))`
   );
   for (const [table, column, definition] of [
+    ['launch_settings', 'ai_user_daily', 'SMALLINT UNSIGNED NULL'],
     ['entries', 'rate_snapshot', 'JSON NULL'],
     ['users', 'custom_currencies', 'JSON NULL'],
     ['users', 'home_currency', "VARCHAR(40) NOT NULL DEFAULT 'USD'"],

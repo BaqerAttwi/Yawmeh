@@ -56,6 +56,7 @@ import {
 } from '../demo/workspace-guides.js';
 import { CompanionVoice } from './CompanionVoice.jsx';
 import { ReceiptScan } from './ReceiptScan.jsx';
+import { AIUsesLeft, refreshAIUsage, useAIStatus } from './AIUsage.jsx';
 import { receiptReview } from './receipt-review.js';
 import { RecordStatus } from './RecordStatus.jsx';
 import { companionHelp } from '../../../../shared/companion-help.js';
@@ -411,31 +412,13 @@ function CompanionSession({
     if (open && tools === 'learn') learnHeading.current?.focus({ preventScroll: true });
   }, [open, tools]);
   const [useAI, setUseAI] = useState(() => read(key + ':ai', 'on') === 'on'),
-    [aiAvailable, setAIAvailable] = useState(false),
-    [aiReason, setAIReason] = useState(null),
     [aiNotice, setAINotice] = useState('');
+  const ai = useAIStatus(mode === 'live' && open);
+  const aiAvailable = !!ai?.available,
+    aiReason = ai?.reason;
   const remote = useRef(),
     requestGeneration = useRef(0),
     inFlight = useRef(false);
-  useEffect(() => {
-    if (mode !== 'live') return;
-    const controller = new AbortController();
-    fetch('/api/companion/ai', { credentials: 'same-origin', signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((r) => {
-        if (!controller.signal.aborted) {
-          setAIAvailable(!!r?.available);
-          setAIReason(r?.reason || (!r ? 'unavailable' : null));
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setAIAvailable(false);
-          setAIReason('unavailable');
-        }
-      });
-    return () => controller.abort();
-  }, [mode, open]);
   const [text, setText] = useState(''),
     [start, setStart] = useState(date),
     [end, setEnd] = useState(date),
@@ -682,6 +665,7 @@ function CompanionSession({
               )
             );
           } finally {
+            refreshAIUsage();
             clearTimeout(timeout);
             if (remote.current === controller) remote.current = null;
           }
@@ -1131,10 +1115,12 @@ function CompanionSession({
       {tools === 'add' && mode === 'live' && hasAccess(user, 'money') && (
         <ReceiptScan
           available={aiAvailable}
+          usage={ai?.usage}
           busy={thinking}
           language={language}
           categories={workspaceMoneyCategories(data)}
           onReview={reviewReceipt}
+          onManual={() => startDraft('expense')}
         />
       )}
       {tools === 'dates' && (
@@ -1394,6 +1380,7 @@ function CompanionSession({
             </>
           )}
           <div className="companion-composer" hidden={tools === 'guides'}>
+            {!tools && useAI && aiAvailable && <AIUsesLeft usage={ai.usage} language={language} />}
             <CompanionVoice
               compact={compact}
               settingsHost={compact ? voiceSettingsHost : null}
