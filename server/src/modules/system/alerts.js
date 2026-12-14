@@ -189,7 +189,8 @@ export function createAlerts({
             }
           : message,
         env,
-        kind ? 'critical' : 'normal'
+        kind ? 'critical' : 'normal',
+        { allowDatabaseFallback: eligibleWithoutDB.has(kind) }
       );
       if (!sent) return { status: 'smtp_rejected' };
       return { status: budget === 'overflow' ? 'limited' : 'sent' };

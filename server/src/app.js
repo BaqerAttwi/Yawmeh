@@ -38,6 +38,8 @@ import { mountPublicContact, mountContactInbox } from './modules/system/contact.
 import { mountClientErrors } from './modules/system/client-errors.js';
 import { createAlerts, databaseCodes, requestAlertRoute } from './modules/system/alerts.js';
 
+import { mailStatus } from './modules/reminders/mail-usage.js';
+
 export function createApp({
   db = pool,
   authStore = mysqlAuthStore(db),
@@ -118,9 +120,21 @@ export function createApp({
       : parseJSON(req, res, next)
   );
   app.get(['/health', '/api/health'], health.respond);
+  app.get('/health/mail', async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const ok = (await mailStatus(db).catch(() => ({ ok: false }))).ok;
+    res.status(ok ? 200 : 503).json({ ok });
+  });
   app.use('/api/auth', auth.router);
   app.use('/api', auth.authenticate);
   app.use('/api/admin', auth.admin);
+  app.get('/api/admin/alerts/mail', async (_req, res) => {
+    const mail = await mailStatus(db);
+    const [[row]] = await db.query(
+      `SELECT COUNT(*) AS pending FROM users WHERE email_verified=0 AND (verification_pending=1 OR verification_sent_at IS NULL)`
+    );
+    res.json({ ...mail, pending: Number(row.pending) });
+  });
   app.get('/api/admin/alerts', async (_req, res) =>
     res.json({ problems: await alerts.problems() })
   );

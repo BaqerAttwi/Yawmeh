@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { OWNER_EMAIL } from '../../../../shared/account-access.js';
-import { sendQuotaMail } from './mail-usage.js';
+import { isProviderQuota, sendQuotaMail } from './mail-usage.js';
 
 const escape = (value) =>
   String(value).replace(
@@ -16,7 +16,14 @@ export function bilingualMail({ subject, en, ar, link, origin = process.env.APP_
   };
 }
 
-export async function deliverLaunchMail(to, message, env = process.env, priority = 'normal') {
+let cachedQuotaDay;
+export async function deliverLaunchMail(
+  to,
+  message,
+  env = process.env,
+  priority = 'normal',
+  { allowDatabaseFallback = false } = {}
+) {
   if (!env.SMTP_HOST || !env.SMTP_FROM || !to) return false;
   const secure = env.SMTP_SECURE === 'true';
   const transport = nodemailer.createTransport({
@@ -28,11 +35,26 @@ export async function deliverLaunchMail(to, message, env = process.env, priority
     connectionTimeout: 5000,
     socketTimeout: 8000,
   });
-  const result = await sendQuotaMail(
-    () => transport.sendMail({ from: env.SMTP_FROM, to, ...message }),
-    { env, priority }
-  );
-  return result.status === 'sent';
+  const day = new Date().toISOString().slice(0, 10);
+  let attempted = false;
+  const send = () => {
+    attempted = true;
+    return transport.sendMail({ from: env.SMTP_FROM, to, ...message });
+  };
+  try {
+    const result = await sendQuotaMail(send, { env, priority });
+    if (result.status === 'quota_full') cachedQuotaDay = day;
+    return result.status === 'sent';
+  } catch (error) {
+    // Outage alerts have a separate file-backed throttle when MySQL is unreachable.
+    if (!allowDatabaseFallback || attempted || cachedQuotaDay === day) throw error;
+    try {
+      return Boolean((await send()).accepted?.length);
+    } catch (sendError) {
+      if (isProviderQuota(sendError)) cachedQuotaDay = day;
+      throw sendError;
+    }
+  }
 }
 
 export async function notifySignupOwner(name, ownerEmail) {

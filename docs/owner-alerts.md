@@ -46,3 +46,4 @@ journalctl -u daywell-backup -n 100 --no-pager
 ```
 
 Set `MAIL_DAILY_LIMIT` to the provider's daily quota, for example 100 for Resend Free or 300 for Brevo Free. An empty value leaves the app-side cap disabled. Normal email pauses at 80% to reserve room for verification and other critical email. The counter resets at midnight UTC.
+Add a separate UptimeRobot monitor for /health/mail. It reports an unhealthy status when the quota is reached or after five consecutive failed SMTP sends.

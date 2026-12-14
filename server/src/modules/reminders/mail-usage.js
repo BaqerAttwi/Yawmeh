@@ -13,9 +13,12 @@ export function mailDailyLimit(env = process.env) {
 
 export async function mailStatus(db = pool, env = process.env) {
   const [[row]] = await db.query(
-    'SELECT sent, failed, quota_full_until, last_error_code, last_error_at, consecutive_failures, quota_full_until>UTC_TIMESTAMP() AS quota_full FROM mail_usage WHERE day=UTC_DATE()'
+    'SELECT IF(day=UTC_DATE(),sent,0) AS sent, consecutive_failures, quota_full_until>UTC_TIMESTAMP() AS quota_full FROM mail_usage ORDER BY day DESC LIMIT 1'
   );
   const limit = mailDailyLimit(env);
+  const [[lastError]] = await db.query(
+    'SELECT last_error_code,last_error_at FROM mail_usage WHERE last_error_at IS NOT NULL ORDER BY day DESC LIMIT 1'
+  );
   const sent = Number(row?.sent ?? 0);
   const next = new Date();
   next.setUTCHours(24, 0, 0, 0);
@@ -26,9 +29,19 @@ export async function mailStatus(db = pool, env = process.env) {
     busy,
     ok: !busy && Number(row?.consecutive_failures ?? 0) < 5,
     resetsAt: next.toISOString(),
-    lastErrorCode: row?.last_error_code ?? null,
-    lastErrorAt: row?.last_error_at ? row.last_error_at.replace(' ', 'T') + 'Z' : null,
+    lastErrorCode: lastError?.last_error_code ?? null,
+    lastErrorAt: lastError?.last_error_at ? lastError.last_error_at.replace(' ', 'T') + 'Z' : null,
   };
+}
+
+export function isProviderQuota(error) {
+  const code = Number(error?.responseCode);
+  return (
+    code === 429 ||
+    (code >= 400 &&
+      code < 600 &&
+      /quota|rate[ _-]?limit/i.test(String(error?.response ?? error?.message ?? '')))
+  );
 }
 
 export async function sendQuotaMail(
@@ -42,7 +55,14 @@ export async function sendQuotaMail(
     if (!lock.acquired) return { status: 'unavailable' };
     locked = true;
     const [[clock]] = await cx.query('SELECT UTC_DATE() AS day');
-    await cx.query('INSERT IGNORE INTO mail_usage(day) VALUES(?)', [clock.day]);
+    const [[previous]] = await cx.query(
+      'SELECT consecutive_failures FROM mail_usage WHERE day<? ORDER BY day DESC LIMIT 1',
+      [clock.day]
+    );
+    await cx.query('INSERT IGNORE INTO mail_usage(day,consecutive_failures) VALUES(?,?)', [
+      clock.day,
+      previous?.consecutive_failures ?? 0,
+    ]);
     const [[row]] = await cx.query(
       'SELECT sent, normal_logged, quota_full_until>UTC_TIMESTAMP() AS quota_full FROM mail_usage WHERE day=?',
       [clock.day]
@@ -61,12 +81,7 @@ export async function sendQuotaMail(
       result = await send();
       if (!result?.accepted?.length) throw new Error('Mail not accepted');
     } catch (error) {
-      const code = Number(error?.responseCode);
-      const quota =
-        code === 429 ||
-        (code >= 400 &&
-          code < 600 &&
-          /quota|rate[ _-]?limit/i.test(String(error?.response ?? error?.message ?? '')));
+      const quota = isProviderQuota(error);
       await cx.query(
         'UPDATE mail_usage SET failed=failed+1, consecutive_failures=consecutive_failures+1, last_error_code=?, last_error_at=UTC_TIMESTAMP(), quota_full_until=IF(?,UTC_DATE()+INTERVAL 1 DAY,quota_full_until) WHERE day=?',
         [

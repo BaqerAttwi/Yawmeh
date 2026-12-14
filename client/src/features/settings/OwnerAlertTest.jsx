@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const arabic = {
   smtp_missing: 'إعدادات SMTP مش مضافة بعد.',
@@ -15,6 +15,28 @@ export function OwnerAlertTest({ api, language }) {
   const ar = language === 'ar';
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState(null);
+  const [mail, setMail] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api('/admin/alerts/mail')
+      .then((value) => {
+        if (active) setMail(value);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [api]);
+  const time = new Intl.DateTimeFormat(ar ? 'ar-LB' : 'en', {
+    timeZone: 'Asia/Beirut',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  const errorLabels = {
+    quota_full: ar ? 'وصلنا لحدّ الإيميلات' : 'quota full',
+    smtp_login_refused: ar ? 'رفض تسجيل الدخول' : 'SMTP login refused',
+    delivery_failed: ar ? 'تعذّر الإرسال' : 'delivery failed',
+  };
   async function send() {
     setBusy(true);
     setStatus(null);
@@ -38,6 +60,27 @@ export function OwnerAlertTest({ api, language }) {
         <h3>{ar ? 'تنبيهات صاحب الحساب' : 'Owner alerts'}</h3>
       </header>
       <div className="settings-form">
+        {mail && (
+          <>
+            <p>
+              {ar ? 'إيميلات اليوم' : 'Emails today'} {mail.sent}
+              {mail.limit !== null && (ar ? ` من ${mail.limit}` : ` of ${mail.limit}`)}
+              {ar
+                ? ` (بيتجدّد الحدّ الساعة ${time.format(new Date(mail.resetsAt))} بتوقيت بيروت)`
+                : ` (resets ${time.format(new Date(mail.resetsAt))} Beirut)`}
+            </p>
+            {mail.lastErrorAt && (
+              <p>
+                {ar ? 'آخر مشكلة بالإيميل' : 'Last email problem'} ·{' '}
+                {errorLabels[mail.lastErrorCode]} · {time.format(new Date(mail.lastErrorAt))}
+              </p>
+            )}
+            <p>
+              {ar ? 'حسابات ناطرة إيميل التأكيد' : 'Accounts waiting for a verification email'} ·{' '}
+              {mail.pending}
+            </p>
+          </>
+        )}
         <button type="button" className="secondary" disabled={busy} onClick={send}>
           {busy ? (ar ? 'عم نبعته…' : 'Sending…') : ar ? 'ابعث تنبيه تجربة' : 'Send test alert'}
         </button>
