@@ -19,6 +19,19 @@ export function memoryDatabase(records, users, queries = []) {
   let tail = Promise.resolve();
   async function query(sql, args = []) {
     queries.push({ sql, args });
+    if (sql.includes('FROM mail_usage')) return [[]];
+    if (sql.startsWith('SELECT COUNT(*) AS pending FROM users WHERE email_verified=0')) {
+      return [
+        [
+          {
+            pending: users.filter(
+              (user) =>
+                !user.email_verified && (user.verification_pending || !user.verification_sent_at)
+            ).length,
+          },
+        ],
+      ];
+    }
     if (sql.startsWith('INSERT INTO companion_report_feedback ')) {
       const [reportId, userId, vote] = args;
       records.reportFeedback ??= new Map();
