@@ -25,6 +25,11 @@ import {
 } from '../system/launch-settings.js';
 import { launchAIStatus } from '../ai/companion-usage.js';
 import { turnstileConfigured } from './turnstile.js';
+
+const expiredVerification = `((verification_sent_at IS NOT NULL AND verification_sent_at<=UTC_TIMESTAMP()-INTERVAL 48 HOUR)
+  OR (verification_sent_at IS NULL AND created_at<=CURRENT_TIMESTAMP-INTERVAL 7 DAY))`;
+const dueVerificationReminder = `verification_pending=0 AND verification_reminded_at IS NULL
+  AND verification_sent_at<=UTC_TIMESTAMP()-INTERVAL 24 HOUR AND verification_sent_at>UTC_TIMESTAMP()-INTERVAL 48 HOUR`;
 import { createGuardedSignup, signupError } from './signup-guard.js';
 import { recordSignupActivity, signupOverview } from './signup-activity.js';
 
@@ -164,12 +169,8 @@ export function mysqlAuthStore(db = pool) {
       );
     },
     async listUnverified(forRemoval, after) {
-      const age = forRemoval ? '48 HOUR' : '24 HOUR';
-      const window = forRemoval
-        ? ''
-        : ' AND verification_reminded_at IS NULL AND created_at>CURRENT_TIMESTAMP-INTERVAL 48 HOUR';
       const [rows] = await db.query(
-        `SELECT id,email FROM users WHERE id>? AND role='user' AND email_verified=0 AND created_at<=CURRENT_TIMESTAMP-INTERVAL ${age}${window} ORDER BY id LIMIT 200`,
+        `SELECT id,email FROM users WHERE id>? AND role='user' AND email_verified=0 AND ${forRemoval ? expiredVerification : dueVerificationReminder} ORDER BY id LIMIT 200`,
         [after]
       );
       return rows;
@@ -179,7 +180,7 @@ export function mysqlAuthStore(db = pool) {
       try {
         await cx.beginTransaction();
         const [[user]] = await cx.query(
-          "SELECT name,email FROM users WHERE id=? AND role='user' AND email_verified=0 AND verification_reminded_at IS NULL AND created_at<=CURRENT_TIMESTAMP-INTERVAL 24 HOUR AND created_at>CURRENT_TIMESTAMP-INTERVAL 48 HOUR FOR UPDATE",
+          `SELECT name,email FROM users WHERE id=? AND role='user' AND email_verified=0 AND ${dueVerificationReminder} FOR UPDATE`,
           [id]
         );
         if (user) {
@@ -361,9 +362,7 @@ export function mysqlAuthStore(db = pool) {
         await cx.beginTransaction();
         const [[member]] = await cx.query(
           'SELECT id,email,role,password_hash,google_sub FROM users WHERE id=?' +
-            (expiredUnverified
-              ? ' AND email_verified=0 AND created_at<=CURRENT_TIMESTAMP-INTERVAL 48 HOUR'
-              : '') +
+            (expiredUnverified ? ` AND email_verified=0 AND ${expiredVerification}` : '') +
             ' FOR UPDATE',
           [id]
         );

@@ -9,7 +9,7 @@ See [Release Yawmeh](../deploy/RELEASING.md) for the staged build, health check,
 3. With Launch settings still on **Needs approval**, verify email delivery, signup challenge completion, and both signup methods with test accounts. Choose **Open** in Launch settings or **Resume automatic sign-ups** in the owner dashboard when ready.
 4. The owner’s **Pause new sign-ups** button restores manual approval for future registrations. The hourly alerts never change the mode. Removing the Turnstile keys skips that challenge, while production with no `SIGNUP_GUARD_SECRET` refuses new registrations and keeps existing sign-in available.
 
-Email sign-ups and Google sign-ups with third-party mailbox addresses need a verification link. For Gmail and verified Google Workspace addresses, Yawmeh uses Google’s verification. Unverified accounts receive a fresh link after 24 hours when SMTP is configured and are eligible for deletion after 48 hours. [Google email ownership guidance](https://developers.google.com/identity/sign-in/web/backend-auth)
+Email sign-ups and Google sign-ups with third-party mailbox addresses need a verification link. For Gmail and verified Google Workspace addresses, Yawmeh uses Google’s verification. Unverified accounts receive a reminder 24 hours after we send a verification email and are eligible for deletion 48 hours after that original send. If no verification email was sent successfully, delivery is retried for up to seven days before cleanup. [Google email ownership guidance](https://developers.google.com/identity/sign-in/web/backend-auth)
 
 Feature freeze starts after this release. Keep subsequent changes to launch fixes.
 
