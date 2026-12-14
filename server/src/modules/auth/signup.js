@@ -248,6 +248,8 @@ export function mountSignup(
         contact: '/contact',
       });
     }
+    if ((await store.mailStatus?.())?.busy)
+      return signupError(res, 'mail_busy', input.language, 503);
     const user = await store.findByEmail(input.email);
     if (user && (user.email_verified === false || user.email_verified === 0)) {
       const token = randomBytes(32).toString('hex');

@@ -74,6 +74,7 @@ export function AuthGate({ children, prepareWorkspace }) {
     ),
     [created, setCreated] = useState(false),
     [pendingEmail, setPendingEmail] = useState(''),
+    [mailBusy, setMailBusy] = useState(false),
     [google, setGoogle] = useState(googleSignin === 'true');
   const [approval, setApproval] = useState(true),
     [greeting, setGreeting] = useState(null);
@@ -166,6 +167,7 @@ export function AuthGate({ children, prepareWorkspace }) {
       .then((value) => {
         if (active) {
           setGoogle(value.google);
+          setMailBusy(Boolean(value.mailBusy));
           setSignupMode(value.signupMode || 'approval');
           setHumanCheck(value.humanCheck === true);
         }
@@ -383,6 +385,7 @@ export function AuthGate({ children, prepareWorkspace }) {
           <SignupForm
             request={request}
             google={google}
+            mailBusy={mailBusy}
             language={language}
             signupMode={signupMode}
             humanCheck={humanCheck}

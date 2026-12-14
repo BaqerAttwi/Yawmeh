@@ -81,8 +81,8 @@ export function InactiveAccount({
                 'افتح إيميل يومِه وأكّد عنوانك خلال ٢٤ ساعة.'
               )
             : t(
-                'Your account was created, but the verification email couldn’t be sent. Try resending it below.',
-                'انعمل حسابك بس ما قدرنا نبعت إيميل التأكيد. جرّب تطلبه من جديد من تحت.'
+                'Your account is ready, but our email is busy right now. We’ll send your verification link automatically within a few hours. Check your inbox and spam later.',
+                'حسابك صار جاهز بس خدمة الإيميل مشغولة هلّق. رح نبعثلك رابط التأكيد تلقائيًا خلال كم ساعة. تفقّد بريدك والإيميلات المزعجة بعدين.'
               )}
         </p>
       )}
@@ -152,6 +152,7 @@ export function SignupForm({
   request,
   onCreated,
   google,
+  mailBusy,
   language = 'en',
   signupMode = 'approval',
   humanCheck,
@@ -213,6 +214,14 @@ export function SignupForm({
         <p>{text('Create an account to manage your money and tasks.')}</p>
       </header>
       <GoogleSignup available={google} language={language} signup />
+      {google && mailBusy && (
+        <p>
+          {t(
+            'Gmail users: sign up with Google, no verification email needed.',
+            'إذا عندك Gmail، سجّل مع Google وما بتحتاج إيميل تأكيد.'
+          )}
+        </p>
+      )}
       <form className="auth-form" onSubmit={submit}>
         <input name="website" type="text" tabIndex={-1} autoComplete="off" hidden />
         <label className="auth-field">

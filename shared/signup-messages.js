@@ -1,4 +1,8 @@
 export const signupMessages = {
+  mail_busy: [
+    "Our email is busy right now. If you signed up, we'll send your link automatically within a few hours.",
+    'خدمة الإيميل مشغولة هلّق. إذا سجّلت، رح نبعثلك الرابط تلقائيًا خلال كم ساعة.',
+  ],
   human_check: [
     "We couldn't check that you're human. Try again.",
     'ما قدرنا نتأكّد إنّك مش روبوت. جرّب كمان مرّة.',

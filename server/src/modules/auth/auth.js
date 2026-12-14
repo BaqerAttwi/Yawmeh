@@ -94,6 +94,8 @@ function readToken(req) {
   return /^[a-f0-9]{64}$/.test(raw || '') ? raw : null;
 }
 
+import { mailStatus } from '../reminders/mail-usage.js';
+
 export function mysqlAuthStore(db = pool) {
   async function insertMember(connection, value) {
     const [result] = await connection.query('INSERT INTO users SET ?', {
@@ -133,6 +135,7 @@ export function mysqlAuthStore(db = pool) {
     },
     saveLaunchSettings: (value) => writeLaunchSettings(db, value),
     launchAIStatus: () => launchAIStatus(db),
+    mailStatus: () => mailStatus(db),
     async findByEmail(value) {
       const [[user]] = await db.query('SELECT * FROM users WHERE email=?', [value]);
       return user;
@@ -570,6 +573,7 @@ export function createAuth(store = mysqlAuthStore(), recoveryOptions, signupOpti
     res.json({
       ...publicOptions(),
       signupMode: (await store.launchSettings?.())?.signup_mode || 'approval',
+      mailBusy: Boolean((await store.mailStatus?.())?.busy),
     })
   );
   const notifyOwner =
