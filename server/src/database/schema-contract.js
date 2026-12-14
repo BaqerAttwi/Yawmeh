@@ -83,6 +83,8 @@ export const REQUIRED_SCHEMA = {
     'google_sub',
     'email_verified',
     'verification_reminded_at',
+    'verification_sent_at',
+    'verification_pending',
     'last_seen_at',
     'last_login_at',
     'login_count',

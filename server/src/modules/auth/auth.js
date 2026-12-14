@@ -145,6 +145,24 @@ export function mysqlAuthStore(db = pool) {
     async issueVerification(userId, hash) {
       await issueVerification(db, userId, hash);
     },
+    async recordVerificationDelivery(id, delivered) {
+      await db.query(
+        'UPDATE users SET verification_pending=?, verification_sent_at=IF(?,UTC_TIMESTAMP(),verification_sent_at), verification_reminded_at=IF(?,NULL,verification_reminded_at) WHERE id=? AND email_verified=0',
+        [!delivered, delivered, delivered, id]
+      );
+    },
+    async pendingVerifications() {
+      const [rows] = await db.query(
+        "SELECT id,email,name FROM users WHERE role='user' AND email_verified=0 AND (verification_pending=1 OR verification_sent_at IS NULL) AND created_at>CURRENT_TIMESTAMP-INTERVAL 7 DAY ORDER BY created_at,id LIMIT 200"
+      );
+      return rows;
+    },
+    async releaseSignupReminder(id, hash) {
+      await db.query(
+        'UPDATE users u JOIN signup_verifications v ON v.user_id=u.id SET u.verification_reminded_at=NULL WHERE u.id=? AND u.email_verified=0 AND v.token_hash=?',
+        [id, hash]
+      );
+    },
     async listUnverified(forRemoval, after) {
       const age = forRemoval ? '48 HOUR' : '24 HOUR';
       const window = forRemoval

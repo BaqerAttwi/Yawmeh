@@ -10,6 +10,7 @@ import { deviceHash, publicSignup } from './signup-guard.js';
 import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
 import { trackSignup } from './signup-activity.js';
 import { reportMailFailure } from '../system/alerts.js';
+import { deliverVerification } from './verification-mail.js';
 
 export function googleConfigured(env = process.env) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.APP_ORIGIN) return false;
@@ -216,6 +217,7 @@ export function mountGoogle(
               payment_status: 'unpaid',
               access_expires_at: null,
               email_verified: authoritativeEmail,
+              verification_pending: !authoritativeEmail,
             },
             verificationToken ? tokenHash(verificationToken) : null,
             guardEnv,
@@ -233,7 +235,10 @@ export function mountGoogle(
             email_verified: authoritativeEmail,
           };
           try {
-            const sent = await sendGreeting(email, name, verificationToken);
+            const send = () => sendGreeting(email, name, verificationToken);
+            const sent = verificationToken
+              ? await deliverVerification(store, account.id, send)
+              : await send();
             if (!sent && verificationToken && guardEnv.SMTP_HOST && guardEnv.SMTP_FROM)
               reportMailFailure(alertOwner);
           } catch {

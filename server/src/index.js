@@ -94,7 +94,7 @@ function runSignupCleanup() {
     });
 }
 runSignupCleanup();
-const signupTimer = setInterval(runSignupCleanup, 3600000);
+const signupTimer = setInterval(runSignupCleanup, 1800000);
 signupTimer.unref();
 healthTimer.unref();
 void health.check();

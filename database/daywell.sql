@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS `users` (
  `google_sub` VARCHAR(255) NULL UNIQUE,
  `email_verified` BOOLEAN NOT NULL DEFAULT TRUE,
  `verification_reminded_at` DATETIME NULL,
+ `verification_sent_at` DATETIME NULL,
+ `verification_pending` BOOLEAN NOT NULL DEFAULT FALSE,
  `last_seen_at` DATETIME NULL,
  `last_login_at` DATETIME NULL,
  `login_count` BIGINT UNSIGNED NOT NULL DEFAULT 0,

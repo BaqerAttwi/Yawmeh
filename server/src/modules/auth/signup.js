@@ -12,6 +12,7 @@ import { deviceHash, publicSignup, signupError, signupGuardSQL } from './signup-
 import { isDisposableEmail } from '../../../../shared/disposable-domains.js';
 import { signupActivitySQL, trackSignup } from './signup-activity.js';
 import { reportMailFailure } from '../system/alerts.js';
+import { deliverVerification } from './verification-mail.js';
 
 export const oauthStatesSQL =
   'CREATE TABLE IF NOT EXISTS oauth_states (state_hash CHAR(64) PRIMARY KEY,code_verifier VARCHAR(128) NOT NULL,nonce VARCHAR(128) NOT NULL,delete_session CHAR(64) NULL,device_hash CHAR(64) NULL,expires_at DATETIME NOT NULL,INDEX(expires_at))';
@@ -22,6 +23,8 @@ export async function migrateSignup(db) {
     ['google_sub', 'VARCHAR(255) NULL UNIQUE'],
     ['email_verified', 'BOOLEAN NOT NULL DEFAULT TRUE'],
     ['verification_reminded_at', 'DATETIME NULL'],
+    ['verification_sent_at', 'DATETIME NULL'],
+    ['verification_pending', 'BOOLEAN NOT NULL DEFAULT FALSE'],
   ]) {
     const [rows] = await db.query(
       'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',
@@ -171,6 +174,7 @@ export function mountSignup(
         payment_status: 'unpaid',
         access_expires_at: null,
         email_verified: false,
+        verification_pending: true,
       },
       tokenHash(token),
       env
@@ -191,7 +195,11 @@ export function mountSignup(
       );
     let greeting = 'failed';
     try {
-      greeting = (await sendGreeting(input.email, input.name, token)) ? 'sent' : 'not_configured';
+      greeting = (await deliverVerification(store, account.id, () =>
+        sendGreeting(input.email, input.name, token)
+      ))
+        ? 'sent'
+        : 'not_configured';
       if (greeting !== 'sent' && env.SMTP_HOST && env.SMTP_FROM) reportMailFailure(alertOwner);
     } catch {
       console.error('Signup greeting delivery failed.');
@@ -245,7 +253,9 @@ export function mountSignup(
       const token = randomBytes(32).toString('hex');
       await store.issueVerification(user.id, tokenHash(token));
       try {
-        const sent = await sendGreeting(user.email, user.name, token);
+        const sent = await deliverVerification(store, user.id, () =>
+          sendGreeting(user.email, user.name, token)
+        );
         if (!sent && env.SMTP_HOST && env.SMTP_FROM) reportMailFailure(alertOwner);
       } catch {
         console.error('Verification email delivery failed.');
