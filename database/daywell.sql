@@ -311,3 +311,14 @@ CREATE TABLE IF NOT EXISTS `alert_activity` (
  `last_seen` DATETIME(3) NOT NULL,
  PRIMARY KEY (`bucket`,`kind`)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `mail_usage` (
+ `day` DATE PRIMARY KEY,
+ `sent` INT UNSIGNED NOT NULL DEFAULT 0,
+ `failed` INT UNSIGNED NOT NULL DEFAULT 0,
+ `consecutive_failures` INT UNSIGNED NOT NULL DEFAULT 0,
+ `quota_full_until` DATETIME NULL,
+ `last_error_code` VARCHAR(32) NULL,
+ `last_error_at` DATETIME NULL,
+ `normal_logged` BOOLEAN NOT NULL DEFAULT FALSE
+) ENGINE=InnoDB;

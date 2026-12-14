@@ -188,7 +188,8 @@ export function createAlerts({
                 overflow.subject + (kind === 'client_error' ? ' (browser reports)' : ' (critical)'),
             }
           : message,
-        env
+        env,
+        kind ? 'critical' : 'normal'
       );
       if (!sent) return { status: 'smtp_rejected' };
       return { status: budget === 'overflow' ? 'limited' : 'sent' };

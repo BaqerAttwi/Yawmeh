@@ -1,5 +1,15 @@
 // Required columns for the current Daywell application.
 export const REQUIRED_SCHEMA = {
+  mail_usage: [
+    'day',
+    'sent',
+    'failed',
+    'consecutive_failures',
+    'quota_full_until',
+    'last_error_code',
+    'last_error_at',
+    'normal_logged',
+  ],
   alert_log: [
     'fingerprint',
     'kind',

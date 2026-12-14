@@ -11,8 +11,10 @@ import { receiptSplitsSQL } from '../src/database/receipt-splits.js';
 import { launchSettingsSQL } from '../src/modules/system/launch-settings.js';
 import { migrateContactMessages } from '../src/modules/system/contact.js';
 import { alertSchema } from '../src/modules/system/alerts-store.js';
+import { mailUsageSQL } from '../src/modules/reminders/mail-usage.js';
 export async function migrate() {
   for (const sql of alertSchema) await pool.query(sql);
+  await pool.query(mailUsageSQL);
   await pool.query(launchSettingsSQL);
   await pool.query(companionUsageSQL);
   const statements = [

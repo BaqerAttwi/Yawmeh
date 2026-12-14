@@ -44,3 +44,5 @@ The outside monitor delivers outage notices through its own email service. Its H
 journalctl -u daywell -n 200 --no-pager | grep -E '\[alert\]|API error|client-error'
 journalctl -u daywell-backup -n 100 --no-pager
 ```
+
+Set `MAIL_DAILY_LIMIT` to the provider's daily quota, for example 100 for Resend Free or 300 for Brevo Free. An empty value leaves the app-side cap disabled. Normal email pauses at 80% to reserve room for verification and other critical email. The counter resets at midnight UTC.

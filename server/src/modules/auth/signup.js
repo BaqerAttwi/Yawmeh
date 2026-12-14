@@ -66,7 +66,12 @@ export function signupGreeting(name, origin = process.env.APP_ORIGIN, verificati
 }
 export async function sendSignupGreeting(email, name, verificationToken) {
   if (!process.env.APP_ORIGIN) return false;
-  return deliverLaunchMail(email, signupGreeting(name, process.env.APP_ORIGIN, verificationToken));
+  return deliverLaunchMail(
+    email,
+    signupGreeting(name, process.env.APP_ORIGIN, verificationToken),
+    process.env,
+    verificationToken ? 'critical' : 'normal'
+  );
 }
 export async function reportSignup(notifyOwner, name) {
   try {

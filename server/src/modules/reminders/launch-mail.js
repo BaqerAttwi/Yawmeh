@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { OWNER_EMAIL } from '../../../../shared/account-access.js';
+import { sendQuotaMail } from './mail-usage.js';
 
 const escape = (value) =>
   String(value).replace(
@@ -15,7 +16,7 @@ export function bilingualMail({ subject, en, ar, link, origin = process.env.APP_
   };
 }
 
-export async function deliverLaunchMail(to, message, env = process.env) {
+export async function deliverLaunchMail(to, message, env = process.env, priority = 'normal') {
   if (!env.SMTP_HOST || !env.SMTP_FROM || !to) return false;
   const secure = env.SMTP_SECURE === 'true';
   const transport = nodemailer.createTransport({
@@ -27,8 +28,11 @@ export async function deliverLaunchMail(to, message, env = process.env) {
     connectionTimeout: 5000,
     socketTimeout: 8000,
   });
-  const result = await transport.sendMail({ from: env.SMTP_FROM, to, ...message });
-  return !!result.accepted?.length;
+  const result = await sendQuotaMail(
+    () => transport.sendMail({ from: env.SMTP_FROM, to, ...message }),
+    { env, priority }
+  );
+  return result.status === 'sent';
 }
 
 export async function notifySignupOwner(name, ownerEmail) {
@@ -53,6 +57,8 @@ export async function sendApproval(email, name) {
       en: `Hi ${name}. Your account is ready. Sign in whenever you’re ready.`,
       ar: `أهلا ${name}، حسابك صار جاهز. فيك تسجّل دخول وقت ما بدّك.`,
       link,
-    })
+    }),
+    process.env,
+    'critical'
   );
 }

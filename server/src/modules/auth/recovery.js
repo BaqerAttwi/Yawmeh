@@ -1,5 +1,4 @@
 import { newPasswordSchema } from '../../../../shared/password-policy.js';
-import nodemailer from 'nodemailer';
 import { bilingualMail, deliverLaunchMail } from '../reminders/launch-mail.js';
 import { randomBytes } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
@@ -82,22 +81,8 @@ export function welcomeMessage(name, token, origin = process.env.APP_ORIGIN) {
   };
 }
 export async function sendWelcome(email, token, name) {
-  const transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === 'true',
-    auth: process.env.SMTP_USER
-      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD }
-      : undefined,
-    connectionTimeout: 15000,
-    socketTimeout: 20000,
-  });
-  const result = await transport.sendMail({
-    from: process.env.SMTP_FROM,
-    to: email,
-    ...welcomeMessage(name, token),
-  });
-  if (!result.accepted?.length) throw new Error('Invitation not accepted');
+  if (!(await deliverLaunchMail(email, welcomeMessage(name, token), process.env, 'critical')))
+    throw new Error('Invitation not accepted');
 }
 export async function sendReset(email, token) {
   const url = new URL('/sign-in', process.env.APP_ORIGIN);
@@ -109,7 +94,9 @@ export async function sendReset(email, token) {
       en: 'Choose a new password within 30 minutes using this single-use link. Ignore this email if you didn’t request it.',
       ar: 'اختار كلمة سرّ جديدة خلال ٣٠ دقيقة بهالرابط اللي بيشتغل مرّة وحدة. إذا ما طلبت التغيير، تجاهل هالإيميل.',
       link: url.href,
-    })
+    }),
+    process.env,
+    'critical'
   );
   if (!delivered) throw new Error('Reset email was not accepted.');
 }

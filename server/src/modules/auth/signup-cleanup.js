@@ -36,7 +36,8 @@ export async function cleanupSignups(
               en: 'Verify your email or this account will be removed tomorrow. Open the new link to confirm your address.',
               ar: 'أكّد إيميلك وإلّا بينحذف حسابك بكرا. افتح الرابط الجديد لتأكّد عنوانك.',
             }),
-            env
+            env,
+            'critical'
           )
         )
           reminded++;

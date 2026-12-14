@@ -1,6 +1,7 @@
 import { deliverReminderJobs } from './delivery.js';
 import { inQuietHours } from '../../../../shared/daily.js';
 import nodemailer from 'nodemailer';
+import { sendQuotaMail } from './mail-usage.js';
 import { pool, snapshot } from '../../database/connection.js';
 import { today, daysUntil } from '../../../../shared/domain.js';
 import { hasAccess } from '../../../../shared/access.js';
@@ -83,7 +84,7 @@ export async function sendReminders({ alertOwner = notifyOwner } = {}) {
     }
     const records = await dueReminderRecords(db, eligible, current);
     if (!eligible.length) return;
-    const transport = nodemailer.createTransport({
+    const smtp = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === 'true',
@@ -94,6 +95,14 @@ export async function sendReminders({ alertOwner = notifyOwner } = {}) {
       connectionTimeout: 15000,
       socketTimeout: 20000,
     });
+    const transport = {
+      async sendMail(message) {
+        const result = await sendQuotaMail(() => smtp.sendMail(message));
+        if (result.status !== 'sent')
+          throw Object.assign(new Error('Mail deferred'), { code: 'MAIL_DEFERRED' });
+        return result.result;
+      },
+    };
     for (const user of eligible) {
       try {
         // Long delivery runs can cross into a recipient's quiet hours.
@@ -105,6 +114,7 @@ export async function sendReminders({ alertOwner = notifyOwner } = {}) {
           to: user.reminder_email,
           jobs: pendingReminders(records.get(user.id), current),
           onFailure: (error) => {
+            if (error.code === 'MAIL_DEFERRED') return;
             console.error('Reminder delivery failed:', error.code || error.name);
             reportMailFailure(alertOwner);
           },
@@ -156,6 +166,7 @@ export async function sendReminders({ alertOwner = notifyOwner } = {}) {
           to: user.reminder_email,
           jobs: [job],
           onFailure: (error) => {
+            if (error.code === 'MAIL_DEFERRED') return;
             console.error('Report delivery failed:', error.code || error.name);
             reportMailFailure(alertOwner);
           },

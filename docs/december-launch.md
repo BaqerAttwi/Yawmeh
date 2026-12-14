@@ -113,3 +113,5 @@ WHATSAPP_NUMBER_INTERNATIONAL_NO_PLUS=96181641596
 Use international digits only. A blank setting hides the links and logs a startup warning in production.
 
 The owner receives a notification when `SMTP_HOST` and `SMTP_FROM` are configured and mail delivery succeeds. The recipient is `OWNER_EMAIL`, then `ADMIN_EMAIL`, then the app’s existing default owner address. Messages remain in the owner inbox if SMTP is unavailable.
+
+Set `MAIL_DAILY_LIMIT` to the provider's daily quota, for example 100 for Resend Free or 300 for Brevo Free. An empty value leaves the app-side cap disabled. Normal email pauses at 80% to reserve room for verification and other critical email. The counter resets at midnight UTC.
